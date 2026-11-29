@@ -983,11 +983,40 @@ async function searchInternet(query, env, maxResults = null, searchOptions = {})
     const code = String(error?.name || error?.code || "").slice(0, 80);
     console.error("Exa search request failed", code, error?.message || error);
     const timedOut = error?.name === "AbortError";
+    const primaryHttpStatus = timedOut ? 504 : 502;
+
+    // Exa can be temporarily unreachable even while the Worker can still reach
+    // public news feeds. For news only, try the zero-key GDELT + publisher RSS
+    // fallback before reporting a network failure. This never calls a paid
+    // secondary search provider and all publication-date/source checks still
+    // run in the caller before any story is shown.
+    if (isNewsQuery && searchOptions.news !== false) {
+      const fallback = await searchFreeNewsFallback({ ...searchOptions, query: searchQuery });
+      return {
+        ...fallback,
+        provider: fallback.provider || "GDELT + Publisher RSS",
+        rawResultCount: fallback.rawResultCount ?? fallback.results?.length ?? 0,
+        warning: fallback.results?.length
+          ? "Exa से संपर्क नहीं हो सका; सार्वजनिक GDELT और प्रकाशक RSS से परिणाम मिले।"
+          : "Exa से संपर्क नहीं हो सका और सार्वजनिक GDELT/RSS से भी सत्यापित समाचार उम्मीदवार नहीं मिले।",
+        primaryProvider: "Exa",
+        primaryHttpStatus,
+        primaryErrorCode: code || (timedOut ? "TIMEOUT" : "NETWORK_ERROR"),
+        fallbackAttempted: true,
+        fallbackProvider: fallback.provider || "GDELT + Publisher RSS",
+        fallbackHttpStatus: fallback.httpStatus ?? null,
+        fallbackErrorCode: fallback.errorCode ?? (fallback.results?.length ? null : "NO_FALLBACK_CANDIDATES"),
+        fallbackFeedDiagnostics: fallback.feedDiagnostics || [],
+        attempted: true,
+        retryable: !fallback.results?.length
+      };
+    }
+
     return {
       results: [],
       warning: timedOut ? "Exa सर्च में समय अधिक लगा। थोड़ी देर बाद फिर प्रयास करें।" : "Exa सर्च सेवा से संपर्क नहीं हो सका। नेटवर्क कनेक्शन जाँचकर फिर प्रयास करें।",
       errorCode: code || (timedOut ? "TIMEOUT" : "NETWORK_ERROR"),
-      httpStatus: timedOut ? 504 : 502,
+      httpStatus: primaryHttpStatus,
       retryable: true,
       attempted: true
     };
