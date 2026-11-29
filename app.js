@@ -1166,10 +1166,12 @@ async function sendMessage(text) {
   setBusy(true);
   setStatus(useWebSearch ? "सारथी इंटरनेट पर खोजकर जवाब तैयार कर रहा है…" : "सारथी जवाब तैयार कर रहा है…");
 
+  let requestStage = "लॉगिन";
   try {
     let token = await getAuthToken(true);
 
     const chatPayload = buildChatRequestPayload(prompt, useWebSearch);
+    requestStage = "चैट अनुरोध";
     let response = await postChatWithRetry(workerUrl + "/api/chat", token, chatPayload);
 
     let data;
@@ -1191,7 +1193,9 @@ async function sendMessage(text) {
     }
 
     if (!response.ok) {
-      throw new Error(data.error || data.message || `सर्वर त्रुटि: ${response.status}`);
+      const serverError = new Error(data.error || data.message || `सर्वर त्रुटि: ${response.status}`);
+      serverError.code = "HTTP_" + response.status;
+      throw serverError;
     }
 
     const answer =
@@ -1345,7 +1349,13 @@ async function sendMessage(text) {
     }
   } catch (error) {
     const rawMessage = String(error?.message || "");
-    const isNetworkError = /networkerror|failed to fetch|load failed|network request failed/i.test(rawMessage);
+    const errorName = String(error?.name || "Error");
+    const errorCode = String(error?.code || (
+      /networkerror|failed to fetch|load failed|network request failed/i.test(rawMessage)
+        ? "NETWORK_FETCH_FAILED"
+        : errorName === "AbortError" ? "REQUEST_ABORTED" : "CLIENT_REQUEST_FAILED"
+    ));
+    const isNetworkError = errorCode === "NETWORK_FETCH_FAILED" || /networkerror|failed to fetch|load failed|network request failed/i.test(rawMessage);
     const isRateLimit = /429|बहुत अधिक अनुरोध|अनुरोध सीमा/i.test(rawMessage);
     const message = isNetworkError
       ? "इंटरनेट या सर्वर से संपर्क नहीं हो पा रहा। अपना कनेक्शन जाँचें और थोड़ी देर बाद फिर कोशिश करें।"
@@ -1353,9 +1363,13 @@ async function sendMessage(text) {
         ? "AI सेवा पर अभी बहुत अधिक अनुरोध हैं। 30–60 सेकंड बाद दोबारा पूछें।"
         : (rawMessage || "अस्थायी तकनीकी समस्या हुई।");
 
+    // Diagnostic details contain no password, bearer token, or request body.
+    const diagnostic = "तकनीकी विवरण: चरण=" + requestStage +
+      "; कोड=" + errorCode + "; त्रुटि=" + errorName;
+
     addMessage(
       "assistant",
-      "माफ़ कीजिए, अभी जवाब नहीं मिल पाया।\n\nकारण: " + message
+      "माफ़ कीजिए, अभी जवाब नहीं मिल पाया।\n\nकारण: " + message + "\n\n" + diagnostic
     );
 
     setStatus(isNetworkError ? "इंटरनेट कनेक्शन जाँचें" : isRateLimit ? "AI सेवा व्यस्त है" : "अस्थायी समस्या");
