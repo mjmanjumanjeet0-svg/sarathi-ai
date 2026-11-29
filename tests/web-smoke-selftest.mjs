@@ -810,7 +810,16 @@ assert.ok(worker.includes("function selectDiverseGlobalNewsResults") && worker.i
 assert.ok(worker.includes("globalCoverageMissing") && worker.includes("globalIndiaCoverageMissing") && worker.includes("globalPublishers.size < 2"), "global digest must fail closed unless it has both India and world feed coverage plus two independent publishers");
 
 
-assert.ok(worker.includes('response.status === 402 && isNewsQuery && searchOptions.news !== false'), "GDELT fallback must be limited to Exa credit exhaustion on news queries");
+assert.ok(worker.includes('response.status === 402 && isNewsQuery && searchOptions.news !== false'), "Exa credit exhaustion must use the public GDELT/RSS fallback only for news queries");
+const exaSearchStart = worker.indexOf("async function searchInternet(");
+const exaCatchStart = worker.indexOf("} catch (error) {", exaSearchStart);
+const exaCatchEnd = worker.indexOf("} finally {", exaCatchStart);
+assert.ok(exaSearchStart >= 0 && exaCatchStart > exaSearchStart && exaCatchEnd > exaCatchStart, "Exa search network catch must exist");
+const exaNetworkCatch = worker.slice(exaCatchStart, exaCatchEnd);
+assert.match(exaNetworkCatch, /if \(isNewsQuery && searchOptions\.news !== false\)/, "Exa network errors must trigger public fallback only for news queries");
+assert.match(exaNetworkCatch, /searchFreeNewsFallback\(\{ \.\.\.searchOptions, query: searchQuery \}\)/, "Exa network-error fallback must preserve the exact search query");
+assert.match(exaNetworkCatch, /primaryHttpStatus,/, "network fallback diagnostics must preserve the Exa failure status");
+assert.match(exaNetworkCatch, /fallbackFeedDiagnostics: fallback\.feedDiagnostics \|\| \[\]/, "network fallback must retain feed diagnostics");
 assert.ok(worker.includes('fetch("https://api.gdeltproject.org/api/v2/doc/doc?'), "GDELT fallback must use its public DOC API");
 assert.ok(worker.includes('primaryProvider: "Exa"') && worker.includes('primaryHttpStatus: 402'), "fallback diagnostics must preserve the primary Exa failure");
 assert.ok(worker.includes("fallbackAttempted: true") && worker.includes("fallbackHttpStatus: fallback.httpStatus ?? null"), "GDELT attempt status must be returned even when no articles are found");
