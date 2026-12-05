@@ -1163,8 +1163,10 @@ function extractNewsPublishedDateFromHtml(html, now = Date.now()) {
 }
 
 async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
+  // Fetch the article page for every selected result, including RSS items.
+  // RSS publication dates remain authoritative below; page fetching is also
+  // needed to verify that the URL actually opens the article named by search.
   const candidates = (Array.isArray(results) ? results : [])
-    .filter(item => !(item?.feedPublishedAt && Number.isFinite(Date.parse(item.feedPublishedAt))))
     .slice(0, Math.max(1, Math.min(24, maxCandidates)));
   return await Promise.all(candidates.map(async item => {
     if (!item || typeof item.url !== "string" || !/^https:\/\//i.test(item.url)) return item;
@@ -2820,7 +2822,7 @@ function buildCurrentNewsHeadlineReply(results, query = "") {
     const title = cleanText(item?.title || "");
     const publishedAt = Date.parse(item?.publishedAt || "");
     const now = Date.now();
-    if (!title || !Number.isFinite(publishedAt) ||
+    if (!title || isNewsResultPageTitleMismatch(item) || !Number.isFinite(publishedAt) ||
         publishedAt < getNewsFreshnessStartTimestamp(query, now) || publishedAt > now ||
         (!isGlobalNewsQuery(query) && !isIndiaFocusedNewsItem(item))) return false;
     try {
@@ -3647,6 +3649,12 @@ export default {
           searchResults = globalNewsDigest
             ? selectDiverseGlobalNewsResults(searchResults, 8)
             : searchResults.slice(0, 8);
+          // Verify selected current-news URLs against their actual article-page
+          // titles before summaries or fallback headlines can be published.
+          if (isCurrentNewsQuestion && searchResults.length) {
+            searchResults = await enrichNewsArticleEvidence(searchResults, globalNewsDigest ? 8 : 6);
+            searchResults = searchResults.filter(item => !isNewsResultPageTitleMismatch(item));
+          }
         }
         // A global digest must include an international-feed story and at
         // least two independent publishers. Other digests retain the existing
