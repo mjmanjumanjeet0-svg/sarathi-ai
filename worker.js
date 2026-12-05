@@ -3426,6 +3426,8 @@ export default {
 
     // Keep this block as normal JavaScript lines; never insert literal \\n separators here.
     // Deploy marker: search syntax fix is included in this revision.
+    // Shared with the response formatter below, which runs after the search block.
+    let requestedNewsScope = "";
     if (wantsSearch) {
       const isCurrentNewsQuestion = isCurrentNewsQuery(userText);
       const isGoldRateQuestion = /(सोने|सोना|gold|22\s*k|24\s*k|bullion)/i.test(userText);
@@ -3435,7 +3437,7 @@ export default {
       const indiaToday = new Intl.DateTimeFormat("en-CA", { timeZone: INDIA_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
       const isOfficialEducationQuestion = /(सिलेबस|पाठ्यक्रम|परीक्षा तिथि|एडमिट कार्ड|प्रवेश पत्र|रिजल्ट|(?:परीक्षा|बोर्ड|विश्वविद्यालय|चुनाव)\s*(?:का|के)?\s*परिणाम|परिणाम\s*(?:घोषित|जारी|देखें|चेक)|आवेदन|फॉर्म|फीस|पात्रता|नियम|छात्रवृत्ति|स्कॉलरशिप|scholarship|fellowship|stipend|official syllabus|exam date|admit card|result|eligibility|application form)/i.test(userText);
       const globalNewsDigest = isCurrentNewsQuestion && isGlobalNewsQuery(userText) && !isSpecificCourtNewsQuery(userText);
-      const requestedNewsScope = isCurrentNewsQuestion ? getRequestedNewsGeographicScope(userText) : "";
+      requestedNewsScope = isCurrentNewsQuestion ? getRequestedNewsGeographicScope(userText) : "";
       const searchQuery = isSpecificCourtNewsQuery(userText)
         ? "India Supreme Court and High Court latest judgments orders rulings hearings petitions bail constitutional bench court decisions published today (India local date). Search only substantive judicial proceedings and decisions by the Supreme Court of India or Indian High Courts. Exclude bomb threats, security alerts, incidents at court buildings, unrelated news roundups, opinion, live blogs, and stories that merely mention a court. Return direct article URLs and exact publication timestamps."
         : isCurrentNewsQuestion
