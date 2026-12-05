@@ -413,6 +413,35 @@ assert.deepEqual(buildMissingCategoryNewsQueries(fiveCategorySelection,
   "आज भारत की पाँच ताज़ा खबरें: सरकार, अर्थव्यवस्था, अदालत, विज्ञान और खेल"),
   [],
   "targeted discovery must not make extra searches when all five categories already exist");
+
+const fiveStoryStart = source.indexOf("function isFiveStoryNewsQuery(text) {");
+const fiveStoryEnd = source.indexOf("\\nfunction buildBroadFiveNewsSearchQueries", fiveStoryStart);
+assert.ok(fiveStoryStart >= 0 && fiveStoryEnd > fiveStoryStart, "generic five-story news detector must exist");
+const isFiveStoryNewsQuery = new Function("isCurrentNewsQuery", "isFiveCategoryNewsQuery",
+  source.slice(fiveStoryStart, fiveStoryEnd) + "\\nreturn isFiveStoryNewsQuery;"
+)(value => /आज.{0,60}(?:खबर|समाचार)/i.test(String(value || "")), isFiveCategoryNewsQuery);
+assert.equal(isFiveStoryNewsQuery("आज की भारत की 5 ताज़ा खबरें खोजो।"), true,
+  "a plain request for five fresh Indian stories must activate broad discovery");
+assert.equal(isFiveStoryNewsQuery("आज भारत की 5 खबरें: सरकार, अर्थव्यवस्था, अदालत, विज्ञान और खेल"), false,
+  "the existing explicit five-category route must remain separate");
+
+const broadPlanStart = source.indexOf("function buildBroadFiveNewsSearchQueries(results, query, scope = \\"India\\")");
+const broadPlanEnd = source.indexOf("\\nfunction classifyRequestedNewsCategory", broadPlanStart);
+assert.ok(broadPlanStart >= 0 && broadPlanEnd > broadPlanStart, "generic five-story targeted query planner must exist");
+const buildBroadFiveNewsSearchQueries = new Function("cleanText", "isFiveStoryNewsQuery", "classifyRequestedNewsCategory",
+  source.slice(broadPlanStart, broadPlanEnd) + "\\nreturn buildBroadFiveNewsSearchQueries;"
+)(cleanTextForCategoryTest, isFiveStoryNewsQuery, classifyRequestedNewsCategory);
+const broadPlans = buildBroadFiveNewsSearchQueries([
+  { title: "RBI hikes repo rate by 50 bps to 6%", url: "https://example.com/rbi" }
+], "आज की भारत की 5 ताज़ा खबरें खोजो।", "India");
+assert.deepEqual(broadPlans.map(item => item.category), ["सरकार","अदालत","विज्ञान","खेल"],
+  "broad discovery must search topic areas missing from the first result set");
+assert.ok(broadPlans.every(item => item.targetQuery.includes("India")),
+  "broad discovery must retain the requested geographic scope");
+assert.match(source, /searchGdeltNewsFallback\\(\\{[\\s\\S]{0,220}targetQuery: plan\\.targetQuery[\\s\\S]{0,100}maxRecords: 12/,
+  "generic five-story recovery must use bounded free GDELT queries");
+assert.match(source, /validBroadCandidates = enrichedBroadCandidates\\.filter\\(item =>[\\s\\S]{0,250}filterFreshNewsResults\\(\\[item\\]/,
+  "targeted stories must pass article-title and freshness verification before display");
 assert.match(source, /async function searchInternet\(query, env, maxResults = null, searchOptions = \{\}/, "search must support scoped official-domain searches");
 assert.match(source, /searchOptions\.news === false/, "official record searches must be able to bypass the news-only publisher filter");
 assert.ok(source.indexOf("const courtOfficialSearch = isSpecificCourtNewsQuery") < source.indexOf("const search = await searchInternet(searchQuery, env, null, { globalNews: globalNewsDigest, geographicScope: requestedNewsScope || \"India\" })"), "official court portals must be searched before newsroom results");
