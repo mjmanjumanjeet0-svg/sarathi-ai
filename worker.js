@@ -4713,13 +4713,21 @@ export default {
       // The client uses this flag to suppress raw English source headlines.
       newsSummaryUnverified: isCurrentNewsReply && !formattedNewsReply,
       sources: searchResults.map(item => ({
-        // When the Hindi digest fails validation, preserve the publisher's
-        // original headline so readers can identify the article. The UI labels
-        // it as a source-language headline and links directly to the article.
+        // Preserve the primary article and its event-matched secondary reports.
+        // The client renders secondary reports nested under the matching story,
+        // so a flat list cannot accidentally imply that unrelated articles corroborate it.
         title: item.title,
         url: item.url,
         publisher: item.publisher || "",
         publishedAt: item.publishedAt || "",
+        corroboratingSources: (Array.isArray(item.corroboratingSources) ? item.corroboratingSources : [])
+          .slice(0, 2)
+          .map(source => ({
+            title: source.title || "",
+            url: source.url || "",
+            publisher: source.publisher || "",
+            publishedAt: source.publishedAt || ""
+          }))
       })),
     });
   },
