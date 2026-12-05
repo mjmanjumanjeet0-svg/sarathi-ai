@@ -632,9 +632,8 @@ const providerBusyStart = app.indexOf('if ((data.providerBusy === true || data.n
 const providerBusyEnd = app.indexOf('    // Recover a known truncated news-fallback prefix', providerBusyStart);
 assert.ok(providerBusyStart >= 0 && providerBusyEnd > providerBusyStart, "provider-busy news fallback must exist");
 const providerBusyFallback = app.slice(providerBusyStart, providerBusyEnd);
-assert.match(providerBusyFallback, /आसान हिंदी शीर्षक और दो-वाक्यीय सार सत्यापित नहीं हो पाए/, "provider-busy fallback must clearly say the Hindi digest is unavailable");
-assert.doesNotMatch(providerBusyFallback, /source\.title/, "provider-busy fallback must not expose raw English headlines");
-assert.match(providerBusyFallback, /title: "मूल समाचार खोलें/, "provider-busy source links must use a Hindi label");
+assert.match(providerBusyFallback, /source\.title/, "provider-busy fallback must preserve the publisher's original headline");
+assert.match(providerBusyFallback, /मूल शीर्षक \(स्रोत की भाषा में\)/, "provider-busy source links must label original source-language headlines");
 assert.match(app, /data\.providerBusy !== true && data\.newsSummaryUnverified !== true && isCurrentNewsPrompt && !hasUsableInlineNewsUrl/, "unverified-news fallback must not append duplicate inline source links");
 
 
