@@ -591,8 +591,25 @@ assert.match(source, /function buildCompactNewsSourceContext\(results, requireFi
 assert.match(source, /Keep the model's numbered source list identical to the final formatter's/, "news prompt numbering must stay aligned with final source filtering");
 assert.match(source, /filterFreshNewsResults\(\[item\], now, query\)\.length/, "news prompt must filter stale items before assigning source numbers");
 assert.match(source, /isNewsItemWithinRequestedScope\(item, requestedScope\)/, "news prompt must filter out-of-scope items before assigning source numbers");
-assert.match(source, /bounded second-pass search for each selected story/);
-assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,450}env\.EXA_API_KEY/);
+assert.match(source, /zero-cost mode/);
+assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,220}searchResults\.length/);
+assert.match(source, /searchGdeltNewsFallback\(\{[\s\S]{0,180}targetQuery,[\s\S]{0,80}maxRecords: 12/);
+assert.match(source, /filterFreshNewsResults\(\[item\], Date\.now\(\), userText\)\.length/);
+assert.doesNotMatch(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,450}env\.EXA_API_KEY/,
+  "independent-news cross-check must not depend on a paid Exa key");
+
+const crossQueryStart = source.indexOf("function buildNewsCrossCheckQuery(item) {");
+const crossQueryEnd = source.indexOf("\n}", crossQueryStart);
+assert.ok(crossQueryStart >= 0 && crossQueryEnd > crossQueryStart, "free cross-check query builder must exist");
+const buildNewsCrossCheckQuery = new Function(
+  "cleanText",
+  source.slice(crossQueryStart, crossQueryEnd + 2) + "\nreturn buildNewsCrossCheckQuery;"
+)(value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
+const targetedNewsQuery = buildNewsCrossCheckQuery({
+  title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill"
+});
+assert.match(targetedNewsQuery, /delimitation/i, "cross-check query must retain the story's distinctive event term");
+assert.ok(targetedNewsQuery.split(/\\s+/).length >= 3, "cross-check query must contain enough distinctive terms");
 
 const egyptStories = groupNewsByEvent([
   { title: "Egypt train collision kills four", url: "https://www.example-one.com/world/egypt-train", publisher: "Example One", publishedAt: "2026-11-08T14:00:00Z", snippet: "A train collision in Egypt." },
