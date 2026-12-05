@@ -344,7 +344,7 @@ const courtOutcomeStart = source.indexOf("function hasUnsupportedCourtDispositio
 const courtOutcomeEnd = source.indexOf("\nfunction formatCurrentNewsSummaryReply", courtOutcomeStart);
 assert.ok(courtOutcomeStart >= 0 && courtOutcomeEnd > courtOutcomeStart, "court disposition guard must exist");
 const hasUnsupportedCourtDisposition = new Function("cleanText", source.slice(courtOutcomeStart, courtOutcomeEnd) + "\nreturn hasUnsupportedCourtDisposition;")(
-  value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim()
+  value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
 );
 assert.equal(hasUnsupportedCourtDisposition("मद्रास हाई कोर्ट ने याचिका खारिज कर दी", "Madras High Court closes plea to regulate gold loans"), true,
   "a summary must not turn a court's closure/disposal into dismissal");
@@ -609,7 +609,7 @@ const targetedNewsQuery = buildNewsCrossCheckQuery({
   title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill"
 });
 assert.match(targetedNewsQuery, /delimitation/i, "cross-check query must retain the story's distinctive event term");
-assert.ok(targetedNewsQuery.split(/\\s+/).length >= 3, "cross-check query must contain enough distinctive terms");
+assert.ok(targetedNewsQuery.split(/\s+/).length >= 3, "cross-check query must contain enough distinctive terms");
 
 const egyptStories = groupNewsByEvent([
   { title: "Egypt train collision kills four", url: "https://www.example-one.com/world/egypt-train", publisher: "Example One", publishedAt: "2026-11-08T14:00:00Z", snippet: "A train collision in Egypt." },
