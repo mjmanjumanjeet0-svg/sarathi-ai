@@ -1118,7 +1118,7 @@ async function enrichGoldRateResults(results) {
       if (!contexts.length) return item;
       const combined = [item.title || "", item.snippet || "", ...contexts].join(" | ");
       const rateFor = (karat) => {
-        const re = new RegExp("(?:\\b" + karat + "\s*(?:K|karat|carat)|" + karat + "\s*कैरेट)[^₹]{0,120}(?:₹|Rs\\.?|INR)\s*([0-9,]+(?:\\.[0-9]+)?)", "i");
+        const re = new RegExp("(?:\b" + karat + "\s*(?:K|karat|carat)|" + karat + "\s*कैरेट)[^₹]{0,120}(?:₹|Rs\\.?|INR)\s*([0-9,]+(?:\\.[0-9]+)?)", "i");
         const m = combined.match(re);
         return m ? Number(m[1].replace(/,/g, "")) : null;
       };
@@ -1629,12 +1629,12 @@ function detectNewsWireAgency(item) {
     item?.byline || "", item?.author || ""
   ].join(" ")).toLowerCase();
   const agencies = [
-    { name: "PTI", re: /\\b(?:pti|press trust of india)\\b/i },
-    { name: "ANI", re: /\\b(?:ani|asian news international)\\b/i },
-    { name: "Reuters", re: /\\breuters\\b/i },
-    { name: "Associated Press", re: /\\bassociated press\\b/i },
-    { name: "AFP", re: /\\b(?:afp|agence france-presse)\\b/i },
-    { name: "IANS", re: /\\bians\\b/i }
+    { name: "PTI", re: /\b(?:pti|press trust of india)\b/i },
+    { name: "ANI", re: /\b(?:ani|asian news international)\b/i },
+    { name: "Reuters", re: /\breuters\b/i },
+    { name: "Associated Press", re: /\bassociated press\b/i },
+    { name: "AFP", re: /\b(?:afp|agence france-presse)\b/i },
+    { name: "IANS", re: /\bians\b/i }
   ];
   const found = agencies.filter(agency => agency.re.test(evidence)).map(agency => agency.name);
   return found.length === 1 ? found[0] : found.length > 1 ? "multiple" : "";
@@ -2002,7 +2002,7 @@ function courtRecordPartyNames(value) {
     .replace(/\b(?:[A-Z][A-Za-z.'’&-]*\s+)?(?:High Court|Supreme Court)\b/gi, " ")
     .replace(/\b(?:photo(?:graph)?\s*(?:credit|by)|image\s*credit|byline|written\s*by|reported\s*by|correspondent|reporter|staff\s*reporter|advocate|senior\s*advocate|counsel|court\s*master|justice|judge)\b[^.\n]{0,180}/gi, " ");
   const names = new Set();
-  const namePart = "[A-Z][A-Za-z.'’&-]*(?:\\s+(?!(?:v\\.?|versus|PIL|WP|SLP|WPC|CRL|CIVIL|CASE|PETITION|ORDER|JUDGMENT|[Cc]ivil|[Jj]udge|[Aa]ppointment|[Jj]udicial|[Gg]old|[Ll]oan|[Ll]ow|[Vv]ision|[Pp]ledged|[Jj]ewellery|[Ww]oman|[Ww]aits|RBI)\\b)(?:[A-Z][A-Za-z.'’&-]*|of|the|and|&)){1,7}";
+  const namePart = "[A-Z][A-Za-z.'’&-]*(?:\\s+(?!(?:v\\.?|versus|PIL|WP|SLP|WPC|CRL|CIVIL|CASE|PETITION|ORDER|JUDGMENT|[Cc]ivil|[Jj]udge|[Aa]ppointment|[Jj]udicial|[Gg]old|[Ll]oan|[Ll]ow|[Vv]ision|[Pp]ledged|[Jj]ewellery|[Ww]oman|[Ww]aits|RBI)\b)(?:[A-Z][A-Za-z.'’&-]*|of|the|and|&)){1,7}";
   const add = value => {
     const cleaned = cleanText(value).replace(/^(?:the\s+)?/i, "").replace(/\s+/g, " ").replace(/[.,;:]+$/g, "").trim();
     const words = cleaned.split(" ").filter(Boolean);
@@ -2259,8 +2259,8 @@ function selectNewsForRequestedCategories(results, query) {
     const sameCabinetDay = [...selected.values()].some(previous => {
       const previousText = cleanText((previous.title || "") + " " + (previous.snippet || ""));
       const currentText = cleanText((item.title || "") + " " + (item.snippet || ""));
-      const bothCabinet = /कैबिनेट|मंत्रिमंडल|\\bcabinet\\b/i.test(previousText) &&
-        /कैबिनेट|मंत्रिमंडल|\\bcabinet\\b/i.test(currentText);
+      const bothCabinet = /कैबिनेट|मंत्रिमंडल|\bcabinet\b/i.test(previousText) &&
+        /कैबिनेट|मंत्रिमंडल|\bcabinet\b/i.test(currentText);
       const previousDay = String(previous.publishedAt || "").slice(0, 10);
       const currentDay = String(item.publishedAt || "").slice(0, 10);
       return bothCabinet && previousDay && previousDay === currentDay;
