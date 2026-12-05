@@ -2412,30 +2412,30 @@ function requestsIndependentNewsConfirmation(query) {
 
 function formatNewsFallbackEntry(item, index) {
   const publisher = cleanText(item?.publisher || (() => {
-    try { return new URL(item?.url || "").hostname.replace(/^www\\./i, ""); } catch { return "प्रकाशक उपलब्ध नहीं"; }
+    try { return new URL(item?.url || "").hostname.replace(/^www\./i, ""); } catch { return "प्रकाशक उपलब्ध नहीं"; }
   })());
   const corroborators = (Array.isArray(item?.corroboratingSources) ? item.corroboratingSources : [])
     .filter(source => {
       try {
         const url = new URL(source.url);
         const primary = new URL(item.url);
-        return url.protocol === "https:" && url.hostname.replace(/^www\\./i, "") !== primary.hostname.replace(/^www\\./i, "");
+        return url.protocol === "https:" && url.hostname.replace(/^www\./i, "") !== primary.hostname.replace(/^www\./i, "");
       } catch { return false; }
     }).slice(0, 2);
   const extra = corroborators.map(source =>
-    "\\nदूसरे प्रकाशक की रिपोर्ट: " + cleanText(source.publisher || "प्रकाशक उपलब्ध नहीं") +
-    "\\nमूल शीर्षक: " + cleanText(source.title || "शीर्षक उपलब्ध नहीं") +
-    "\\nप्रकाशित: " + formatNewsPublishedAt(source.publishedAt || "") +
-    "\\nसीधा लिंक: " + source.url
+    "\nदूसरे प्रकाशक की रिपोर्ट: " + cleanText(source.publisher || "प्रकाशक उपलब्ध नहीं") +
+    "\nमूल शीर्षक: " + cleanText(source.title || "शीर्षक उपलब्ध नहीं") +
+    "\nप्रकाशित: " + formatNewsPublishedAt(source.publishedAt || "") +
+    "\nसीधा लिंक: " + source.url
   ).join("");
   const basis = corroborators.length
     ? "स्थिति: दूसरे प्रकाशक की रिपोर्ट मिली, लेकिन स्वतंत्र संपादकीय पुष्टि प्रमाणित नहीं है।"
     : "स्थिति: केवल एक प्रकाशक की रिपोर्ट मिली — अपुष्ट।";
   return "खबर " + (index + 1) +
-    "\\nमूल शीर्षक (स्रोत की भाषा में): " + cleanText(item?.title || "शीर्षक उपलब्ध नहीं") +
-    "\\nप्रकाशक: " + publisher +
-    "\\nप्रकाशित: " + formatNewsPublishedAt(item?.publishedAt || "") +
-    "\\nसीधा लिंक: " + item.url + extra + "\\n" + basis;
+    "\nमूल शीर्षक (स्रोत की भाषा में): " + cleanText(item?.title || "शीर्षक उपलब्ध नहीं") +
+    "\nप्रकाशक: " + publisher +
+    "\nप्रकाशित: " + formatNewsPublishedAt(item?.publishedAt || "") +
+    "\nसीधा लिंक: " + item.url + extra + "\n" + basis;
 }
 
 
