@@ -1657,7 +1657,7 @@ function buildNewsCrossCheckQuery(item) {
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .split(/\s+/)
     .filter(token => token.length > 2 && !stopWords.has(token) && !/^20\d{2}$/.test(token));
-  const unique = [...new Set(tokens)].slice(0, 8);
+  const unique = [...new Set(tokens)].slice(0, 12);
   // A short, event-specific query lets the free GDELT index find alternate
   // publisher coverage without repeating all publisher RSS requests.
   return unique.length >= 3 ? unique.join(" ").slice(0, 220) : cleanText(item?.title || "").slice(0, 180);
