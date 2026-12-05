@@ -1,5 +1,6 @@
 // Deploy refresh: publish the latest factual-answer safeguards from main.
 // Generic five-story news prompts now get bounded, free topic-diversified discovery.
+// Validation run includes the generic five-story recovery regression tests.
 // Bullion safeguard: keep the publisher's lead snapshot separate from city rows.
 const INDIA_TIME_ZONE = "Asia/Kolkata";
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
