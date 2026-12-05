@@ -223,6 +223,11 @@ assert.match(appSource, /data\.newsSummaryUnverified === true/, "unverified-news
 assert.match(source, /newsSummaryUnverified: isCurrentNewsReply && !formattedNewsReply/, "Worker must mark current-news replies whose Hindi summaries fail validation");
 assert.match(source, /मूल शीर्षक \(स्रोत की भाषा में\):[\s\S]*?इन परिणामों को दो स्वतंत्र स्रोतों से पुष्ट पाँच खबरें न मानें/, "failed Hindi summary validation must preserve original headlines while clearly withholding any two-source verification claim");
 assert.match(source, /title: item\.title,/, "current-news source records must preserve the publisher's original headline");
+assert.match(source, /corroboratingSources: \(Array\.isArray\(item\.corroboratingSources\)[\s\S]{0,260}\.map\(source => \(\{[\s\S]{0,220}publishedAt: source\.publishedAt/, "Worker API must preserve event-matched secondary article metadata");
+assert.match(appSource, /const corroboratingSources = \[\][\s\S]{0,900}accepted\.push\(\{[\s\S]{0,220}corroboratingSources/, "app source sanitization must retain safe nested secondary links");
+assert.match(appSource, /इसी खबर पर दूसरी रिपोर्ट[\s\S]{0,450}स्वतंत्र संपादकीय पुष्टि अलग से प्रमाणित नहीं/, "app must render secondary reports under their matching primary story without overstating independence");
+assert.match(busyFallback, /ये जरूरी नहीं कि उतनी ही अलग खबरें हों/, "fallback must distinguish article results from unique news stories");
+assert.match(busyFallback, /सीधे लिंक नीचे स्रोत सूची में साथ दिखेंगे/, "fallback must explain where the direct primary and secondary article links are rendered");
 assert.match(source, /const claimsCause = .*test\(generatedText\)/, "news summaries must detect unsupported causal claims");
 assert.match(source, /reason: "mixedScript"[\s\S]*?sourceTitle:[\s\S]*?headline:[\s\S]*?summary:/, "mixed-script rejections must log bounded public story details");
 assert.match(source, /pricedLines\.some\(line => city\.re\.test\(line\)\)/, "city-specific bullion guard must reject foreign cities only on priced lines");
