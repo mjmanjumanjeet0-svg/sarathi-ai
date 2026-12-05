@@ -2405,6 +2405,40 @@ function isCurrentNewsQuery(text) {
   return isGlobalNewsQuery(value) || /(?:पिछले|गत|last)\s*48\s*(?:घंटों?|घंटे|hours?).{0,110}(?:खबर|समाचार|न्यूज़|न्यूज|news)|(?:ताज़ा|ताजा|मुख्य|प्रमुख).{0,35}खबर|आज.{0,60}(?:खबर|समाचार)|(?:latest|breaking|current)\s+news|today.?s\s+news|समाचार/i.test(value);
 }
 
+function requestsIndependentNewsConfirmation(query) {
+  return /(?:दो|2|two)\s+(?:अलग|स्वतंत्र|independent)\s+(?:स्रोत(?:ों)?|sources?|reports?)/i.test(String(query || "")) ||
+    /(?:independent|स्वतंत्र).{0,35}(?:confirmation|पुष्टि|sources?|स्रोत)/i.test(String(query || ""));
+}
+
+function formatNewsFallbackEntry(item, index) {
+  const publisher = cleanText(item?.publisher || (() => {
+    try { return new URL(item?.url || "").hostname.replace(/^www\\./i, ""); } catch { return "प्रकाशक उपलब्ध नहीं"; }
+  })());
+  const corroborators = (Array.isArray(item?.corroboratingSources) ? item.corroboratingSources : [])
+    .filter(source => {
+      try {
+        const url = new URL(source.url);
+        const primary = new URL(item.url);
+        return url.protocol === "https:" && url.hostname.replace(/^www\\./i, "") !== primary.hostname.replace(/^www\\./i, "");
+      } catch { return false; }
+    }).slice(0, 2);
+  const extra = corroborators.map(source =>
+    "\\nदूसरे प्रकाशक की रिपोर्ट: " + cleanText(source.publisher || "प्रकाशक उपलब्ध नहीं") +
+    "\\nमूल शीर्षक: " + cleanText(source.title || "शीर्षक उपलब्ध नहीं") +
+    "\\nप्रकाशित: " + formatNewsPublishedAt(source.publishedAt || "") +
+    "\\nसीधा लिंक: " + source.url
+  ).join("");
+  const basis = corroborators.length
+    ? "स्थिति: दूसरे प्रकाशक की रिपोर्ट मिली, लेकिन स्वतंत्र संपादकीय पुष्टि प्रमाणित नहीं है।"
+    : "स्थिति: केवल एक प्रकाशक की रिपोर्ट मिली — अपुष्ट।";
+  return "खबर " + (index + 1) +
+    "\\nमूल शीर्षक (स्रोत की भाषा में): " + cleanText(item?.title || "शीर्षक उपलब्ध नहीं") +
+    "\\nप्रकाशक: " + publisher +
+    "\\nप्रकाशित: " + formatNewsPublishedAt(item?.publishedAt || "") +
+    "\\nसीधा लिंक: " + item.url + extra + "\\n" + basis;
+}
+
+
 function hasUnsupportedNumericClaim(generatedText, sourceEvidence, returnDetails = false) {
   const hindiNumbers = {"शून्य":"0","दो":"2","तीन":"3","चार":"4","पाँच":"5","पांच":"5","छह":"6","छः":"6","सात":"7","आठ":"8","नौ":"9","दस":"10","ग्यारह":"11","बारह":"12","तेरह":"13","चौदह":"14","पंद्रह":"15","सोलह":"16","सत्रह":"17","अठारह":"18","उन्नीस":"19","बीस":"20","इक्कीस":"21","बाईस":"22","तेईस":"23","चौबीस":"24","पच्चीस":"25","तीस":"30","चालीस":"40","पचास":"50","साठ":"60","सत्तर":"70","पचहत्तर":"75","अस्सी":"80","नब्बे":"90","सौ":"100","हजार":"1000","लाख":"100000","करोड़":"10000000"};
   const englishNumbers = {"zero":"0","two":"2","three":"3","four":"4","five":"5","six":"6","seven":"7","eight":"8","nine":"9","ten":"10","eleven":"11","twelve":"12","thirteen":"13","fourteen":"14","fifteen":"15","sixteen":"16","seventeen":"17","eighteen":"18","nineteen":"19","twenty":"20","twenty-one":"21","twenty-two":"22","twenty-three":"23","twenty-four":"24","thirty":"30","forty":"40","fifty":"50","sixty":"60","seventy":"70","seventy-five":"75","eighty":"80","ninety":"90","hundred":"100","thousand":"1000","lakh":"100000","crore":"10000000"};
@@ -2885,8 +2919,10 @@ function buildCurrentNewsHeadlineReply(results, query = "") {
       "\n\nनीचे मूल शीर्षक स्रोत की भाषा में दिए गए हैं; उनका हिंदी अनुवाद या सार सत्यापित नहीं है। इन परिणामों को दो स्वतंत्र स्रोतों से पुष्ट पाँच खबरें न मानें।" +
       (lines.length ? "\n\nखोज में मिले परिणाम (पूरी तरह सत्यापित समाचार सूची नहीं):\n\n" + lines.join("\n\n") : "");
   }
-  if (items.length < 5) return "आज केवल " + items.length + " अलग-अलग, तारीख़-जाँचे समाचार स्रोत मिले। पाँच अलग खबरों की सूची पूरी करने के लिए पर्याप्त स्रोत नहीं मिले; इसलिए अपुष्ट खबरें नहीं जोड़ी गईं।";
-  return "आज 5 तारीख़-जाँचे समाचार परिणाम मिले, लेकिन हिंदी सार स्रोत-जाँच में सफल नहीं हुआ। इसलिए अपुष्ट सार नहीं दिया जा रहा।";
+  const visibleItems = items.slice(0, 5);
+  const fallbackLines = visibleItems.map(formatNewsFallbackEntry);
+  const intro = "आज " + visibleItems.length + " तारीख़-जाँचे समाचार परिणाम मिले, लेकिन हिंदी शीर्षक/सार का सत्यापन पूरा नहीं हुआ। नीचे मूल शीर्षक और उपलब्ध स्रोत दिए हैं; इन्हें दो स्वतंत्र स्रोतों से पुष्ट खबरें न मानें।";
+  return intro + (fallbackLines.length ? "\\n\\n" + fallbackLines.join("\\n\\n") : "");
 }
 function selectLatestFiveCategoryNewsItems(results, query = "") {
   const requiredCategories = ["सरकार", "अर्थव्यवस्था", "अदालत", "विज्ञान", "खेल"];
@@ -3687,6 +3723,52 @@ export default {
             searchResults = searchResults.filter(item => !isNewsResultPageTitleMismatch(item));
           }
         }
+        // When the user explicitly asks for two independent reports, make a
+        // bounded second-pass search for each selected story. Only run targeted
+        // Exa lookups when the primary Exa search succeeded; the zero-key GDELT/RSS
+        // path stays bounded and must not fan out into dozens of feed requests.
+        if (isCurrentNewsQuestion && requestsIndependentNewsConfirmation(userText) &&
+            env.EXA_API_KEY && search.httpStatus === 200 && searchResults.length) {
+          const baseItems = searchResults.slice(0, 5);
+          const baseUrls = new Set(baseItems.map(item => canonicalNewsUrl(item.url)).filter(Boolean));
+          const rawBaseItems = baseItems.flatMap(item => [
+            { ...item, corroboratingSources: undefined },
+            ...(Array.isArray(item.corroboratingSources) ? item.corroboratingSources.map(source => ({ ...source })) : [])
+          ]);
+          const crossCheckBatches = await Promise.all(baseItems.map(async item => {
+            if (Array.isArray(item.corroboratingSources) && item.corroboratingSources.length) return [];
+            const title = cleanText(item.title || "").slice(0, 180);
+            if (!title) return [];
+            const crossQuery = "India news \"" + title + "\" another publisher report";
+            const result = await searchInternet(crossQuery, env, 8, {
+              news: true,
+              geographicScope: requestedNewsScope || "India"
+            });
+            const relevant = filterRelevantSearchResults(userText, result.results || [], globalNewsDigest, requestedNewsScope || "India");
+            return filterFreshNewsResults(relevant, Date.now(), userText)
+              .filter(candidate => {
+                const key = canonicalNewsUrl(candidate.url);
+                return key && !baseUrls.has(key);
+              }).slice(0, 4);
+          }));
+          const seenCrossUrls = new Set(baseUrls);
+          const crossCandidates = crossCheckBatches.flat().filter(item => {
+            const key = canonicalNewsUrl(item.url);
+            if (!key || seenCrossUrls.has(key)) return false;
+            seenCrossUrls.add(key);
+            return true;
+          }).slice(0, 16);
+          if (crossCandidates.length) {
+            const enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 16);
+            const validCrossCandidates = enrichedCrossCandidates.filter(item =>
+              !isNewsResultPageTitleMismatch(item) &&
+              isNewsItemWithinRequestedScope(item, requestedNewsScope || "India")
+            );
+            const regrouped = groupNewsByEvent([...rawBaseItems, ...validCrossCandidates]);
+            searchResults = regrouped.filter(item => baseUrls.has(canonicalNewsUrl(item.url)));
+          }
+        }
+
         // A global digest must include an international-feed story and at
         // least two independent publishers. Other digests retain the existing
         // minimum of two distinct news items.
