@@ -2549,6 +2549,16 @@ function hasUnsupportedNewsHeadlineMix(headline, sourceTitle, sourceSnippet = ""
     .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").split(/\s+/)
     .filter(token => token.length >= 3 && !stop.has(token)));
   const sourceEvidence = String(sourceTitle || "") + " " + String(sourceSnippet || "");
+  // A broad topic match (for example, both stories mentioning government) is
+  // not enough to attach a generated headline to an unrelated article.
+  // Require distinctive event/entity anchors for these high-confusion pairs.
+  const eventIdentityChecks = [
+    { generated: /\\bAAP\\b|आम आदमी पार्टी|मलविंदर सिंह कांग|Malvinder Singh Kang|डिलिमिटेशन|delimitation|महिला आरक्षण|women.?s reservation/i,
+      source: /\\bAAP\\b|आम आदमी पार्टी|मलविंदर सिंह कांग|Malvinder Singh Kang|डिलिमिटेशन|delimitation|महिला आरक्षण|women.?s reservation/i },
+    { generated: /\\bRBI\\b|Reserve Bank of India|भारतीय रिजर्व बैंक|भारतीय रिज़र्व बैंक|repo rate|रेपो रेट/i,
+      source: /\\bRBI\\b|Reserve Bank of India|भारतीय रिजर्व बैंक|भारतीय रिज़र्व बैंक|repo rate|रेपो रेट/i }
+  ];
+  if (eventIdentityChecks.some(check => check.generated.test(String(headline || "")) && !check.source.test(sourceEvidence))) return true;
   const topicChecks = [
     { generated: /(?:शेयर बाजार|सेंसेक्स|निफ्टी|stock market|sensex|nifty)/i, source: /(?:शेयर बाजार|सेंसेक्स|निफ्टी|stock market|sensex|nifty)/i },
     { generated: /(?:वायु गुणवत्ता|प्रदूषण|air quality|AQI)/i, source: /(?:वायु गुणवत्ता|प्रदूषण|air quality|AQI)/i },
