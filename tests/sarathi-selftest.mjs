@@ -415,21 +415,21 @@ assert.deepEqual(buildMissingCategoryNewsQueries(fiveCategorySelection,
   "targeted discovery must not make extra searches when all five categories already exist");
 
 const fiveStoryStart = source.indexOf("function isFiveStoryNewsQuery(text) {");
-const fiveStoryEnd = source.indexOf("\\nfunction buildBroadFiveNewsSearchQueries", fiveStoryStart);
+const fiveStoryEnd = source.indexOf("\nfunction buildBroadFiveNewsSearchQueries", fiveStoryStart);
 assert.ok(fiveStoryStart >= 0 && fiveStoryEnd > fiveStoryStart, "generic five-story news detector must exist");
 const isFiveStoryNewsQuery = new Function("isCurrentNewsQuery", "isFiveCategoryNewsQuery",
-  source.slice(fiveStoryStart, fiveStoryEnd) + "\\nreturn isFiveStoryNewsQuery;"
+  source.slice(fiveStoryStart, fiveStoryEnd) + "\nreturn isFiveStoryNewsQuery;"
 )(value => /आज.{0,60}(?:खबर|समाचार)/i.test(String(value || "")), isFiveCategoryNewsQuery);
 assert.equal(isFiveStoryNewsQuery("आज की भारत की 5 ताज़ा खबरें खोजो।"), true,
   "a plain request for five fresh Indian stories must activate broad discovery");
 assert.equal(isFiveStoryNewsQuery("आज भारत की 5 खबरें: सरकार, अर्थव्यवस्था, अदालत, विज्ञान और खेल"), false,
   "the existing explicit five-category route must remain separate");
 
-const broadPlanStart = source.indexOf("function buildBroadFiveNewsSearchQueries(results, query, scope = \\"India\\")");
-const broadPlanEnd = source.indexOf("\\nfunction classifyRequestedNewsCategory", broadPlanStart);
+const broadPlanStart = source.indexOf('function buildBroadFiveNewsSearchQueries(results, query, scope = "India")');
+const broadPlanEnd = source.indexOf("\nfunction classifyRequestedNewsCategory", broadPlanStart);
 assert.ok(broadPlanStart >= 0 && broadPlanEnd > broadPlanStart, "generic five-story targeted query planner must exist");
 const buildBroadFiveNewsSearchQueries = new Function("cleanText", "isFiveStoryNewsQuery", "classifyRequestedNewsCategory",
-  source.slice(broadPlanStart, broadPlanEnd) + "\\nreturn buildBroadFiveNewsSearchQueries;"
+  source.slice(broadPlanStart, broadPlanEnd) + "\nreturn buildBroadFiveNewsSearchQueries;"
 )(cleanTextForCategoryTest, isFiveStoryNewsQuery, classifyRequestedNewsCategory);
 const broadPlans = buildBroadFiveNewsSearchQueries([
   { title: "RBI hikes repo rate by 50 bps to 6%", url: "https://example.com/rbi" }
