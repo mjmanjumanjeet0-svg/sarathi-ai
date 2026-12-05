@@ -169,6 +169,8 @@ assert.ok(headlineMixStart >= 0 && headlineMixEnd > headlineMixStart, "headline-
 const hasUnsupportedNewsHeadlineMix = new Function("cleanText", worker.slice(headlineMixStart, headlineMixEnd + 3) + "\nreturn hasUnsupportedNewsHeadlineMix;")(value => String(value || "").replace(/\s+/g, " ").trim());
 assert.equal(hasUnsupportedNewsHeadlineMix("रोनाल्डो संन्यास लेते हैं; चांदनी चौक में इमारत गिरी", "चांदनी चौक में निर्माणाधीन इमारत गिरी"), true, "a foreign sports headline must not be joined to an India story");
 assert.equal(hasUnsupportedNewsHeadlineMix("चांदनी चौक में इमारत गिरी", "चांदनी चौक में निर्माणाधीन इमारत गिरी"), false, "a single source-grounded India headline must pass");
+assert.equal(hasUnsupportedNewsHeadlineMix("AAP ने मलविंदर सिंह कांग की अयोग्यता की मांग की", "RBI raises repo rate to 6%", "The Reserve Bank of India raised the repo rate and liberalised foreign investment."), true, "an AAP political headline must not be attached to an unrelated RBI article");
+assert.equal(hasUnsupportedNewsHeadlineMix("AAP seeks disqualification of MP Malvinder Singh Kang", "AAP moves Speaker over Malvinder Singh Kang", "The Aam Aadmi Party seeks disqualification of Malvinder Singh Kang over the delimitation vote."), false, "an AAP headline must pass when the article evidence identifies the same event");
 const aqiGuardStart = worker.indexOf("function hasIncorrectOverallAqiCategory(");
 const aqiGuardEnd = worker.indexOf("\n}\n", aqiGuardStart);
 assert.ok(aqiGuardStart >= 0 && aqiGuardEnd > aqiGuardStart, "AQI category guard must exist");
