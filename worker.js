@@ -2844,6 +2844,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
       ? "स्रोत-मिलान: दूसरे प्रकाशक की रिपोर्ट में भी इसी घटना का उल्लेख मिला। यह स्वतंत्र पुष्टि नहीं है; अलग वेबसाइट होना अपने-आप में अलग समाचार एजेंसी या स्वतंत्र प्रत्यक्ष स्रोत होने का प्रमाण नहीं है।"
       : "स्रोत-मिलान: केवल एक प्रकाशक की रिपोर्ट मिली; स्वतंत्र पुष्टि उपलब्ध नहीं है।";
     lines.push("खबर " + (lines.length + 1) + (items[index]?.requestedCategory ? " (" + items[index].requestedCategory + ")" : "") + ": " + entry.headline + "\nसार: " + entry.summary +
+      "\nमूल शीर्षक (स्रोत की भाषा में): " + cleanText(items[index]?.title || "शीर्षक उपलब्ध नहीं") +
       "\nप्रकाशक: " + publisher +
       "\nमूल लिंक: " + items[index].url +
       "\nप्रकाशित: " + formatNewsPublishedAt(items[index].publishedAt) +
