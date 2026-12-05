@@ -1241,21 +1241,21 @@ async function sendMessage(text) {
     // fallback message while keeping the real retrieved links in the source panel.
     if ((data.providerBusy === true || data.newsSummaryUnverified === true) &&
         Array.isArray(data.sources) && data.sources.length > 0) {
-      // Do not expose raw English headlines when the Hindi summary failed validation.
-      // Keep publisher/date/URL metadata, but use a neutral Hindi link label.
+      // Preserve each publisher's original headline in the clickable source list.
+      // A failed Hindi digest must not hide the headline or imply verification.
       const fallbackSources = sanitizeSourceRecords(data.sources, 5).map(source => ({
         ...source,
-        title: "मूल समाचार खोलें — " + (source.publisher || new URL(source.url).hostname)
+        title: "मूल शीर्षक (स्रोत की भाषा में): " + source.title
       }));
       cleanAnswer = data.newsSummaryUnverified === true
         ? "इंटरनेट खोज में " + fallbackSources.length +
-          " स्रोत मिले, लेकिन उनके हिंदी शीर्षक और दो-वाक्यीय सार स्रोत-जाँच में सफल नहीं हुए। " +
-          "इसलिए अपुष्ट सार या अंग्रेज़ी शीर्षक नहीं दिखाए जा रहे हैं। नीचे प्रकाशक, प्रकाशन-तारीख और मूल समाचार का लिंक दिया गया है। " +
-          "इन्हें पूरी और पुष्टि की गई पाँच-श्रेणी समाचार-सूची न मानें।"
+          " समाचार स्रोत मिले, लेकिन हिंदी शीर्षक का अनुवाद और दो-वाक्यीय सार सत्यापित नहीं हो सके। " +
+          "नीचे हर उपलब्ध मूल शीर्षक स्रोत की भाषा में, प्रकाशक, प्रकाशन-तारीख और सीधे समाचार लिंक के साथ दिया गया है। " +
+          "इन स्रोतों को पाँच अलग खबरें या दो स्वतंत्र स्रोतों से पुष्ट खबरें न मानें।"
         : "इंटरनेट खोज में " + fallbackSources.length +
-          " स्रोत मिले, लेकिन AI सेवा व्यस्त होने के कारण आसान हिंदी शीर्षक और दो-वाक्यीय सार सत्यापित नहीं हो पाए। " +
-          "इसलिए अपुष्ट या अंग्रेज़ी शीर्षक नहीं दिखाए जा रहे हैं। नीचे प्रकाशक, प्रकाशन-तारीख और मूल समाचार का लिंक दिया गया है। " +
-          "इन्हें पाँच श्रेणियों की पूरी और पुष्टि की गई समाचार-सूची न मानें।";
+          " समाचार स्रोत मिले, लेकिन AI सेवा व्यस्त होने के कारण हिंदी शीर्षक और दो-वाक्यीय सार सत्यापित नहीं हो सके। " +
+          "नीचे उपलब्ध मूल शीर्षक स्रोत की भाषा में, प्रकाशक, प्रकाशन-तारीख और सीधे समाचार लिंक के साथ दिए गए हैं। " +
+          "इन्हें पाँच अलग खबरों की पुष्टि की गई सूची न मानें।";
       data.sources = fallbackSources;
     }
 
