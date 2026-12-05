@@ -693,11 +693,15 @@ async function searchGdeltNewsFallback(searchOptions = {}) {
       String(d.getUTCMinutes()).padStart(2, "0") +
       String(d.getUTCSeconds()).padStart(2, "0");
   };
+  const targetedQuery = cleanText(searchOptions.targetQuery || "");
+  const requestedMaxRecords = Number.isInteger(searchOptions.maxRecords)
+    ? Math.max(5, Math.min(searchOptions.maxRecords, 25))
+    : 75;
   const params = new URLSearchParams({
-    query: getGdeltNewsQuery(searchOptions.geographicScope || (searchOptions.globalNews ? "India and world" : "India")),
+    query: targetedQuery || getGdeltNewsQuery(searchOptions.geographicScope || (searchOptions.globalNews ? "India and world" : "India")),
     mode: "ArtList",
     format: "json",
-    maxrecords: "75",
+    maxrecords: String(requestedMaxRecords),
     sort: "DateDesc",
     startdatetime: stamp(istStartUtc),
     enddatetime: stamp(now)
@@ -1638,6 +1642,25 @@ function detectNewsWireAgency(item) {
   ];
   const found = agencies.filter(agency => agency.re.test(evidence)).map(agency => agency.name);
   return found.length === 1 ? found[0] : found.length > 1 ? "multiple" : "";
+}
+
+function buildNewsCrossCheckQuery(item) {
+  const stopWords = new Set([
+    "आज", "कल", "अब", "यह", "इस", "की", "का", "के", "से", "को", "पर", "में",
+    "और", "एक", "लिए", "बाद", "साथ", "द्वारा", "बारे", "भारत", "भारतीय",
+    "latest", "news", "live", "update", "updates", "breaking", "india", "indian",
+    "today", "says", "said", "after", "over", "for", "the", "a", "an", "to",
+    "of", "in", "on", "at", "as", "with", "from", "by"
+  ]);
+  const tokens = cleanText(item?.title || "")
+    .toLocaleLowerCase("hi-IN")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .split(/\s+/)
+    .filter(token => token.length > 2 && !stopWords.has(token) && !/^20\d{2}$/.test(token));
+  const unique = [...new Set(tokens)].slice(0, 8);
+  // A short, event-specific query lets the free GDELT index find alternate
+  // publisher coverage without repeating all publisher RSS requests.
+  return unique.length >= 3 ? unique.join(" ").slice(0, 220) : cleanText(item?.title || "").slice(0, 180);
 }
 
 function groupNewsByEvent(results) {
@@ -3741,12 +3764,10 @@ export default {
             searchResults = searchResults.filter(item => !isNewsResultPageTitleMismatch(item));
           }
         }
-        // When the user explicitly asks for two independent reports, make a
-        // bounded second-pass search for each selected story. Only run targeted
-        // Exa lookups when the primary Exa search succeeded; the zero-key GDELT/RSS
-        // path stays bounded and must not fan out into dozens of feed requests.
-        if (isCurrentNewsQuestion && requestsIndependentNewsConfirmation(userText) &&
-            env.EXA_API_KEY && search.httpStatus === 200 && searchResults.length) {
+        // A requested independent-source check always gets a second pass,
+        // including in zero-cost mode. Use GDELT's public index directly so this
+        // pass never consumes Exa credits and never repeats the full RSS fan-out.
+        if (isCurrentNewsQuestion && requestsIndependentNewsConfirmation(userText) && searchResults.length) {
           const baseItems = searchResults.slice(0, 5);
           const baseUrls = new Set(baseItems.map(item => canonicalNewsUrl(item.url)).filter(Boolean));
           const rawBaseItems = baseItems.flatMap(item => [
@@ -3755,19 +3776,21 @@ export default {
           ]);
           const crossCheckBatches = await Promise.all(baseItems.map(async item => {
             if (Array.isArray(item.corroboratingSources) && item.corroboratingSources.length) return [];
-            const title = cleanText(item.title || "").slice(0, 180);
-            if (!title) return [];
-            const crossQuery = "India news \"" + title + "\" another publisher report";
-            const result = await searchInternet(crossQuery, env, 8, {
-              news: true,
-              geographicScope: requestedNewsScope || "India"
+            const targetQuery = buildNewsCrossCheckQuery(item);
+            if (!targetQuery) return [];
+            const result = await searchGdeltNewsFallback({
+              query: userText,
+              geographicScope: requestedNewsScope || "India",
+              targetQuery,
+              maxRecords: 12
             });
-            const relevant = filterRelevantSearchResults(userText, result.results || [], globalNewsDigest, requestedNewsScope || "India");
-            return filterFreshNewsResults(relevant, Date.now(), userText)
-              .filter(candidate => {
-                const key = canonicalNewsUrl(candidate.url);
-                return key && !baseUrls.has(key);
-              }).slice(0, 4);
+            const relevant = filterRelevantSearchResults(
+              userText, result.results || [], globalNewsDigest, requestedNewsScope || "India"
+            );
+            return relevant.filter(candidate => {
+              const key = canonicalNewsUrl(candidate.url);
+              return key && !baseUrls.has(key);
+            }).slice(0, 4);
           }));
           const seenCrossUrls = new Set(baseUrls);
           const crossCandidates = crossCheckBatches.flat().filter(item => {
@@ -3780,6 +3803,7 @@ export default {
             const enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 16);
             const validCrossCandidates = enrichedCrossCandidates.filter(item =>
               !isNewsResultPageTitleMismatch(item) &&
+              filterFreshNewsResults([item], Date.now(), userText).length > 0 &&
               isNewsItemWithinRequestedScope(item, requestedNewsScope || "India")
             );
             const regrouped = groupNewsByEvent([...rawBaseItems, ...validCrossCandidates]);
