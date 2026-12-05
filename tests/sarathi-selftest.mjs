@@ -531,20 +531,41 @@ assert.match(source, /requestBody\.startPublishedDate = new Date\(now\.getTime\(
   "Exa must receive an exact rolling 48-hour start date for explicit requests");
 assert.match(source, /searchResults = globalNewsDigest[\s\S]{0,140}selectDiverseGlobalNewsResults\(searchResults, 8\)[\s\S]{0,100}:\s*searchResults\.slice\(0, 8\)/, "global news must use publisher diversity while general news retains separate stories");
 
-const groupStart = source.indexOf("function groupNewsByEvent(results) {");
-const groupEnd = source.indexOf("\nfunction dedupeNewsPublishers", groupStart);
-assert.ok(groupStart >= 0 && groupEnd > groupStart, "event grouping helper must exist");
+const agencyStart = source.indexOf("function detectNewsWireAgency(item) {");
+const groupEnd = source.indexOf("\nfunction dedupeNewsPublishers", agencyStart);
+assert.ok(agencyStart >= 0 && groupEnd > agencyStart, "wire-agency detector and event grouping helpers must exist");
 const cleanTextForGrouping = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
-const groupNewsByEvent = new Function("cleanText", "isSameIndianMarketEvent", "isSameIndianNewsEvent",
-  source.slice(groupStart, groupEnd) + "\nreturn groupNewsByEvent;")(
+const groupingHelpers = new Function("cleanText", "isSameIndianMarketEvent", "isSameIndianNewsEvent",
+  source.slice(agencyStart, groupEnd) + "\nreturn { detectNewsWireAgency, groupNewsByEvent };")(
     cleanTextForGrouping, () => false, () => false
   );
+const detectNewsWireAgency = groupingHelpers.detectNewsWireAgency;
+const groupNewsByEvent = groupingHelpers.groupNewsByEvent;
 const egyptStories = groupNewsByEvent([
   { title: "Egypt train collision kills four", url: "https://www.example-one.com/world/egypt-train", publisher: "Example One", publishedAt: "2026-11-08T14:00:00Z", snippet: "A train collision in Egypt." },
   { title: "Four dead after Egypt train crash", url: "https://www.example-two.com/news/egypt-rail", publisher: "Example Two", publishedAt: "2026-11-08T14:30:00Z", snippet: "Egypt train crash update." }
 ]);
 assert.equal(egyptStories.length, 1, "different publisher headlines for the same Egypt train crash must be grouped");
 assert.equal(egyptStories[0].corroboratingSources.length, 1, "the second publisher must be retained as corroborating coverage");
+assert.equal(detectNewsWireAgency({ title: "PTI reports: RBI announces policy decision" }), "PTI",
+  "PTI attribution must be detected");
+assert.equal(detectNewsWireAgency({ articleEvidence: "According to Reuters, officials said..." }), "Reuters",
+  "Reuters attribution in article evidence must be detected");
+assert.equal(detectNewsWireAgency({ title: "Local officials announce new policy" }), "",
+  "unattributed original reporting must not be assigned a wire agency");
+const syndicatedStories = groupNewsByEvent([
+  { title: "PTI: Egypt train collision kills four", url: "https://www.example-one.com/world/egypt-train", publisher: "Example One", publishedAt: "2026-11-08T14:00:00Z" },
+  { title: "Egypt train crash kills four: PTI", url: "https://www.example-two.com/news/egypt-rail", publisher: "Example Two", publishedAt: "2026-11-08T14:30:00Z" }
+]);
+assert.equal(syndicatedStories.length, 1, "same wire story across publishers must remain one event");
+assert.equal(syndicatedStories[0].corroboratingSources.length, 0,
+  "the same PTI wire story on two domains must not be counted as corroborating coverage");
+const uncertainWireStories = groupNewsByEvent([
+  { title: "PTI: Egypt train collision kills four", url: "https://www.example-one.com/world/egypt-train", publisher: "Example One" },
+  { title: "Four dead after Egypt train crash", url: "https://www.example-two.com/news/egypt-rail", publisher: "Example Two" }
+]);
+assert.equal(uncertainWireStories[0].corroboratingSources.length, 0,
+  "if only one article exposes wire attribution, independence must remain unresolved");
 const amsterdamStories = groupNewsByEvent([
   { title: "Gaza march draws crowd in Amsterdam", url: "https://www.example-one.com/world/amsterdam-march", publisher: "Example One" },
   { title: "Amsterdam hosts protest over Gaza", url: "https://www.example-two.com/world/gaza-protest", publisher: "Example Two" }
