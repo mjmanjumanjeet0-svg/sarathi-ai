@@ -541,6 +541,53 @@ const groupingHelpers = new Function("cleanText", "isSameIndianMarketEvent", "is
   );
 const detectNewsWireAgency = groupingHelpers.detectNewsWireAgency;
 const groupNewsByEvent = groupingHelpers.groupNewsByEvent;
+
+const confirmationStart = source.indexOf("function requestsIndependentNewsConfirmation(query) {");
+const confirmationEnd = source.indexOf("\n}", confirmationStart);
+assert.ok(confirmationStart >= 0 && confirmationEnd > confirmationStart, "explicit independent-news request detector must exist");
+const requestsIndependentNewsConfirmation = new Function(
+  source.slice(confirmationStart, confirmationEnd + 2) + "\nreturn requestsIndependentNewsConfirmation;"
+)();
+assert.equal(requestsIndependentNewsConfirmation("दो स्वतंत्र स्रोतों से पुष्टि करो"), true,
+  "Hindi request for two independent sources must trigger cross-checking");
+assert.equal(requestsIndependentNewsConfirmation("verify with two independent sources"), true,
+  "English request for two independent sources must trigger cross-checking");
+assert.equal(requestsIndependentNewsConfirmation("आज की ताज़ा खबरें बताओ"), false,
+  "ordinary news requests must not trigger additional cross-check searches");
+
+const fallbackStart = source.indexOf("function formatNewsFallbackEntry(item, index) {");
+const fallbackEnd = source.indexOf("\n\nfunction hasUnsupportedNumericClaim", fallbackStart);
+assert.ok(fallbackStart >= 0 && fallbackEnd > fallbackStart, "news fallback source formatter must exist");
+const formatNewsFallbackEntry = new Function(
+  "cleanText", "URL", "formatNewsPublishedAt",
+  source.slice(fallbackStart, fallbackEnd) + "\nreturn formatNewsFallbackEntry;"
+)(value => String(value || "").trim(), URL, value => value || "तारीख़ उपलब्ध नहीं");
+const fallbackWithSecondSource = formatNewsFallbackEntry({
+  title: "Original source headline",
+  publisher: "Publisher One",
+  url: "https://publisher-one.example/story",
+  publishedAt: "2026-12-05T10:00:00Z",
+  corroboratingSources: [{
+    title: "Second publisher headline",
+    publisher: "Publisher Two",
+    url: "https://publisher-two.example/story",
+    publishedAt: "2026-12-05T10:30:00Z"
+  }]
+}, 0);
+assert.match(fallbackWithSecondSource, /मूल शीर्षक \(स्रोत की भाषा में\): Original source headline/);
+assert.match(fallbackWithSecondSource, /दूसरे प्रकाशक की रिपोर्ट: Publisher Two/);
+assert.match(fallbackWithSecondSource, /https:\/\/publisher-two\.example\/story/);
+assert.match(fallbackWithSecondSource, /स्वतंत्र संपादकीय पुष्टि प्रमाणित नहीं/);
+const fallbackWithoutSecondSource = formatNewsFallbackEntry({
+  title: "Only source headline",
+  publisher: "Publisher One",
+  url: "https://publisher-one.example/story",
+  publishedAt: "2026-12-05T10:00:00Z"
+}, 0);
+assert.match(fallbackWithoutSecondSource, /केवल एक प्रकाशक की रिपोर्ट मिली — अपुष्ट/);
+assert.match(source, /bounded second-pass search for each selected story/);
+assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,450}env\.EXA_API_KEY/);
+
 const egyptStories = groupNewsByEvent([
   { title: "Egypt train collision kills four", url: "https://www.example-one.com/world/egypt-train", publisher: "Example One", publishedAt: "2026-11-08T14:00:00Z", snippet: "A train collision in Egypt." },
   { title: "Four dead after Egypt train crash", url: "https://www.example-two.com/news/egypt-rail", publisher: "Example Two", publishedAt: "2026-11-08T14:30:00Z", snippet: "Egypt train crash update." }
