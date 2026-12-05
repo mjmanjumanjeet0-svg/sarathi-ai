@@ -587,7 +587,7 @@ assert.match(source, /publishedAt: item\.feedPublishedAt \|\| pagePublishedAt \|
 assert.match(source, /publicationDateSource: item\.feedPublishedAt \? "publisher_rss_pubdate"/, "news diagnostics must identify publisher RSS as the publication-date source");
 assert.ok(source.includes("const datedFeedResults = searchResults.filter(item =>") && source.includes("item?.feedPublishedAt && Number.isFinite(Date.parse(item.feedPublishedAt))"), "all publisher-RSS dated candidates must be retained before HTML enrichment");
 assert.ok(source.includes("const undatedCandidates = searchResults.filter(item =>") && source.includes(".slice(0, globalNewsDigest ? 8 : 6)"), "only a bounded number of undated candidates should require slow page enrichment");
-assert.match(source, /\.filter\(item => !\(item\?\.feedPublishedAt && Number\.isFinite\(Date\.parse\(item\.feedPublishedAt\)\)\)\)/, "publisher-RSS dated articles must bypass redundant HTML fetches");
+assert.match(source, /async function enrichNewsArticleEvidence\(results, maxCandidates = 12\)[\s\S]*?\.slice\(0, Math\.max\(1, Math\.min\(24, maxCandidates\)\)\)/, "selected publisher-RSS and undated articles must both undergo bounded article-page title verification");
 assert.match(source, /अंतरराष्ट्रीय कवरेज नहीं मिली/, "global coverage warning must identify missing international coverage");
 assert.match(source, /भारत-केंद्रित कवरेज नहीं मिली/, "global coverage warning must identify missing India coverage");
 
