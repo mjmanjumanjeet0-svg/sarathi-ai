@@ -217,7 +217,7 @@ assert.ok(busyFallbackStart >= 0 && busyFallbackEnd > busyFallbackStart, "provid
 const busyFallback = appSource.slice(busyFallbackStart, busyFallbackEnd);
 assert.match(busyFallback, /source\.title/, "news fallback must preserve the original publisher headline");
 assert.match(busyFallback, /मूल शीर्षक \(स्रोत की भाषा में\)/, "news fallback must label original headlines as source-language text");
-assert.match(busyFallback, /दो स्वतंत्र स्रोतों से पुष्ट खबरें न मानें/, "news fallback must not imply independent-source verification");
+assert.match(busyFallback, /दूसरी रिपोर्ट मिलना अपने-आप स्वतंत्र संपादकीय पुष्टि साबित नहीं करता/, "news fallback must not imply independent-source verification");
 assert.match(appSource, /data\.providerBusy !== true && data\.newsSummaryUnverified !== true && isCurrentNewsPrompt && !hasUsableInlineNewsUrl/, "unverified-news fallback must not append a second inline source list");
 assert.match(appSource, /data\.newsSummaryUnverified === true/, "unverified-news fallback must use a distinct validation message and sanitize source labels");
 assert.match(source, /newsSummaryUnverified: isCurrentNewsReply && !formattedNewsReply/, "Worker must mark current-news replies whose Hindi summaries fail validation");
