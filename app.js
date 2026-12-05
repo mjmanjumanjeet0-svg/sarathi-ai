@@ -642,6 +642,34 @@ function renderMessages() {
           meta.textContent = [source.publisher, source.publishedAt].filter(Boolean).join(" · ");
           meta.style.cssText = "display:block;margin:2px 0 7px;color:var(--muted,#777);line-height:1.4";
           if (meta.textContent) item.appendChild(meta);
+          const secondaryReports = Array.isArray(source.corroboratingSources) ? source.corroboratingSources : [];
+          if (secondaryReports.length) {
+            const secondaryList = document.createElement("ul");
+            secondaryList.style.cssText = "margin:4px 0 4px 14px;padding-left:14px";
+            for (const secondary of secondaryReports) {
+              const secondaryUrl = safeSourceUrl(secondary.url);
+              if (!secondaryUrl) continue;
+              const secondaryItem = document.createElement("li");
+              const secondaryLink = document.createElement("a");
+              secondaryLink.href = secondaryUrl;
+              secondaryLink.target = "_blank";
+              secondaryLink.rel = "noopener noreferrer";
+              secondaryLink.textContent = String(secondary.title || secondary.publisher || "दूसरी रिपोर्ट").slice(0, 240);
+              secondaryLink.style.cssText = "display:block;line-height:1.4;overflow-wrap:anywhere";
+              secondaryItem.appendChild(secondaryLink);
+              const secondaryMeta = document.createElement("small");
+              secondaryMeta.textContent = [secondary.publisher, secondary.publishedAt].filter(Boolean).join(" · ");
+              secondaryMeta.style.cssText = "display:block;margin:2px 0 5px;color:var(--muted,#777);line-height:1.4";
+              if (secondaryMeta.textContent) secondaryItem.appendChild(secondaryMeta);
+              secondaryList.appendChild(secondaryItem);
+            }
+            if (secondaryList.children.length) {
+              const secondaryLabel = document.createElement("small");
+              secondaryLabel.textContent = "इसी खबर पर दूसरी रिपोर्ट (घटना-मिलान; स्वतंत्र संपादकीय पुष्टि अलग से प्रमाणित नहीं):";
+              secondaryLabel.style.cssText = "display:block;margin-top:5px;color:var(--muted,#777)";
+              item.append(secondaryLabel, secondaryList);
+            }
+          }
           item.style.cssText = "margin:8px 0;";
           sourceList.appendChild(item);
         } catch {}
@@ -750,11 +778,27 @@ function sanitizeSourceRecords(sources, limit = 8) {
     if (!url || !title || seen.has(url)) continue;
     seen.add(url);
     const parsed = new URL(url);
+    const corroboratingSources = [];
+    const secondarySeen = new Set([url]);
+    for (const secondary of (Array.isArray(source.corroboratingSources) ? source.corroboratingSources : []).slice(0, 2)) {
+      const secondaryUrl = safeSourceUrl(secondary?.url);
+      const secondaryTitle = typeof secondary?.title === "string" ? secondary.title.trim() : "";
+      if (!secondaryUrl || !secondaryTitle || secondarySeen.has(secondaryUrl)) continue;
+      secondarySeen.add(secondaryUrl);
+      const secondaryParsed = new URL(secondaryUrl);
+      corroboratingSources.push({
+        title: secondaryTitle.slice(0, 240),
+        url: secondaryUrl,
+        publisher: String(secondary.publisher || secondaryParsed.hostname).slice(0, 100),
+        publishedAt: String(secondary.publishedAt || "").slice(0, 80)
+      });
+    }
     accepted.push({
       title: title.slice(0, 240),
       url,
       publisher: String(source.publisher || parsed.hostname).slice(0, 100),
-      publishedAt: String(source.publishedAt || "").slice(0, 80)
+      publishedAt: String(source.publishedAt || "").slice(0, 80),
+      corroboratingSources
     });
     if (accepted.length >= Math.max(1, Math.min(8, Number(limit) || 8))) break;
   }
@@ -1249,13 +1293,11 @@ async function sendMessage(text) {
       }));
       cleanAnswer = data.newsSummaryUnverified === true
         ? "इंटरनेट खोज में " + fallbackSources.length +
-          " समाचार स्रोत मिले, लेकिन हिंदी शीर्षक का अनुवाद और दो-वाक्यीय सार सत्यापित नहीं हो सके। " +
-          "नीचे हर उपलब्ध मूल शीर्षक स्रोत की भाषा में, प्रकाशक, प्रकाशन-तारीख और सीधे समाचार लिंक के साथ दिया गया है। " +
-          "इन स्रोतों को पाँच अलग खबरें या दो स्वतंत्र स्रोतों से पुष्ट खबरें न मानें।"
+          " लेख-परिणाम मिले। ये जरूरी नहीं कि उतनी ही अलग खबरें हों। हिंदी अनुवाद और सार का सत्यापन पूरा नहीं हुआ, इसलिए मूल शीर्षक स्रोत की भाषा में ही रखे गए हैं। " +
+          "हर मुख्य खबर और उससे घटना-मिलान वाली दूसरी रिपोर्ट के सीधे लिंक नीचे स्रोत सूची में साथ दिखेंगे। दूसरी रिपोर्ट मिलना अपने-आप स्वतंत्र संपादकीय पुष्टि साबित नहीं करता।"
         : "इंटरनेट खोज में " + fallbackSources.length +
-          " समाचार स्रोत मिले, लेकिन AI सेवा व्यस्त होने के कारण हिंदी शीर्षक और दो-वाक्यीय सार सत्यापित नहीं हो सके। " +
-          "नीचे उपलब्ध मूल शीर्षक स्रोत की भाषा में, प्रकाशक, प्रकाशन-तारीख और सीधे समाचार लिंक के साथ दिए गए हैं। " +
-          "इन्हें पाँच अलग खबरों की पुष्टि की गई सूची न मानें।";
+          " लेख-परिणाम मिले, लेकिन AI सेवा व्यस्त होने के कारण हिंदी शीर्षक और सार सत्यापित नहीं हो सके। " +
+          "मूल शीर्षक और उपलब्ध स्रोतों के सीधे लिंक नीचे दिए गए हैं। इन्हें पाँच अलग खबरों की पुष्ट सूची न मानें।";
       data.sources = fallbackSources;
     }
 
