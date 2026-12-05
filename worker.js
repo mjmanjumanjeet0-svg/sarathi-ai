@@ -2230,6 +2230,32 @@ function isFiveCategoryNewsQuery(text) {
   return isCurrentNewsQuery(value) && hasFive && categoryTerms.every(re => re.test(value));
 }
 
+function isFiveStoryNewsQuery(text) {
+  const value = String(text || "");
+  const hasFive = /(?:पाँच|पांच|5|five)[^\\n]{0,45}?(?:ताज़ा|ताजा|मुख्य|प्रमुख|latest|fresh)?[^\\n]{0,20}?(?:खबर|समाचार|news)/i.test(value);
+  return isCurrentNewsQuery(value) && hasFive && !isFiveCategoryNewsQuery(value);
+}
+
+function buildBroadFiveNewsSearchQueries(results, query, scope = "India") {
+  if (!isFiveStoryNewsQuery(query)) return [];
+  const categories = [
+    ["सरकार", "government policy Parliament ministry cabinet"],
+    ["अर्थव्यवस्था", "economy RBI inflation GDP business trade"],
+    ["अदालत", "Supreme Court High Court judgment court legal"],
+    ["विज्ञान", "science research technology ISRO discovery"],
+    ["खेल", "sports cricket football hockey badminton tournament"]
+  ];
+  const present = new Set((Array.isArray(results) ? results : [])
+    .map(classifyRequestedNewsCategory).filter(Boolean));
+  const geography = cleanText(scope || "India");
+  return categories.filter(([category]) => !present.has(category))
+    .map(([category, terms]) => ({
+      category,
+      targetQuery: (geography + " " + terms + " latest news").slice(0, 220)
+    }));
+}
+
+
 function classifyRequestedNewsCategory(item) {
   // Prefer headline evidence; snippets may mention unrelated topics incidentally.
   const title = cleanText(item?.title || "").toLocaleLowerCase("hi-IN");
@@ -3764,6 +3790,51 @@ export default {
             searchResults = searchResults.filter(item => !isNewsResultPageTitleMismatch(item));
           }
         }
+        // A plain request for five current stories must not depend on the
+        // user naming five categories. Search missing topic areas through the
+        // free GDELT index, then keep only article-page-verified fresh results.
+        // This is a bounded recovery pass: no Exa credits and no repeated RSS fan-out.
+        if (isCurrentNewsQuestion && isFiveStoryNewsQuery(userText) && searchResults.length < 5) {
+          const broadPlans = buildBroadFiveNewsSearchQueries(
+            searchResults, userText, requestedNewsScope || "India"
+          );
+          if (broadPlans.length) {
+            const existingUrls = new Set(searchResults.map(item => canonicalNewsUrl(item.url)).filter(Boolean));
+            const broadBatches = await Promise.all(broadPlans.map(async plan => {
+              const result = await searchGdeltNewsFallback({
+                query: userText,
+                geographicScope: requestedNewsScope || "India",
+                targetQuery: plan.targetQuery,
+                maxRecords: 12
+              });
+              const relevant = filterRelevantSearchResults(
+                userText, result.results || [], globalNewsDigest, requestedNewsScope || "India"
+              );
+              return relevant.filter(item => {
+                const key = canonicalNewsUrl(item.url);
+                return key && !existingUrls.has(key);
+              }).slice(0, 4).map(item => ({ ...item, _targetedCategory: plan.category }));
+            }));
+            const seenBroadUrls = new Set(existingUrls);
+            const broadCandidates = broadBatches.flat().filter(item => {
+              const key = canonicalNewsUrl(item.url);
+              if (!key || seenBroadUrls.has(key)) return false;
+              seenBroadUrls.add(key);
+              return true;
+            }).slice(0, 16);
+            if (broadCandidates.length) {
+              const enrichedBroadCandidates = await enrichNewsArticleEvidence(broadCandidates, 16);
+              const validBroadCandidates = enrichedBroadCandidates.filter(item =>
+                !isNewsResultPageTitleMismatch(item) &&
+                filterFreshNewsResults([item], Date.now(), userText).length > 0 &&
+                isNewsItemWithinRequestedScope(item, requestedNewsScope || "India")
+              );
+              searchResults = groupNewsByEvent([...searchResults, ...validBroadCandidates]);
+              searchResults = sortNewsByPublicationTime(searchResults).slice(0, 8);
+            }
+          }
+        }
+
         // A requested independent-source check always gets a second pass,
         // including in zero-cost mode. Use GDELT's public index directly so this
         // pass never consumes Exa credits and never repeats the full RSS fan-out.
