@@ -585,6 +585,8 @@ const fallbackWithoutSecondSource = formatNewsFallbackEntry({
   publishedAt: "2026-12-05T10:00:00Z"
 }, 0);
 assert.match(fallbackWithoutSecondSource, /केवल एक प्रकाशक की रिपोर्ट मिली — अपुष्ट/);
+assert.match(source, /"\\nमूल शीर्षक \(स्रोत की भाषा में\): " \+ cleanText\(items\[index\]\?\.title/,
+  "validated Hindi news summaries must also show the exact original publisher headline");
 assert.match(source, /bounded second-pass search for each selected story/);
 assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,450}env\.EXA_API_KEY/);
 
