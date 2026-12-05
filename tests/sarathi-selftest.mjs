@@ -215,14 +215,14 @@ const busyFallbackStart = appSource.indexOf("if ((data.providerBusy === true || 
 const busyFallbackEnd = appSource.indexOf("\n    }", busyFallbackStart);
 assert.ok(busyFallbackStart >= 0 && busyFallbackEnd > busyFallbackStart, "provider-busy fallback must exist");
 const busyFallback = appSource.slice(busyFallbackStart, busyFallbackEnd);
-assert.match(busyFallback, /आसान हिंदी शीर्षक और दो-वाक्यीय सार सत्यापित नहीं हो पाए/, "busy fallback must explain that Hindi headlines and summaries were not verified");
-assert.doesNotMatch(busyFallback, /source\.title/, "busy fallback must not print raw English headlines");
-assert.match(busyFallback, /title: "मूल समाचार खोलें/, "busy fallback source links must use a Hindi link label");
+assert.match(busyFallback, /source\.title/, "news fallback must preserve the original publisher headline");
+assert.match(busyFallback, /मूल शीर्षक \(स्रोत की भाषा में\)/, "news fallback must label original headlines as source-language text");
+assert.match(busyFallback, /दो स्वतंत्र स्रोतों से पुष्ट खबरें न मानें/, "news fallback must not imply independent-source verification");
 assert.match(appSource, /data\.providerBusy !== true && data\.newsSummaryUnverified !== true && isCurrentNewsPrompt && !hasUsableInlineNewsUrl/, "unverified-news fallback must not append a second inline source list");
 assert.match(appSource, /data\.newsSummaryUnverified === true/, "unverified-news fallback must use a distinct validation message and sanitize source labels");
 assert.match(source, /newsSummaryUnverified: isCurrentNewsReply && !formattedNewsReply/, "Worker must mark current-news replies whose Hindi summaries fail validation");
 assert.match(source, /मूल शीर्षक \(स्रोत की भाषा में\):[\s\S]*?इन परिणामों को दो स्वतंत्र स्रोतों से पुष्ट पाँच खबरें न मानें/, "failed Hindi summary validation must preserve original headlines while clearly withholding any two-source verification claim");
-assert.match(source, /title: isCurrentNewsReply\s*\?\s*"मूल समाचार खोलें — "\s*\+\s*\(item\.publisher \|\| new URL\(item\.url\)\.hostname\)/, "current-news source cards must never expose raw English article headlines");
+assert.match(source, /title: item\.title,/, "current-news source records must preserve the publisher's original headline");
 assert.match(source, /const claimsCause = .*test\(generatedText\)/, "news summaries must detect unsupported causal claims");
 assert.match(source, /reason: "mixedScript"[\s\S]*?sourceTitle:[\s\S]*?headline:[\s\S]*?summary:/, "mixed-script rejections must log bounded public story details");
 assert.match(source, /pricedLines\.some\(line => city\.re\.test\(line\)\)/, "city-specific bullion guard must reject foreign cities only on priced lines");
