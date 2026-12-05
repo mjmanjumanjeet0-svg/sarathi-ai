@@ -276,13 +276,21 @@ const formatCurrentNewsSummaryReply = new Function(
 const groupNewsStart = worker.indexOf("function groupNewsByEvent(results) {");
 const groupNewsEnd = worker.indexOf("\n}\n", groupNewsStart);
 assert.ok(groupNewsStart >= 0 && groupNewsEnd > groupNewsStart, "cross-publisher news event grouping must exist");
+const detectNewsWireAgencyStart = worker.indexOf("function detectNewsWireAgency(item) {");
+const detectNewsWireAgencyEnd = worker.indexOf("\n}\n", detectNewsWireAgencyStart);
+assert.ok(detectNewsWireAgencyStart >= 0 && detectNewsWireAgencyEnd > detectNewsWireAgencyStart, "news wire agency detector must exist");
+const detectNewsWireAgency = new Function(
+  "cleanText",
+  worker.slice(detectNewsWireAgencyStart, detectNewsWireAgencyEnd + 3) + "\nreturn detectNewsWireAgency;"
+)(value => String(value || "").replace(/\\s+/g, " ").trim());
 const groupNewsByEvent = new Function(
-  "cleanText", "isSameIndianMarketEvent", "isSameIndianNewsEvent",
+  "cleanText", "isSameIndianMarketEvent", "isSameIndianNewsEvent", "detectNewsWireAgency",
   worker.slice(groupNewsStart, groupNewsEnd + 3) + "\nreturn groupNewsByEvent;"
 )(
   value => String(value || "").replace(/\\s+/g, " ").trim(),
   () => false,
-  () => false
+  () => false,
+  detectNewsWireAgency
 );
 const sameCourtEvent = groupNewsByEvent([
   {
