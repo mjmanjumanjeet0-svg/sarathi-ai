@@ -587,6 +587,10 @@ const fallbackWithoutSecondSource = formatNewsFallbackEntry({
 assert.match(fallbackWithoutSecondSource, /केवल एक प्रकाशक की रिपोर्ट मिली — अपुष्ट/);
 assert.match(source, /"\\nमूल शीर्षक \(स्रोत की भाषा में\): " \+ cleanText\(items\[index\]\?\.title/,
   "validated Hindi news summaries must also show the exact original publisher headline");
+assert.match(source, /function buildCompactNewsSourceContext\(results, requireFiveCategories = false, query = "", requestedScope = "India", allowGlobal = false\)/, "news prompt context must accept the same geographic scope as final validation");
+assert.match(source, /Keep the model's numbered source list identical to the final formatter's/, "news prompt numbering must stay aligned with final source filtering");
+assert.match(source, /filterFreshNewsResults\(\[item\], now, query\)\.length/, "news prompt must filter stale items before assigning source numbers");
+assert.match(source, /isNewsItemWithinRequestedScope\(item, requestedScope\)/, "news prompt must filter out-of-scope items before assigning source numbers");
 assert.match(source, /bounded second-pass search for each selected story/);
 assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,450}env\.EXA_API_KEY/);
 
