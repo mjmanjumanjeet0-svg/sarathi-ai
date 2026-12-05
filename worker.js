@@ -2944,10 +2944,27 @@ function selectLatestFiveCategoryNewsItems(results, query = "") {
   return requiredCategories.map(category => byCategory.get(category)).filter(Boolean);
 }
 
-function buildCompactNewsSourceContext(results, requireFiveCategories = false, query = "") {
+function buildCompactNewsSourceContext(results, requireFiveCategories = false, query = "", requestedScope = "India", allowGlobal = false) {
   let sourceItems = requireFiveCategories
     ? selectLatestFiveCategoryNewsItems(results, query)
     : dedupeNewsResults(Array.isArray(results) ? results : []);
+  // Keep the model's numbered source list identical to the final formatter's
+  // post-filtered list. Otherwise a filtered-out result can shift every summary
+  // onto the wrong headline and publisher at display time.
+  if (query) {
+    const now = Date.now();
+    sourceItems = sourceItems.filter(item => {
+      const title = cleanText(item?.title || "");
+      const publishedAt = Date.parse(item?.publishedAt || "");
+      if (!title || isMultiTopicNewsDigestTitle(title) || isNewsResultPageTitleMismatch(item) ||
+          !Number.isFinite(publishedAt) || !filterFreshNewsResults([item], now, query).length ||
+          (!allowGlobal && !isNewsItemWithinRequestedScope(item, requestedScope))) return false;
+      try {
+        const url = new URL(item?.url || "");
+        return url.protocol === "https:" && Boolean(url.hostname);
+      } catch { return false; }
+    });
+  }
   return sourceItems.slice(0, 5).map((item, index) => {
     const title = cleanText(item?.title || "").slice(0, 240);
     const snippet = cleanText(item?.snippet || "").slice(0, 900);
@@ -4209,7 +4226,7 @@ export default {
     let activeGroqModel = GROQ_MODEL;
     try {
       if (isCurrentNewsReply) {
-        const newsMessage = "सवाल: " + userText + "\n\nकेवल इन वास्तविक खोज परिणामों का हिंदी सार वैध JSON object में दो। stories नाम की array वाला JSON object दो; हर वस्तु में number, category, headline और summary नाम के fields हों। के समान संरचना रखो। केवल खोज परिणामों के तथ्य लिखो; अतिरिक्त पाठ मत दो।\n\n" + buildCompactNewsSourceContext(searchResults, isFiveCategoryNewsQuery(userText), userText);
+        const newsMessage = "सवाल: " + userText + "\n\nकेवल इन वास्तविक खोज परिणामों का हिंदी सार वैध JSON object में दो। stories नाम की array वाला JSON object दो; हर वस्तु में number, category, headline और summary नाम के fields हों। के समान संरचना रखो। केवल खोज परिणामों के तथ्य लिखो; अतिरिक्त पाठ मत दो।\n\n" + buildCompactNewsSourceContext(searchResults, isFiveCategoryNewsQuery(userText), userText, requestedNewsScope || "India", isGlobalNewsQuery(userText));
         // GPT-OSS defaults to medium reasoning. For a short news digest, use low
         // reasoning so the completion budget is spent on the Hindi summary itself.
         groqResponse = await sendGroqRequest(
@@ -4225,7 +4242,7 @@ export default {
       // limit. Retry once with fewer source characters and a smaller completion
       // budget; if the provider is still rate-limited, keep the honest fallback.
       if (groqResponse.status === 429 && isCurrentNewsReply && searchResults.length) {
-        const compactNewsContext = buildCompactNewsSourceContext(searchResults, isFiveCategoryNewsQuery(userText), userText);
+        const compactNewsContext = buildCompactNewsSourceContext(searchResults, isFiveCategoryNewsQuery(userText), userText, requestedNewsScope || "India", isGlobalNewsQuery(userText));
         const compactRetryMessages = [{ role: "user", content: "इन ताज़ा खोज परिणामों का संक्षिप्त हिंदी सार केवल वैध JSON object में दो। stories array में हर वस्तु के number, category, headline और summary हों; summary में दो छोटे तथ्यात्मक वाक्य हों। केवल दिए गए तथ्य लिखो, अनुमान मत लगाओ।\n\n" + compactNewsContext }];
         try {
           groqResponse = await sendGroqRequest(
@@ -4331,7 +4348,7 @@ export default {
             "\n\nअभी का पूरा सवाल (इसे प्राथमिकता से पूरा उत्तर देना):\n" + latestPrompt
           : latestPrompt;
         const compactMessages = isCurrentNewsReply
-          ? [{ role: "user", content: "सवाल: " + userText + "\n\nकेवल इन वास्तविक खोज परिणामों का हिंदी सार लिखो:\n\n" + buildCompactNewsSourceContext(searchResults) }]
+          ? [{ role: "user", content: "सवाल: " + userText + "\n\nकेवल इन वास्तविक खोज परिणामों का हिंदी सार लिखो:\n\n" + buildCompactNewsSourceContext(searchResults, false, userText, requestedNewsScope || "India", isGlobalNewsQuery(userText)) }]
           : [{
               role: "user",
               content: compactPrompt + (searchContext ? searchContext.slice(0, isHistoricalResearchQuery(userText) ? 5200 : 800) : "")
@@ -4535,7 +4552,7 @@ export default {
       try {
         const repairSummaryRule = requireTwoSentenceNews ? "ठीक 2 छोटे, तथ्यात्मक वाक्य" : "1 छोटा, तथ्यात्मक वाक्य";
         const repairCategoryRule = isFiveCategoryNewsQuery(userText) ? "इस प्रश्न में पाँच अलग श्रेणियाँ अनिवार्य हैं। स्रोत-संदर्भ में श्रेणी के अनुसार एक-एक खबर इसी क्रम में लिखो: सरकार, अर्थव्यवस्था, अदालत, विज्ञान, खेल। हर श्रेणी की खबर का शीर्षक उसी श्रेणी वाले स्रोत से लो; किसी श्रेणी को छोड़कर अगली खबर का क्रमांक आगे मत बढ़ाओ। ठीक पाँच प्रविष्टियाँ लिखो।" : "";
-        const repairPrompt = "नीचे दिए गए खोज परिणामों के लिए केवल वैध JSON लौटाओ। कोई Markdown fence या अतिरिक्त पाठ नहीं। JSON object में stories नाम की array हो और हर वस्तु में number (1 से क्रम में), headline (हिंदी शीर्षक) तथा summary (ठीक 2 छोटे वाक्य) हों। ठीक " + (isFiveCategoryNewsQuery(userText) ? 5 : Math.min(searchResults.length, 5)) + " अलग-अलग प्रविष्टियाँ दो। " + repairCategoryRule + " हर शीर्षक संबंधित स्रोत का सही हिंदी अनुवाद हो। सार में केवल उसी खबर के दिए स्रोत-अंश के तथ्य हों। कोई संख्या/प्रतिशत/रकम/वर्ष तभी लिखो जब वही मान उसी खबर के स्रोत-अंश में स्पष्ट मौजूद हो; अन्यथा संख्या छोड़ दो। अनुमान, कारण या अतिरिक्त तथ्य मत जोड़ो।\n\n" + buildCompactNewsSourceContext(searchResults, isFiveCategoryNewsQuery(userText), userText);
+        const repairPrompt = "नीचे दिए गए खोज परिणामों के लिए केवल वैध JSON लौटाओ। कोई Markdown fence या अतिरिक्त पाठ नहीं। JSON object में stories नाम की array हो और हर वस्तु में number (1 से क्रम में), headline (हिंदी शीर्षक) तथा summary (ठीक 2 छोटे वाक्य) हों। ठीक " + (isFiveCategoryNewsQuery(userText) ? 5 : Math.min(searchResults.length, 5)) + " अलग-अलग प्रविष्टियाँ दो। " + repairCategoryRule + " हर शीर्षक संबंधित स्रोत का सही हिंदी अनुवाद हो। सार में केवल उसी खबर के दिए स्रोत-अंश के तथ्य हों। कोई संख्या/प्रतिशत/रकम/वर्ष तभी लिखो जब वही मान उसी खबर के स्रोत-अंश में स्पष्ट मौजूद हो; अन्यथा संख्या छोड़ दो। अनुमान, कारण या अतिरिक्त तथ्य मत जोड़ो।\n\n" + buildCompactNewsSourceContext(searchResults, isFiveCategoryNewsQuery(userText), userText, requestedNewsScope || "India", isGlobalNewsQuery(userText));
         const repairMessages = [{ role: "user", content: repairPrompt }];
         const parseRepairResponse = async response => {
           if (!response?.ok) return "";
