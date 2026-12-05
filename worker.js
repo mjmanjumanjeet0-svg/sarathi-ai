@@ -1623,6 +1623,23 @@ function dedupeNewsResults(results) {
   }
   return accepted.map(({ _dedupeTokens, ...item }) => item);
 }
+function detectNewsWireAgency(item) {
+  const evidence = cleanText([
+    item?.title || "", item?.snippet || "", item?.articleEvidence || "",
+    item?.byline || "", item?.author || ""
+  ].join(" ")).toLowerCase();
+  const agencies = [
+    { name: "PTI", re: /\\b(?:pti|press trust of india)\\b/i },
+    { name: "ANI", re: /\\b(?:ani|asian news international)\\b/i },
+    { name: "Reuters", re: /\\breuters\\b/i },
+    { name: "Associated Press", re: /\\bassociated press\\b/i },
+    { name: "AFP", re: /\\b(?:afp|agence france-presse)\\b/i },
+    { name: "IANS", re: /\\bians\\b/i }
+  ];
+  const found = agencies.filter(agency => agency.re.test(evidence)).map(agency => agency.name);
+  return found.length === 1 ? found[0] : found.length > 1 ? "multiple" : "";
+}
+
 function groupNewsByEvent(results) {
   // Preserve separate publisher coverage as corroborating links while showing
   // each distinct event only once. This reuses one Exa response, not extra calls.
@@ -1711,6 +1728,19 @@ function groupNewsByEvent(results) {
     const publisher = publisherFor(item);
     const primaryPublisher = publisherFor(group);
     if (!publisher || !primaryPublisher || publisher === primaryPublisher) continue;
+    // A second website may simply republish the same wire copy. If either
+    // article explicitly names a known news agency, do not count it as
+    // independent corroborating coverage; retain only genuinely unattributed
+    // cross-publisher coverage as a separate report, without claiming proof
+    // of editorial independence.
+    const currentAgency = detectNewsWireAgency(item);
+    const primaryAgency = detectNewsWireAgency(group);
+    if (currentAgency || primaryAgency) {
+      if (currentAgency && currentAgency === primaryAgency) continue;
+      // If only one side identifies a wire agency, origin independence is
+      // unresolved; conservatively do not add it as corroborating coverage.
+      if (currentAgency || primaryAgency) continue;
+    }
     const existing = Array.isArray(group.corroboratingSources) ? group.corroboratingSources : [];
     if (existing.some(source => publisherFor(source) === publisher)) continue;
     group.corroboratingSources = [...existing, {
