@@ -1148,8 +1148,7 @@ async function enrichGoldRateResults(results) {
       return {
         ...item,
         articleFetchStatus: error?.name === "AbortError" ? "timeout" : "fetch_failed",
-        articleFetchError: error?.name === "AbortError" ? "timeout" : "network_or_fetch_error",
-        articleCacheStatus: "MISS"
+        articleFetchError: error?.name === "AbortError" ? "timeout" : "network_or_fetch_error"
       };
     } finally {
       clearTimeout(timeout);
@@ -1320,7 +1319,8 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
       return {
         ...item,
         articleFetchStatus: error?.name === "AbortError" ? "timeout" : "fetch_failed",
-        articleFetchError: error?.name === "AbortError" ? "timeout" : "network_or_fetch_error"
+        articleFetchError: error?.name === "AbortError" ? "timeout" : "network_or_fetch_error",
+        articleCacheStatus: "MISS"
       };
     } finally {
       clearTimeout(timeout);
