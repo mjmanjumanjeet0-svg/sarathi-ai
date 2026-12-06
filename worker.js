@@ -5423,28 +5423,58 @@ export default {
         if (translationItems.length) {
           const translationPrompt = 'केवल नीचे दिए गए अंग्रेज़ी समाचार शीर्षकों का अर्थनिष्ठ, पूरा और स्वाभाविक हिंदी अनुवाद करो। कोई सारांश, तथ्य या व्याख्या मत जोड़ो। मूल शीर्षक में आरोप, प्रश्न, संभावना, बढ़त, निर्णय या घटना की स्थिति जैसी है वैसी ही रखो। नामों की सही हिंदी वर्तनी लिखो। सामान्य अंग्रेज़ी शब्दों को अंग्रेज़ी में मत छोड़ो; केवल प्रचलित संक्षिप्त नाम जैसे RBI/ISRO और उचित व्यक्तिनाम जरूरत पर मूल लिपि में रह सकते हैं। कोई संख्या या नाम न बदलो। केवल वैध JSON लौटाओ: {"translations":[{"number":1,"hindiTitle":"..."}]}। हर दिए गए क्रमांक के लिए ठीक एक अनुवाद दो।\n\n' +
             translationItems.map((item, index) => (index + 1) + ". " + cleanText(item.title).slice(0, 300)).join("\n");
-          const translationModel = activeGroqModel === GROQ_FALLBACK_MODEL ? GROQ_MODEL : GROQ_FALLBACK_MODEL;
-          const translationResponse = await sendGroqRequest(
-            [{ role: "user", content: translationPrompt }],
-            900,
-            "तुम केवल अंग्रेज़ी समाचार शीर्षकों का सावधान हिंदी अनुवाद करते हो। दिए गए शीर्षक से बाहर कोई तथ्य मत जोड़ो। जवाब केवल JSON object में दो।",
-            null,
-            translationModel
-          );
-          if (translationResponse.ok) {
-            const translationPayload = await translationResponse.json();
-            const translationContent = translationPayload?.choices?.[0]?.message?.content;
-            const translationText = Array.isArray(translationContent)
-              ? translationContent.map(part => typeof part === "string" ? part : (part?.text || part?.content || "")).join("")
-              : translationContent;
-            let parsed = null;
+          // Try both configured models when a translation response is malformed or
+          // fails the same strict per-headline checks used for the final output.
+          const translationModels = [...new Set([
+            activeGroqModel,
+            activeGroqModel === GROQ_FALLBACK_MODEL ? GROQ_MODEL : GROQ_FALLBACK_MODEL
+          ])];
+          let byNumber = new Map();
+          let bestValidCount = -1;
+          for (const translationModel of translationModels) {
             try {
-              const rawJson = String(translationText || "").trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
-              parsed = JSON.parse(rawJson);
-            } catch {}
-            const translations = Array.isArray(parsed?.translations) ? parsed.translations : [];
-            const byNumber = new Map(translations.map(entry => [Number(entry?.number), cleanText(entry?.hindiTitle || "")]));
-            const output = [];
+              const translationResponse = await sendGroqRequest(
+                [{ role: "user", content: translationPrompt }],
+                900,
+                "तुम केवल अंग्रेज़ी समाचार शीर्षकों का सावधान हिंदी अनुवाद करते हो। दिए गए शीर्षक से बाहर कोई तथ्य मत जोड़ो। जवाब केवल JSON object में दो।",
+                null,
+                translationModel
+              );
+              if (!translationResponse.ok) continue;
+              const translationPayload = await translationResponse.json();
+              const translationContent = translationPayload?.choices?.[0]?.message?.content;
+              const translationText = Array.isArray(translationContent)
+                ? translationContent.map(part => typeof part === "string" ? part : (part?.text || part?.content || "")).join("")
+                : translationContent;
+              let parsed = null;
+              try {
+                const rawJson = String(translationText || "").trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+                parsed = JSON.parse(rawJson);
+              } catch {}
+              const candidateTranslations = Array.isArray(parsed?.translations) ? parsed.translations : [];
+              const candidateByNumber = new Map(candidateTranslations.map(entry => [Number(entry?.number), cleanText(entry?.hindiTitle || "")]));
+              let validCount = 0;
+              for (let index = 0; index < translationItems.length; index++) {
+                const item = translationItems[index];
+                const hindiTitle = candidateByNumber.get(index + 1) || "";
+                const sourceEvidence = cleanText((item.title || "") + " " + (item.snippet || ""));
+                if (hindiTitle &&
+                    /[\\u0900-\\u097F]/.test(hindiTitle) &&
+                    !hasUntranslatedEnglishHeadline(hindiTitle, sourceEvidence) &&
+                    !hasMixedScriptToken(hindiTitle) &&
+                    !hasUnsupportedNumericClaim(hindiTitle, sourceEvidence) &&
+                    !hasHeadlineTranslationSemanticMismatch(item.title, hindiTitle)) validCount++;
+              }
+              if (validCount > bestValidCount) {
+                bestValidCount = validCount;
+                byNumber = candidateByNumber;
+              }
+              if (validCount === translationItems.length) break;
+            } catch (error) {
+              console.warn("Headline translation model attempt failed", error?.name || "unknown");
+            }
+          }
+          const output = [];
             for (let index = 0; index < translationItems.length; index++) {
               const item = translationItems[index];
               const hindiTitle = byNumber.get(index + 1) || "";
