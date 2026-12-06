@@ -1077,7 +1077,7 @@ assert.match(source, /अलग अपडेट समय उपलब्ध न
 // Every rendered news story must expose the requested link and confirmation fields.
 assert.match(source, /\\nमूल लेख का सीधा लिंक: "/,
   "main news output must label the original article URL explicitly");
-assert.match(source, /\\nदूसरे स्वतंत्र स्रोत का सीधा लिंक: "/,
+assert.match(source, /\\nदूसरी रिपोर्ट का सीधा लिंक: "/,
   "main news output must always include a separate second-source URL field");
 assert.match(source, /उपलब्ध नहीं—दूसरी स्वतंत्र रिपोर्ट नहीं मिली/,
   "missing second-source URL must be stated explicitly, never fabricated");
