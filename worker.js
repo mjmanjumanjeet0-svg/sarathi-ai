@@ -1874,6 +1874,7 @@ function groupNewsByEvent(results) {
       url: item.url,
       publisher: item.publisher || publisher,
       publishedAt: item.publishedAt || "",
+            updatedAt: getVerifiedNewsUpdatedAt(item),
       snippet: cleanText(item.snippet || "").slice(0, 900)
     }].slice(0, 3);
   }
@@ -4431,6 +4432,7 @@ export default {
           url: item.url,
           publisher: historicalPublisherName(item),
           publishedAt: item.publishedAt || "",
+            updatedAt: getVerifiedNewsUpdatedAt(item),
         })),
       });
     }
@@ -4955,6 +4957,7 @@ export default {
             url: item.url,
             publisher: item.publisher || "",
             publishedAt: item.publishedAt || "",
+            updatedAt: getVerifiedNewsUpdatedAt(item),
           })),
         });
       }
@@ -4990,6 +4993,7 @@ export default {
               url: item.url,
               publisher: item.publisher || "",
               publishedAt: item.publishedAt || "",
+            updatedAt: getVerifiedNewsUpdatedAt(item),
             })),
           });
         }
@@ -5042,6 +5046,7 @@ export default {
             url: item.url,
             publisher: item.publisher || "",
             publishedAt: item.publishedAt || "",
+            updatedAt: getVerifiedNewsUpdatedAt(item),
           })),
         });
       }
@@ -5280,13 +5285,15 @@ export default {
         url: item.url,
         publisher: item.publisher || "",
         publishedAt: item.publishedAt || "",
+            updatedAt: getVerifiedNewsUpdatedAt(item),
         corroboratingSources: (Array.isArray(item.corroboratingSources) ? item.corroboratingSources : [])
           .slice(0, 2)
           .map(source => ({
             title: source.title || "",
             url: source.url || "",
             publisher: source.publisher || "",
-            publishedAt: source.publishedAt || ""
+            publishedAt: source.publishedAt || "",
+            updatedAt: getVerifiedNewsUpdatedAt(source)
           }))
       })),
     });
