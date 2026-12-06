@@ -3587,8 +3587,8 @@ function buildSearchContext(results, query = "") {
               : (explicitCity ? "\nइस स्रोत में " + explicitCity + " की स्पष्ट शहर-पंक्ति नहीं मिली।" : "")
           ].filter(Boolean).join("")
         : "";
-      const newsCorroboration = isNewsQuery && Array.isArray(item.corroboratingSources)
-        ? item.corroboratingSources.slice(0, 2).map(source =>
+      const newsCorroboration = isNewsQuery
+        ? getQualifiedNewsCorroborators(item).map(source =>
             "\nअलग प्रकाशक की रिपोर्ट: " + (source.publisher || "प्रकाशक उपलब्ध नहीं") +
             "\nशीर्षक: " + source.title + "\nमूल लिंक: " + source.url +
             "\nप्रकाशित: " + formatNewsPublishedAt(source.publishedAt) +
@@ -5328,8 +5328,7 @@ export default {
         publisher: item.publisher || "",
         publishedAt: item.publishedAt || "",
             updatedAt: getVerifiedNewsUpdatedAt(item),
-        corroboratingSources: (Array.isArray(item.corroboratingSources) ? item.corroboratingSources : [])
-          .slice(0, 2)
+        corroboratingSources: getQualifiedNewsCorroborators(item)
           .map(source => ({
             title: source.title || "",
             url: source.url || "",
