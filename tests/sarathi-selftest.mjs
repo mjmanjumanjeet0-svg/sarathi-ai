@@ -647,7 +647,7 @@ assert.ok(recurringDedupeStart >= 0 && recurringDedupeEnd > recurringDedupeStart
 const recurringDedupeHelpers = new Function("cleanText",
   source.slice(recurringDedupeStart, recurringDedupeEnd) +
   "\nreturn { isSameIndianMarketEvent, isSameIndianNewsEvent, dedupeNewsResults };"
-)(cleanTextForGrouping);
+)(value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
 const dedupeRecurringTopics = recurringDedupeHelpers.dedupeNewsResults;
 const recentDelhiReports = dedupeRecurringTopics([
   { title: "Delhi cloud seeding plan announced", url: "https://publisher-one.example/delhi-cloud", publishedAt: "2026-12-05T10:00:00Z" },
