@@ -6,7 +6,7 @@ const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
 const appSource = await readFile(new URL("../app.js", import.meta.url), "utf8");
 
 // Both the Worker root and the documented /health path expose the public health check.
-assert.match(source, /url\\.pathname === "\\/"[\\s\\S]*?url\\.pathname === "\/health"/, "GET and HEAD health check must be available at /health as well as root");
+assert.ok(source.includes('(url.pathname === "/" || url.pathname === "" || url.pathname === "/health")'), "GET and HEAD health check must be available at /health as well as root");
 
 // Groq reasoning controls are model-specific: GPT-OSS rejects reasoning_format.
 assert.match(source, /model\.startsWith\("openai\/gpt-oss-"\)[\s\S]*include_reasoning: false[\s\S]*reasoning_format: "hidden"/, "GPT-OSS must use include_reasoning=false while non-GPT-OSS reasoning models use reasoning_format=hidden");
