@@ -284,6 +284,7 @@ assert.match(appSource, /updatedAt: String\(source\.updatedAt \|\| ""\)/,
 assert.match(appSource, /updatedAt: String\(secondary\.updatedAt \|\| ""\)/,
   "secondary source sanitization must retain publisher-verified update timestamps");
 assert.match(appSource, /इसी खबर पर दूसरी रिपोर्ट[\s\S]{0,450}स्वतंत्र संपादकीय पुष्टि अलग से प्रमाणित नहीं/, "app must render secondary reports under their matching primary story without overstating independence");
+assert.match(appSource, /स्वतंत्र दूसरा स्रोत उपलब्ध नहीं — इस खबर की दो-स्रोत पुष्टि नहीं हुई।/, "app must explicitly state when a story has no qualified second source");
 assert.match(busyFallback, /ये जरूरी नहीं कि उतनी ही अलग खबरें हों/, "fallback must distinguish article results from unique news stories");
 assert.match(busyFallback, /सीधे लिंक नीचे स्रोत सूची में साथ दिखेंगे/, "fallback must explain where the direct primary and secondary article links are rendered");
 assert.match(source, /const claimsCause = .*test\(generatedText\)/, "news summaries must detect unsupported causal claims");
