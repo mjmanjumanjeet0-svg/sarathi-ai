@@ -4550,34 +4550,18 @@ export default {
           ? (globalPublishers.size < 2 || globalCoverageMissing || globalIndiaCoverageMissing)
           : (searchResults.length > 0 && searchResults.length < 2);
         if (!isSpecificCourtNewsQuery(userText) && insufficientNewsCoverage) {
-          const todayLabel = new Intl.DateTimeFormat("hi-IN", {
-            timeZone: INDIA_TIME_ZONE, day: "numeric", month: "long", year: "numeric"
-          }).format(new Date());
-          return jsonResponse({
-            success: true,
-            reply: todayLabel + " के लिए भारत और दुनिया—दोनों की खबरों का संतुलित कवरेज उपलब्ध नहीं हुआ। " +
-              (globalCoverageMissing ? "अंतरराष्ट्रीय कवरेज कम है। " : "") +
-              (globalIndiaCoverageMissing ? "भारत-केंद्रित कवरेज कम है। " : "") +
-              (globalPublishers.size < 2 ? "स्वतंत्र प्रकाशक केवल " + globalPublishers.size + " मिले। " : "कम-से-कम दो स्वतंत्र प्रकाशक मिले। ") +
-              "इसलिए अधूरी सूची को पूरी वैश्विक खबर-सारांश की तरह पेश नहीं कर रहा हूँ। उपलब्ध स्रोत नीचे केवल आंशिक परिणाम हैं।",
-            ...dateTime,
-            webSearch: true,
-            searchAttempted: true,
-            searchWarning: globalCoverageMissing && globalIndiaCoverageMissing
-              ? "भारत और अंतरराष्ट्रीय—दोनों श्रेणियों की कवरेज नहीं मिली।"
-              : globalCoverageMissing
-                ? "अंतरराष्ट्रीय कवरेज नहीं मिली।"
-                : globalIndiaCoverageMissing
-                  ? "भारत-केंद्रित कवरेज नहीं मिली।"
-                  : "कम-से-कम दो स्वतंत्र प्रकाशक नहीं मिले (मिले: " + globalPublishers.size + ")।",
-            searchUnavailable: true,
-            sources: searchResults.map(item => ({
-              title: item.title,
-              url: item.url,
-              publisher: item.publisher || "प्रकाशक उपलब्ध नहीं",
-              publishedAt: item.publishedAt || ""
-            }))
-          });
+          // Keep the readable, page-verified partial articles and let the normal
+          // response builder render their original titles, Hindi translations,
+          // publication/update timestamps and direct links. Never turn a partial
+          // result into a misleading complete digest, but do not discard evidence.
+          const coverageGaps = [];
+          if (globalCoverageMissing) coverageGaps.push("अंतरराष्ट्रीय कवरेज कम है");
+          if (globalIndiaCoverageMissing) coverageGaps.push("भारत-केंद्रित कवरेज कम है");
+          if (globalPublishers.size < 2) {
+            coverageGaps.push("स्वतंत्र प्रकाशक केवल " + globalPublishers.size + " मिले");
+          }
+          searchWarning = "आंशिक परिणाम: " + coverageGaps.join("। ") +
+            "। इसलिए इसे पूरी खबर-सूची न मानें; नीचे दी गई खबरों को केवल उपलब्ध मूल स्रोतों के आधार पर देखें।";
         }
         if (!searchResults.length) {
           const todayLabel = new Intl.DateTimeFormat("hi-IN", {
@@ -4629,7 +4613,7 @@ export default {
         }).slice(0, 6);
       }
       if (searchResults.length) {
-        searchWarning = search.warning || "इंटरनेट खोज से परिणाम मिले।";
+        searchWarning = [searchWarning, search.warning || "इंटरनेट खोज से परिणाम मिले।"].filter(Boolean).join(" ");
       } else if (search.httpStatus) {
         searchWarning = search.warning || "इंटरनेट खोज सेवा ने परिणाम नहीं दिए।";
       } else if (isCurrentNewsQuestion && Array.isArray(search.results) && search.results.length) {
