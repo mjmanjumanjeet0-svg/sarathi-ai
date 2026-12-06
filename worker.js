@@ -2027,6 +2027,89 @@ function newsAuditTitlesMatch(expected, actual) {
   return overlap / Math.min(a.size, b.size) >= 0.55;
 }
 
+function compareNewsAuditFacts(primary, candidate) {
+  const left = cleanText(primary?.articleEvidence || primary?.snippet || "");
+  const right = cleanText(candidate?.articleEvidence || candidate?.snippet || "");
+  if (left.length < 160 || right.length < 160) {
+    return { status: "insufficient", reason: "दोनों मूल लेखों का पर्याप्त पाठ उपलब्ध नहीं" };
+  }
+  const numberTokens = value => new Set(
+    (value.match(/\b\d[\d,]*(?:\.\d+)?\s*(?:%|percent|crore|करोड़|lakh|लाख|million|billion)?\b/gi) || [])
+      .map(token => token.toLowerCase().replace(/\s+/g, " ").trim())
+  );
+  const leftNumbers = numberTokens(left);
+  const rightNumbers = numberTokens(right);
+  if (leftNumbers.size && rightNumbers.size) {
+    const shared = [...leftNumbers].filter(token => rightNumbers.has(token)).length;
+    const overlap = shared / Math.min(leftNumbers.size, rightNumbers.size);
+    if (overlap < 0.5) {
+      return { status: "conflict", reason: "दोनों लेखों में संख्यात्मक तथ्यों का पर्याप्त मिलान नहीं" };
+    }
+  }
+  const stop = new Set([
+    "the","and","for","with","from","that","this","have","has","was","were","are",
+    "said","says","after","over","into","amid","about","their","they","them","will",
+    "में","का","की","के","को","और","पर","है","था","थे","ने","से","लिए","एक","यह"
+  ]);
+  const tokens = value => new Set(
+    value.toLocaleLowerCase("hi-IN").replace(/[^\p{L}\p{N}]+/gu, " ")
+      .split(/\s+/).filter(token => token.length >= 4 && !stop.has(token))
+  );
+  const a = tokens(left), b = tokens(right);
+  const sharedWords = [...a].filter(token => b.has(token)).length;
+  const overlapWords = sharedWords / Math.max(1, Math.min(a.size, b.size));
+  if (sharedWords < 3 || overlapWords < 0.12) {
+    return { status: "weak_match", reason: "दोनों लेखों के मुख्य तथ्य/विषय पर्याप्त रूप से मेल नहीं खाते" };
+  }
+  return { status: "aligned", reason: "दोनों लेखों के उपलब्ध पाठ और संख्यात्मक संकेतों में पर्याप्त समानता मिली" };
+}
+
+async function findNewsAuditCorroboration(primary) {
+  const targetQuery = buildNewsCrossCheckQuery(primary);
+  if (!targetQuery) return { status: "not_found", candidates: [], error: "खोज क्वेरी नहीं बन सकी" };
+  const search = await searchGdeltNewsFallback({
+    query: "आज की ताज़ा खबरें",
+    geographicScope: "India",
+    targetQuery,
+    maxRecords: 12
+  });
+  if (!Array.isArray(search.results) || !search.results.length) {
+    return {
+      status: "not_found",
+      candidates: [],
+      error: search.errorCode || (search.httpStatus ? "GDELT_HTTP_" + search.httpStatus : "कोई वैकल्पिक लेख नहीं मिला")
+    };
+  }
+  const primaryUrl = canonicalNewsUrl(primary.url);
+  const candidates = search.results.filter(item =>
+    canonicalNewsUrl(item.url) !== primaryUrl &&
+    getNewsPublisherKey(item.url) !== getNewsPublisherKey(primary.url)
+  ).slice(0, 5);
+  const enriched = await enrichNewsArticleEvidence(candidates, 5);
+  const valid = enriched.filter(item =>
+    item.articleFetchStatus === "opened" &&
+    !isNewsResultPageTitleMismatch(item) &&
+    item.pageTitle &&
+    filterFreshNewsResults([item], Date.now(), "आज की ताज़ा खबरें").length > 0
+  );
+  for (const candidate of valid) {
+    const grouped = groupNewsByEvent([primary, candidate]);
+    if (!grouped.length || !grouped[0].corroboratingSources?.length) continue;
+    const factCheck = compareNewsAuditFacts(primary, candidate);
+    if (factCheck.status === "aligned") {
+      return { status: "corroborated", candidates: [candidate], factCheck };
+    }
+    if (factCheck.status === "conflict") {
+      return { status: "conflict", candidates: [candidate], factCheck };
+    }
+  }
+  return {
+    status: "not_independently_confirmed",
+    candidates: valid,
+    error: valid.length ? "वैकल्पिक लेख मिला, लेकिन स्वतंत्रता/घटना/तथ्य-मिलान की शर्तें पूरी नहीं हुईं" : "खुला हुआ, तारीख़-जाँचा वैकल्पिक लेख नहीं मिला"
+  };
+}
+
 async function buildNewsAuditContextReply(messages) {
   const targets = collectPriorNewsAuditTargets(messages);
   const checked = await enrichNewsArticleEvidence(targets.map(item => ({
@@ -2035,19 +2118,23 @@ async function buildNewsAuditContextReply(messages) {
     url: item.url
   })), 12);
   const lines = [
-    "समाचार ऑडिट: पिछली बातचीत में मौजूद मूल लिंक को खोलने की कोशिश की गई है। यह जाँच केवल लेख-पृष्ठ तक पहुँच और उसके पेज-शीर्षक/समय के संकेतों की है; इससे खबर की घटना स्वतः सत्यापित नहीं होती।"
+    "समाचार ऑडिट: पुराने मूल लेख खोले गए और जहाँ संभव हुआ, GDELT के सार्वजनिक समाचार सूचकांक से अलग प्रकाशक की दूसरी रिपोर्ट भी खोजी गई। स्वतंत्रता का दावा तभी है जब अलग प्रकाशक, अलग एजेंसी-बाइलाइन, घटना-मिलान और उपलब्ध लेख-पाठ के तथ्य-मिलान की जाँच पास हो।"
   ];
   if (!checked.length) {
     lines.push("", "पहले के सहायक-जवाबों में पहचानने योग्य समाचार URL नहीं मिला।");
   } else {
-    lines.push("", "पुराने लेखों की लाइव-पेज जाँच:");
-    for (let index = 0; index < checked.length; index++) {
-      const item = checked[index];
+    lines.push("", "प्रत्येक पुराने लेख की लाइव जाँच:");
+    const auditItems = checked.slice(0, 6);
+    const crossChecks = await Promise.all(auditItems.map(async item => {
+      if (item.articleFetchStatus !== "opened" || !newsAuditTitlesMatch(item.headline, item.pageTitle)) {
+        return { status: "primary_invalid", candidates: [], error: "पहला मूल लेख नहीं खुला या उसका शीर्षक मेल नहीं खाता" };
+      }
+      return await findNewsAuditCorroboration(item);
+    }));
+    for (let index = 0; index < auditItems.length; index++) {
+      const item = auditItems[index];
+      const cross = crossChecks[index];
       const titleMatch = newsAuditTitlesMatch(item.headline, item.pageTitle);
-      const status = item.articleFetchStatus || "not_checked";
-      let classification = "अपुष्ट — लेख पेज नहीं खुला या पर्याप्त प्रमाण उपलब्ध नहीं।";
-      if (status === "opened" && titleMatch === true) classification = "आंशिक पुष्ट — लिंक खुला और पेज-शीर्षक मेल खाता है; घटना की स्वतंत्र पुष्टि बाकी है।";
-      else if (status === "opened" && titleMatch === false) classification = "गलत लिंक/शीर्षक-मेल नहीं — खुले पेज का शीर्षक दिए गए शीर्षक से मेल नहीं खाता।";
       const published = item.publishedAt ? new Intl.DateTimeFormat("hi-IN", {
         timeZone: INDIA_TIME_ZONE, dateStyle: "medium", timeStyle: "short"
       }).format(new Date(item.publishedAt)) : "उपलब्ध नहीं";
@@ -2055,25 +2142,38 @@ async function buildNewsAuditContextReply(messages) {
       const updatedText = updated ? new Intl.DateTimeFormat("hi-IN", {
         timeZone: INDIA_TIME_ZONE, dateStyle: "medium", timeStyle: "short"
       }).format(new Date(updated)) : "अलग अपडेट समय उपलब्ध नहीं";
+      let classification = "अपुष्ट — मूल लेख या शीर्षक सत्यापन अधूरा।";
+      if (item.articleFetchStatus === "opened" && titleMatch === false) {
+        classification = "गलत लिंक/शीर्षक-मेल नहीं।";
+      } else if (cross.status === "corroborated") {
+        classification = "दो स्रोतों से आंशिक पुष्टि — अलग प्रकाशक, एजेंसी-कॉपी नहीं, घटना और उपलब्ध तथ्यों का मिलान।";
+      } else if (cross.status === "conflict") {
+        classification = "विरोधाभासी — दूसरे लेख के संख्यात्मक तथ्य पहले लेख से मेल नहीं खाते; पुष्टि नहीं।";
+      } else if (item.articleFetchStatus === "opened" && titleMatch === true) {
+        classification = "केवल मूल लिंक/शीर्षक पुष्ट — स्वतंत्र घटना-पुष्टि नहीं मिली।";
+      }
+      const second = cross.candidates?.[0];
       lines.push(
         (index + 1) + ". " + (item.headline || "शीर्षक चैट से स्पष्ट नहीं") +
-        "\nप्रकाशक डोमेन: " + item.publisher +
-        "\nलिंक: " + item.url +
-        "\nपेज स्थिति: " + status +
+        "\nप्रकाशक: " + item.publisher +
+        "\nमूल लिंक: " + item.url +
+        "\nपेज स्थिति: " + (item.articleFetchStatus || "not_checked") +
         (item.articleHttpStatus ? " (HTTP " + item.articleHttpStatus + ")" : "") +
-        (item.articleFinalUrl && item.articleFinalUrl !== item.url ? "\nअंतिम URL: " + item.articleFinalUrl : "") +
         "\nपेज शीर्षक: " + (item.pageTitle || "प्राप्त नहीं") +
         "\nशीर्षक मिलान: " + (titleMatch === null ? "जाँचा नहीं जा सका" : titleMatch ? "मेल खाता है" : "मेल नहीं खाता") +
+        "\nएजेंसी/बाइलाइन: " + (detectNewsWireAgency(item) || item.byline || "स्पष्ट एजेंसी-बाइलाइन नहीं मिली") +
         "\nप्रकाशन समय: " + published +
         "\nअपडेट समय: " + updatedText +
+        "\nदूसरा स्रोत: " + (second ? (second.publisher || getNewsPublisherKey(second.url)) + " — " + second.url : "स्वतंत्र पुष्टि के योग्य स्रोत नहीं मिला") +
+        (cross.factCheck?.reason ? "\nतथ्य-मिलान: " + cross.factCheck.reason : cross.error ? "\nदूसरे स्रोत की स्थिति: " + cross.error : "") +
         "\nवर्गीकरण: " + classification
       );
     }
   }
   lines.push(
     "",
-    "सीमा: इस चरण में दो स्वतंत्र प्रकाशकों की घटना-स्तर पर तुलना नहीं हुई है। PTI/ANI/Reuters या अन्य एजेंसी की कॉपी की स्वतंत्रता, घटना के तथ्य और लिंक की वास्तविक उपलब्धता को अंतिम रूप से तभी वर्गीकृत किया जाएगा जब अलग स्रोतों के मूल लेख भी खोले और तुलना किए जाएँ।",
-    "पुरानी खोज के तकनीकी लॉग उपलब्ध नहीं हैं; इसलिए पहले कौन-से स्रोत खोजे गए थे या उस समय खोज क्यों विफल हुई, इसका दावा नहीं किया जा सकता।"
+    "महत्वपूर्ण सीमा: दो लेखों में समान शब्द या संख्या मिलना अपने-आप पूरी खबर सच साबित नहीं करता। यह स्वचालित प्रारंभिक जाँच है; सरकारी/अदालती दावे के लिए संबंधित आधिकारिक दस्तावेज़ अलग से जाँचना आवश्यक है।",
+    "पुरानी मूल खोज के तकनीकी लॉग उपलब्ध नहीं हैं; इसलिए पिछली खोज के प्रयास, विफलता या पुराने स्रोतों की पूरी सूची का दावा नहीं किया जा सकता।"
   );
   return lines.join("\n");
 }
