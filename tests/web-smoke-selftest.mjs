@@ -368,7 +368,8 @@ const fiveNewsSources = Array.from({ length: 5 }, (_, index) => ({
   snippet: "आज की अलग घटना का विवरण उपलब्ध है।"
 }));
 const fiveNewsDraft = fiveNewsSources.map((_, index) =>
-  "खबर " + (index + 1) + ": अलग समाचार घटना " + (index + 1) +
+  "खबर " + (index + 1) + ": " +
+  (index === 2 ? "भारत के सुप्रीम कोर्ट की अलग समाचार घटना 3" : "अलग समाचार घटना " + (index + 1)) +
   "\nसार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।"
 ).join("\n");
 const completeFiveNewsReply = formatCurrentNewsSummaryReply(fiveNewsDraft, fiveNewsSources, true, true, false, "India", false, "पिछले 48 घंटों की खबरें");
