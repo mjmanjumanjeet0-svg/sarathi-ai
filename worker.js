@@ -513,8 +513,8 @@ function cleanText(value) {
   return String(value || "")
     .replace(/<[^>]*>/g, " ")
     .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;|&ldquo;|&rdquo;/g, '"')
+    .replace(/&#39;|&apos;|&lsquo;|&rsquo;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/\s+/g, " ")
@@ -3017,7 +3017,7 @@ function hasUnsupportedNumericClaim(generatedText, sourceEvidence, returnDetails
     .replace(/(?<![\p{L}\p{M}])(?:शून्य|दो|तीन|चार|पाँच|पांच|छह|छः|सात|आठ|नौ|दस|ग्यारह|बारह|तेरह|चौदह|पंद्रह|सोलह|सत्रह|अठारह|उन्नीस|बीस|इक्कीस|बाईस|तेईस|चौबीस|पच्चीस|तीस|चालीस|पचास|साठ|सत्तर|पचहत्तर|अस्सी|नब्बे|सौ|हजार|लाख|करोड़)(?![\p{L}\p{M}])/gu, word => hindiNumbers[word] || word);
   // Treat thousands separators consistently: 14,500 and 14500 are the same value.
   const numericTokens = value => normalize(value)
-    .replace(/(?<=\d),(?=\d{3}(?:\D|$))/g, "")
+    .replace(/(?<=\d),(?=(?:\d{2},)*\d{3}(?:\D|$))/g, "")
     .match(/\d+(?:\.\d+)?%?/g) || [];
   const sourceNumbers = new Set(numericTokens(sourceEvidence));
   const generatedNumbers = numericTokens(generatedText);
@@ -3478,7 +3478,11 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     if (requireNewsSummary && /(?:उपलब्ध स्रोत|लेख-अंश|स्रोत-अंश).{0,90}(?:पुष्टि नहीं करता|पुष्टि नहीं होती|पर्याप्त जानकारी नहीं|विवरण उपलब्ध नहीं|निष्कर्ष नहीं निकाला जा सकता)/i.test(entry.summary)) { rejectCounts.missingEvidence++; continue; }
     const claimsCause = /(?:के कारण|की वजह से|के चलते|के फलस्वरूप|का कारण बना|कारण बना|की बदौलत)/i.test(generatedText);
     const sourceExplicitlyStatesCause = /(?:because of|due to|caused by|attributed to|triggered by|owing to|as a result of|के कारण|की वजह से|के चलते|की बदौलत)/i.test(sourceEvidence);
-    if (claimsCause && !sourceExplicitlyStatesCause) { rejectCounts.unsupportedCause++; continue; }
+    if (claimsCause && !sourceExplicitlyStatesCause) {
+      rejectCounts.unsupportedCause++;
+      addRejectedEvidenceDetail("unsupportedCause");
+      continue;
+    }
     let publisher = "प्रकाशक उपलब्ध नहीं";
     try { publisher = new URL(items[index].url).hostname.toLowerCase().replace(/^www\./i, ""); } catch {}
     const corroborators = getQualifiedNewsCorroborators(items[index]);
