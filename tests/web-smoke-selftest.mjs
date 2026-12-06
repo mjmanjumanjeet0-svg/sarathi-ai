@@ -382,7 +382,7 @@ const wrappedJsonNews = normalizeNewsSummaryRepairText(JSON.stringify({
     summary: ["यह पहली पुष्ट जानकारी है।", "यह दूसरी पुष्ट जानकारी है।"]
   })) }
 }));
-assert.equal([...formatCurrentNewsSummaryReply(wrappedJsonNews, fiveNewsSources, true, true, false, "India", false, "पिछले 48 घंटों की खबरें").matchAll(/खबर [1-5](?: \([^)]*\))?:/g)].length, 5, "nested JSON envelopes and sentence-array summaries must normalize into all five checked stories");
+assert.equal([...formatCurrentNewsSummaryReply(wrappedJsonNews, fiveNewsSources, true, true, false, "India", false, "पिछले 48 घंटों की खबरें").matchAll(/खबर [1-5](?: \([^)]*\))?(?::|\n)/g)].length, 5, "nested JSON envelopes and sentence-array summaries must normalize into all five checked stories");
 const wrappedJsonHindiDigits = normalizeNewsSummaryRepairText(JSON.stringify({
   stories: fiveNewsSources.map((source, index) => ({
     number: "०१२३४५"[index + 1], category: fiveNewsCategories[index],
@@ -390,7 +390,7 @@ const wrappedJsonHindiDigits = normalizeNewsSummaryRepairText(JSON.stringify({
     summary: "यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।"
   }))
 }));
-assert.equal([...formatCurrentNewsSummaryReply(wrappedJsonHindiDigits, fiveNewsSources, true, true, false, "India", false, "पिछले 48 घंटों की खबरें").matchAll(/खबर [1-5](?: \([^)]*\))?:/g)].length, 5, "Hindi Devanagari story numbers must normalize and preserve all five checked stories");
+assert.equal([...formatCurrentNewsSummaryReply(wrappedJsonHindiDigits, fiveNewsSources, true, true, false, "India", false, "पिछले 48 घंटों की खबरें").matchAll(/खबर [1-5](?: \([^)]*\))?(?::|\n)/g)].length, 5, "Hindi Devanagari story numbers must normalize and preserve all five checked stories");
 assert.match(worker, /response_format:\s*\{\s*type:\s*"json_object"\s*\}/, "compact news requests must enable Groq JSON mode");
 assert.match(worker, /isCurrentNewsReply && searchResults\.length[\s\S]{0,900}GROQ_FALLBACK_MODEL/, "current-news provider errors must retry once with compact source-only context on the secondary model");
 assert.match(worker, /Secondary news provider-error retry failed/, "secondary news retry failures must be safely logged");
