@@ -616,13 +616,13 @@ assert.match(source, /source\?\.articleFetchStatus === "opened"[\s\S]{0,220}clea
 assert.match(source, /item\?\.articleFetchStatus !== "opened"[\s\S]{0,140}cleanText\(item\?\.articleEvidence \|\| ""\)\.length < 180/,
   "the primary report must also retain an opened page and substantive evidence");
 const qualifiedStart = source.indexOf("function getQualifiedNewsCorroborators(item) {");
-const qualifiedEnd = source.indexOf("\\n}", qualifiedStart);
+const qualifiedEnd = source.indexOf("\n}", qualifiedStart);
 assert.ok(qualifiedStart >= 0 && qualifiedEnd > qualifiedStart, "qualified corroborator helper must exist");
 const getQualifiedNewsCorroborators = new Function(
   "URL", "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "cleanText",
-  source.slice(qualifiedStart, qualifiedEnd + 2) + "\\nreturn getQualifiedNewsCorroborators;"
-)(URL, value => new URL(value).hostname.replace(/^www\\./, ""), () => "", () => false,
-  value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
+  source.slice(qualifiedStart, qualifiedEnd + 2) + "\nreturn getQualifiedNewsCorroborators;"
+)(URL, value => new URL(value).hostname.replace(/^www\./, ""), () => "", () => false,
+  value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
 const substantiveEvidence = "Officials and residents described the announcement and its impact in detail. The report included statements from named authorities and explained the next steps. It also provided additional context about the decision and its expected implementation.";
 const qualifiedPrimary = {
   url: "https://publisher-one.example/story",
