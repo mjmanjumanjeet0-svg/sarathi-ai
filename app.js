@@ -785,7 +785,7 @@ function shouldShowSearchSources(data) {
   // Hide the extra panel only when the inline digest really contains article URLs.
   // If an inline link is blank or missing, keep the verified source cards visible.
   const replyText = String(data?.reply || "");
-  const isInlineNewsList = /खबर\s*1(?:\s*\([^)]*\))?(?:\s*[:：]|\s*\n)/i.test(replyText) &&
+  const isInlineNewsList = /(?:^|\n)खबर\s*1(?:\s*\([^)]*\))?(?::|\n)/i.test(replyText) &&
     replyText.includes("प्रकाशक:") && replyText.includes("प्रकाशित:");
   const hasInlineArticleUrl = /मूल लिंक:\s*https:\/\/[^\s]+/i.test(replyText);
   const hasVerifiedSources = Array.isArray(data?.sources) &&
