@@ -600,6 +600,42 @@ assert.equal(extractNewsWireAgencyFromHtml('<meta name="author" content="News De
   "ordinary publisher desk bylines must not be labelled as wire agency copy");
 
 
+// A secondary report must have its own recent publication date.
+const qualifiedStart = source.indexOf("function getQualifiedNewsCorroborators(item) {");
+const qualifiedEnd = source.indexOf("\n}", qualifiedStart);
+assert.ok(qualifiedStart >= 0 && qualifiedEnd > qualifiedStart, "qualified corroborator helper must exist");
+const getQualifiedNewsCorroborators = new Function(
+  "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "Date", "URL",
+  source.slice(qualifiedStart, qualifiedEnd + 2) + "\nreturn getQualifiedNewsCorroborators;"
+)(
+  value => {
+    try { return new URL(value).hostname.replace(/^www\\./, ""); } catch { return ""; }
+  },
+  () => "",
+  () => false,
+  Date,
+  URL
+);
+const currentPrimary = {
+  url: "https://publisher-one.example/current",
+  publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+  corroboratingSources: [
+    { url: "https://publisher-two.example/old", publishedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString() },
+    { url: "https://publisher-three.example/undated" },
+    { url: "https://publisher-four.example/current", publishedAt: new Date(Date.now() - 90 * 60 * 1000).toISOString() }
+  ]
+};
+const qualifiedCurrent = getQualifiedNewsCorroborators(currentPrimary);
+assert.equal(qualifiedCurrent.length, 1, "only a separately dated, recent secondary report may count as corroboration");
+assert.match(qualifiedCurrent[0].url, /publisher-four/);
+assert.equal(getQualifiedNewsCorroborators({
+  ...currentPrimary,
+  publishedAt: "",
+  corroboratingSources: currentPrimary.corroboratingSources
+}).length, 0, "primary report without a publication timestamp cannot claim current corroboration");
+assert.match(source, /Math\\.abs\\(sourcePublishedAt - primaryPublishedAt\\) <= 48 \\* 60 \\* 60 \\* 1000/,
+  "secondary report must be published within 48 hours of the primary report");
+
 // A raw secondary URL is not enough to stop a fresh corroboration search.
 assert.match(source, /function needsNewsCrossCheck\(item\)\s*\{\s*\/\/[\s\S]*?return getQualifiedNewsCorroborators\(item\)\.length === 0;\s*\}/,
   "news cross-check must retry when existing secondary links are not qualified");
