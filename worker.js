@@ -1191,6 +1191,19 @@ function extractNewsModifiedDateFromHtml(html, now = Date.now()) {
   return valid.length ? new Date(valid[0]).toISOString() : "";
 }
 
+function isSafeNewsArticleUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    const hostname = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+    if (url.protocol !== "https:" || url.username || url.password ||
+        (url.port && url.port !== "443") || !hostname || !hostname.includes(".")) return false;
+    // Never fetch IP-literal, loopback, local-network or reserved hostnames.
+    if (hostname.includes(":") || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(hostname) ||
+        hostname === "localhost" || /\\.(?:localhost|local|internal|test|invalid)$/i.test(hostname)) return false;
+    return true;
+  } catch { return false; }
+}
+
 async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
   // Fetch the article page for every selected result, including RSS items.
   // RSS publication dates remain authoritative below; page fetching is also
@@ -1198,23 +1211,41 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
   const candidates = (Array.isArray(results) ? results : [])
     .slice(0, Math.max(1, Math.min(24, maxCandidates)));
   return await Promise.all(candidates.map(async item => {
-    if (!item || typeof item.url !== "string" || !/^https:\/\//i.test(item.url)) return item;
+    if (!item || typeof item.url !== "string") return item;
+    if (!isSafeNewsArticleUrl(item.url)) return { ...item, articleFetchStatus: "unsafe_url" };
     // Reuse a previously opened publisher page instead of fetching it twice.
     if (item.articleFetchStatus === "opened" && cleanText(item.articleEvidence || "").length >= 180) return item;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5500);
     try {
-      const response = await fetch(item.url, {
-        headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; SarathiAI/1.0)" },
-        signal: controller.signal,
-        redirect: "manual"
-      });
+      let requestUrl = item.url;
+      let response;
+      // Follow only a small, explicit chain of safe HTTPS redirects. Automatic
+      // redirect following is avoided so a publisher cannot redirect fetches to
+      // local/private hosts or non-HTTPS destinations.
+      for (let redirectCount = 0; redirectCount <= 3; redirectCount++) {
+        if (!isSafeNewsArticleUrl(requestUrl)) return { ...item, articleFetchStatus: "redirect_blocked" };
+        response = await fetch(requestUrl, {
+          headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; SarathiAI/1.0)" },
+          signal: controller.signal,
+          redirect: "manual"
+        });
+        if (![301, 302, 303, 307, 308].includes(response.status)) break;
+        const location = response.headers.get("location");
+        if (!location) return { ...item, articleFetchStatus: "redirect_missing_location", articleHttpStatus: response.status };
+        if (redirectCount === 3) return { ...item, articleFetchStatus: "redirect_limit", articleHttpStatus: response.status };
+        let nextUrl;
+        try { nextUrl = new URL(location, requestUrl).toString(); }
+        catch { return { ...item, articleFetchStatus: "redirect_blocked", articleHttpStatus: response.status }; }
+        if (!isSafeNewsArticleUrl(nextUrl)) return { ...item, articleFetchStatus: "redirect_blocked", articleHttpStatus: response.status };
+        requestUrl = nextUrl;
+      }
       const contentType = response.headers.get("content-type") || "";
       if (!response.ok) return {
         ...item,
         articleFetchStatus: "http_error",
         articleHttpStatus: response.status,
-        articleFinalUrl: response.url || item.url
+        articleFinalUrl: response.url || requestUrl
       };
       if (!/^(text\/html|application\/xhtml\+xml)/i.test(contentType)) return {
         ...item,
