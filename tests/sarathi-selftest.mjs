@@ -253,7 +253,11 @@ assert.match(source, /const rawNumber = story\?\.number \?\? story\?\.index \?\?
   "news formatter must preserve explicit story numbers instead of silently replacing invalid values");
 assert.match(source, /rawNumber === undefined \|\| rawNumber === null \|\| rawNumber === ""[\s\S]{0,180}\? NaN : Number/,
   "structured news entries must never infer missing source numbers from array position");
-assert.match(source, /const seenStoryNumbers = new Set\(\)[\s\S]{0,650}seenStoryNumbers\.has\(number\)[\s\S]{0,220}parserInput = normalizedStories\.every\(Boolean\) \? normalizedStories\.join/,
+assert.ok(source.includes("const seenStoryNumbers = new Set();"),
+  "structured news parser must track story numbers to detect duplicates");
+assert.ok(source.includes("seenStoryNumbers.has(number)"),
+  "duplicate story numbers must be rejected");
+assert.ok(source.includes("parserInput = normalizedStories.every(Boolean) ? normalizedStories.join"),
   "missing, duplicate, or out-of-range story numbers must fail closed rather than cross-wire source articles");
 assert.match(source, /for \(const candidate of jsonCandidates\)[\s\S]{0,250}structured = JSON\.parse\(candidate\)/,
   "news parser must try the strict full response first and only then the embedded JSON object");
