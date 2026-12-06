@@ -3175,7 +3175,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     if (headline) {
       const categoryTag = line.match(/^(?:(?:खबर|समाचार)\s*(?:संख्या\s*)?)?\d+\s*\(([^)]{1,40})\)/i);
       current = Number(headline[1]);
-      if (current >= 1 && current <= items.length) {
+      if (current >= 1 && current <= originalResults.length) {
         entries.set(current, { category: cleanText(categoryTag?.[1] || ""), headline: cleanText(headline[2] || "").replace(/^(?:शीर्षक|हेडलाइन)\s*[:：-]\s*/i, "").replace(/मध्यमार्गीय चुनावों?/gi, "मध्यावधि चुनाव").slice(0, 220), summary: "" });
       } else {
         current = null;
