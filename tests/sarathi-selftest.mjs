@@ -997,7 +997,7 @@ assert.match(source, /हिंदी अनुवाद: मॉडल सत्
 // General news-audit requests must be handled explicitly and must never
 // pretend that a prior search was audited when execution logs/page fetches are absent.
 const newsAuditStart = source.indexOf("function isNewsAuditDiagnosticsQuery(text) {");
-const newsAuditEnd = source.indexOf("\nfunction isCourtSearchDiagnosticsQuery", newsAuditStart);
+const newsAuditEnd = source.indexOf("function isCourtSearchDiagnosticsQuery", newsAuditStart);
 assert.ok(newsAuditStart >= 0 && newsAuditEnd > newsAuditStart,
   "general news-audit intent and context helpers must exist");
 const newsAuditHelpers = new Function("cleanText", "validHttpUrl",
