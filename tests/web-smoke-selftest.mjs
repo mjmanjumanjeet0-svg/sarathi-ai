@@ -243,7 +243,7 @@ const formatCurrentNewsSummaryReply = new Function(
   "dedupeNewsResults", "cleanText", "formatNewsPublishedAt",
   "hasMixedScriptToken", "hasUnsupportedNumericClaim", "hasUnsupportedCertaintyClaim",
   "hasUnsupportedNewsHeadlineMix", "hasUntranslatedEnglishHeadline", "hasIncorrectOverallAqiCategory", "isIndiaFocusedNewsItem", "isNewsItemWithinRequestedScope", "hasKnownContradictedNewsFact", "hasUnsupportedCourtDisposition",
-  "classifyRequestedNewsCategory", "getIndiaDayStartTimestamp", "getNewsFreshnessStartTimestamp", "filterFreshNewsResults", "isNewsResultPageTitleMismatch", "hasUnsupportedNewsSummaryTopic", "hasHeadlineSummaryTopicConflict", "hasUnsupportedNewsLocationClaim", "isMultiTopicNewsDigestTitle",
+  "classifyRequestedNewsCategory", "getIndiaDayStartTimestamp", "getNewsFreshnessStartTimestamp", "filterFreshNewsResults", "isNewsResultPageTitleMismatch", "hasUnsupportedNewsSummaryTopic", "hasHeadlineSummaryTopicConflict", "hasUnsupportedNewsLocationClaim", "isMultiTopicNewsDigestTitle", "getVerifiedNewsUpdatedAt",
   worker.slice(newsFormatterStart, newsFormatterEnd + 3) + "\nreturn formatCurrentNewsSummaryReply;"
 )(
   newsFormatHelpers.formatHindiNewsCount,
@@ -273,7 +273,8 @@ const formatCurrentNewsSummaryReply = new Function(
   sourceGroundingFns.hasUnsupportedNewsSummaryTopic,
   sourceGroundingFns.hasHeadlineSummaryTopicConflict,
   sourceGroundingFns.hasUnsupportedNewsLocationClaim,
-  isMultiTopicNewsDigestTitle
+  isMultiTopicNewsDigestTitle,
+  new Function(worker.slice(worker.indexOf("function getVerifiedNewsUpdatedAt(item) {"), worker.indexOf("\n}", worker.indexOf("function getVerifiedNewsUpdatedAt(item) {")) + 2) + "\nreturn getVerifiedNewsUpdatedAt;")()
 );
 const groupNewsStart = worker.indexOf("function groupNewsByEvent(results) {");
 const groupNewsEnd = worker.indexOf("\n}\n", groupNewsStart);
