@@ -1101,3 +1101,11 @@ assert.match(source, /requireNewsSummary && hasUnsupportedNewsLocationClaim\(ent
   "summary-only location validation must not reject headline-only translation requests");
 assert.match(source, /const generatedText = entry\.headline \+ \(requireNewsSummary \? " " \+ entry\.summary : ""\)/,
   "headline-only validation must not include an unrequested summary");
+
+
+assert.match(source, /": हिंदी अनुवाद: " \+ normalizedHeadline/,
+  "news results must label the Hindi translation separately from the original headline");
+assert.match(source, /मूल अंग्रेज़ी शीर्षक \(स्रोत की भाषा में\)/,
+  "news results must label the original English headline separately");
+assert.match(source, /const normalizedSummary = requireNewsSummary \? cleanText\(entry\.summary \|\| ""\)[\s\S]{0,120}: "";/,
+  "headline-only requests must not display an unsolicited summary");
