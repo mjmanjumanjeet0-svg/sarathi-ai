@@ -932,3 +932,26 @@ assert.equal(formatNewsPublishedAt("not-a-date"), "प्रकाशित त�
   "invalid publication timestamps must not be presented as real dates");
 assert.ok(source.includes("पिछले\\\\s*48") === false,
   "final education relevance check must not contain an over-escaped 48-hour pattern");
+
+// Publisher-page update-date extraction must be separate from original publication date.
+const modifiedDateStart = source.indexOf("function extractNewsModifiedDateFromHtml(html, now = Date.now()) {");
+const modifiedDateEnd = source.indexOf("\n}", modifiedDateStart);
+assert.ok(modifiedDateStart >= 0 && modifiedDateEnd > modifiedDateStart,
+  "publisher update-date extractor must exist");
+const extractNewsModifiedDateFromHtml = new Function(
+  source.slice(modifiedDateStart, modifiedDateEnd + 2) + "\nreturn extractNewsModifiedDateFromHtml;"
+)();
+assert.equal(
+  extractNewsModifiedDateFromHtml('<meta property="article:modified_time" content="2026-12-06T08:29:00+05:30">'),
+  "2026-12-06T02:59:00.000Z",
+  "article modified time must be parsed and normalized to UTC for later IST display"
+);
+assert.equal(
+  extractNewsModifiedDateFromHtml('<meta property="article:published_time" content="2026-12-06T08:29:00+05:30">'),
+  "",
+  "publication metadata must not be mistaken for an update timestamp"
+);
+assert.match(source, /updatedAt: pageUpdatedAt \|\| item\.updatedAt/,
+  "article enrichment must preserve a separate publisher update timestamp");
+assert.match(source, /अपडेट की तारीख उपलब्ध नहीं/,
+  "final news output must explicitly disclose when publisher update time is unavailable");
