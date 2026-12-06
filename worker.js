@@ -1174,6 +1174,18 @@ function extractNewsPublishedDateFromHtml(html, now = Date.now()) {
   return valid.length ? new Date(valid[0]).toISOString() : "";
 }
 
+function getTrustedNewsPublishedAt(feedPublishedAt, pagePublishedAt, pageUpdatedAt) {
+  const feed = Date.parse(feedPublishedAt || "");
+  const published = Date.parse(pagePublishedAt || "");
+  const updated = Date.parse(pageUpdatedAt || "");
+  const valid = timestamp => Number.isFinite(timestamp) && timestamp <= Date.now() + 5 * 60 * 1000;
+  // Some publisher feeds incorrectly expose "Last Updated" as RSS pubDate.
+  const feedLooksLikeUpdate = valid(feed) && valid(updated) && Math.abs(feed - updated) <= 60 * 1000;
+  if (valid(published)) return new Date(published).toISOString();
+  if (valid(feed) && !feedLooksLikeUpdate) return new Date(feed).toISOString();
+  return "";
+}
+
 function extractNewsModifiedDateFromHtml(html, now = Date.now()) {
   const source = String(html || "").slice(0, 900000);
   const candidates = [];
@@ -1271,7 +1283,7 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
         ...item,
         // Publisher RSS pubDate is publisher-supplied publication evidence; never let
         // stale page metadata (for example a reused template date) overwrite it.
-        publishedAt: item.feedPublishedAt || pagePublishedAt || "",
+        publishedAt: getTrustedNewsPublishedAt(item.feedPublishedAt, pagePublishedAt, pageUpdatedAt),
         pagePublishedAt: pagePublishedAt || item.pagePublishedAt || "",
         updatedAt: pageUpdatedAt || "",
         updateDateSource: pageUpdatedAt ? "publisher_page_metadata" : "missing",
