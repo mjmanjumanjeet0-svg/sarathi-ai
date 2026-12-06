@@ -180,7 +180,8 @@ assert.match(source, /const entry = entries\.get\(index \+ 1\);/,
   "each generated story must map to its final displayed source position");
 assert.match(source, /targetQuery,\s*maxRecords: 20/,
   "independent-source recovery must inspect a broader bounded GDELT candidate set");
-assert.match(source, /हर प्रविष्टि का number उसी क्रमांक वाले स्रोत से ही जुड़ा है[\s\S]{0,180}क्रम बदलना[\s\S]{0,100}निषिद्ध है/,
+assert.ok(source.includes("हर प्रविष्टि का number उसी क्रमांक वाले स्रोत से ही जुड़ा है") &&
+  source.includes("क्रम बदलना, दो स्रोतों की सामग्री मिलाना या किसी दूसरी खबर का शीर्षक यहाँ लगाना निषिद्ध है"),
   "news repair prompt must explicitly forbid cross-wiring story numbers and source articles");
 assert.match(source, /दूसरे प्रकाशक की योग्य संबंधित रिपोर्ट नहीं मिली[\s\S]{0,100}खबर अपुष्ट/,
   "a missing qualified second publisher must remain explicitly unconfirmed");
