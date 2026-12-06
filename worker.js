@@ -1788,6 +1788,19 @@ function extractNewsWireAgencyFromHtml(html) {
   const visibleByline = bylineWindow.match(/\b(?:PTI|Press Trust of India|ANI|Asian News International|Reuters|Associated Press|AP News|AFP|Agence France-Presse|IANS)\b/i)?.[0] || "";
   if (visibleByline) values.push(visibleByline);
 
+  // Some pages credit a wire service in the opening sentence rather than
+  // the byline (for example, "news agency PTI reported, citing sources").
+  // Accept only explicit "news agency X reported" wording in the lead;
+  // ordinary later mentions of an agency are not attribution evidence.
+  const headingEnd = headingIndex >= 0 ? source.indexOf("</h1>", headingIndex) : -1;
+  const leadHtml = headingEnd >= 0 ? source.slice(headingEnd + 5, headingEnd + 6500) : "";
+  const leadText = cleanText(leadHtml
+    .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " "));
+  const leadAgency = leadText.match(/\bnews\s+agency\s+(PTI|Press Trust of India|ANI|Asian News International|Reuters|Associated Press|AP News|AFP|Agence France-Presse|IANS)\s+(?:has\s+)?(?:reported|reports|said|says)\b/i)?.[1] || "";
+  if (leadAgency) values.push(leadAgency);
+
   const byline = values.join(" | ");
   const agency = detectNewsWireAgency({ byline, author: byline });
   return agency ? { agency, byline: byline.slice(0, 240) } : { agency: "", byline: byline.slice(0, 240) };
