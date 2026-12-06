@@ -684,8 +684,18 @@ assert.match(targetedNewsQuery, /delimitation/i, "cross-check query must retain 
 assert.ok(targetedNewsQuery.split(/\s+/).length >= 3, "cross-check query must contain enough distinctive terms");
 
 const egyptStories = groupNewsByEvent([
-  { title: "Egypt train collision kills four", url: "https://www.example-one.com/world/egypt-train", publisher: "Example One", publishedAt: "2026-11-08T14:00:00Z", snippet: "A train collision in Egypt." },
-  { title: "Four dead after Egypt train crash", url: "https://www.example-two.com/news/egypt-rail", publisher: "Example Two", publishedAt: "2026-11-08T14:30:00Z", snippet: "Egypt train crash update." }
+  {
+    title: "Egypt train collision kills four", url: "https://www.example-one.com/world/egypt-train", publisher: "Example One",
+    publishedAt: "2026-11-08T14:00:00Z", articleFetchStatus: "opened",
+    articleEvidence: "Egyptian railway authorities said a passenger train collided with a freight train near a regional junction. Emergency crews responded and officials opened an investigation. The transport ministry said services on the route were temporarily affected while inspectors assessed the track. Local officials said the cause had not yet been determined.",
+    snippet: "A train collision in Egypt."
+  },
+  {
+    title: "Four dead after Egypt train crash", url: "https://www.example-two.com/news/egypt-rail", publisher: "Example Two",
+    publishedAt: "2026-11-08T14:30:00Z", articleFetchStatus: "opened",
+    articleEvidence: "Residents and passengers described a loud impact near the railway line in northern Egypt. The newspaper reported that the crash involved two trains and that authorities were examining the circumstances. Emergency services were cited about the response, while investigators had not released a final explanation. Rail operators said affected services were being reviewed.",
+    snippet: "Egypt train crash update."
+  }
 ]);
 assert.equal(egyptStories.length, 1, "different publisher headlines for the same Egypt train crash must be grouped");
 assert.equal(egyptStories[0].corroboratingSources.length, 1, "the second publisher must be retained as corroborating coverage");
