@@ -183,6 +183,25 @@ assert.match(source, /targetQuery,\s*maxRecords: 20/,
 assert.match(source, /दूसरे प्रकाशक की योग्य संबंधित रिपोर्ट नहीं मिली[\s\S]{0,100}खबर अपुष्ट/,
   "a missing qualified second publisher must remain explicitly unconfirmed");
 
+// A headline copied from another source must never pass merely because
+// the model returned it in English; the final summary path requires Hindi.
+const untranslatedHelperStart = source.indexOf("function hasUntranslatedEnglishHeadline(");
+const untranslatedHelperEnd = source.indexOf("\nfunction hasMixedScriptToken(", untranslatedHelperStart);
+if (!(untranslatedHelperStart >= 0 && untranslatedHelperEnd > untranslatedHelperStart)) {
+  throw new Error("hasUntranslatedEnglishHeadline must exist in the Worker");
+}
+const hasUntranslatedEnglishHeadlineTest = new Function(
+  source.slice(untranslatedHelperStart, untranslatedHelperEnd) + "\nreturn hasUntranslatedEnglishHeadline;"
+)();
+assert.equal(hasUntranslatedEnglishHeadlineTest(
+  "21 of 52 banks disburse no education loans under PM Vidyalakshmi scheme",
+  "Foreign investors fret over onerous disclosure rules"
+), true, "an English headline cross-wired from another article must be rejected");
+assert.equal(hasUntranslatedEnglishHeadlineTest(
+  "बैंकों ने शिक्षा ऋण योजना के तहत ऋण वितरित नहीं किए",
+  "21 of 52 banks disburse no education loans under PM Vidyalakshmi scheme"
+), false, "a Hindi headline must not be rejected solely because its source is English");
+
 // Numeric evidence validation must normalize both international and Indian digit grouping.
 const numericHelperStart = source.indexOf("function hasUnsupportedNumericClaim(");
 const numericHelperEnd = source.indexOf("\nfunction hasUntranslatedEnglishHeadline(", numericHelperStart);
