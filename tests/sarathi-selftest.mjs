@@ -1476,6 +1476,9 @@ assert.equal(isHeadlineTranslationOnlyRequest("आज भारत की 5 त�
   "headline translation request without a summary must not require a summary");
 assert.equal(isHeadlineTranslationOnlyRequest("आज की खबरों का हिंदी अनुवाद और सारांश बताओ"), false,
   "requests that explicitly ask for a summary must keep summary validation enabled");
+assert.ok(source.includes("if (isCurrentNewsReply &&\n        isHeadlineTranslationOnlyRequest(userText) && searchResults.length)") &&
+  source.includes("(headlineTranslationReply || formattedNewsReply || buildCurrentNewsHeadlineReply(searchResults, userText))"),
+  "explicit original-English-title plus Hindi-translation requests must prefer the structured translation fallback even when a generic summary exists");
 
 
 assert.match(source, /requireNewsSummary && hasUnsupportedNewsSummaryTopic\(entry\.summary, sourceEvidence\)/,
