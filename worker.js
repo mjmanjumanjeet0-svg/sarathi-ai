@@ -1148,7 +1148,8 @@ async function enrichGoldRateResults(results) {
       return {
         ...item,
         articleFetchStatus: error?.name === "AbortError" ? "timeout" : "fetch_failed",
-        articleFetchError: error?.name === "AbortError" ? "timeout" : "network_or_fetch_error"
+        articleFetchError: error?.name === "AbortError" ? "timeout" : "network_or_fetch_error",
+        articleCacheStatus: "MISS"
       };
     } finally {
       clearTimeout(timeout);
@@ -1225,7 +1226,9 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
   return await Promise.all(candidates.map(async item => {
     if (!item || typeof item.url !== "string" || !/^https:\/\//i.test(item.url)) return item;
     // Reuse a previously opened publisher page instead of fetching it twice.
-    if (item.articleFetchStatus === "opened" && cleanText(item.articleEvidence || "").length >= 180) return item;
+    if (item.articleFetchStatus === "opened" && cleanText(item.articleEvidence || "").length >= 180) {
+      return { ...item, articleCacheStatus: "HIT" };
+    }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5500);
     try {
@@ -1307,7 +1310,8 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
         articleFinalUrl: response.url || item.url,
         ...(wireEvidence.agency ? { wireAgency: wireEvidence.agency } : {}),
         ...(wireEvidence.byline ? { byline: wireEvidence.byline } : {}),
-        ...(pageTitle ? { pageTitle } : {}),
+        ...(pageTitle ? { pageTitle, searchTitle: item.searchTitle || item.title, title: pageTitle } : {}),
+        articleCacheStatus: "MISS",
         ...(evidence.length >= 180 ? { articleEvidence: evidence } : description ? { articleEvidence: description } : {})
       };
     } catch (error) {
@@ -1336,7 +1340,7 @@ function newsTitleTokens(value) {
   return new Set(cleanText(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").split(/\s+/).filter(x=>x.length>=3&&!stop.has(x)));
 }
 function isNewsResultPageTitleMismatch(item) {
-  const p=cleanText(item?.pageTitle||""), t=cleanText(item?.title||""); if(!p||!t)return false;
+  const p=cleanText(item?.pageTitle||""), t=cleanText(item?.searchTitle||item?.title||""); if(!p||!t)return false;
   const a=newsTitleTokens(t), b=newsTitleTokens(p); if(!a.size||!b.size)return false;
   let n=0; for(const x of a)if(b.has(x))n++;
   return n<2 && n/Math.min(a.size,b.size)<0.35;
@@ -2157,6 +2161,10 @@ function buildNewsFallback(results, dateTime) {
   const items = dedupeNewsResults(results);
   if (!items.length) return "आज की खबरों के लिए पर्याप्त भरोसेमंद सामग्री नहीं मिली।";
   return "आज की खबरों की खोज में " + items.length + " स्रोत मिले, लेकिन उनका भरोसेमंद हिंदी सार तैयार नहीं हो पाया। इसलिए अंग्रेज़ी लेखों को ज्यों-का-त्यों दिखाने या अधूरी जानकारी को खबर बताने के बजाय मैं इस बार अपुष्ट सार नहीं दे रहा हूँ। कृपया थोड़ी देर बाद फिर पूछें।";
+}
+
+function isNewsExecutionLogQuery(text) {
+  return /(?:तकनीकी\s*(?:लॉग|ऑडिट|विवरण)|http\s*status|cache\s*(?:hit|miss)|api\s*का\s*नाम|search\s*request|execution\s*log)/i.test(String(text || ""));
 }
 
 function isNewsAuditDiagnosticsQuery(text) {
@@ -4245,7 +4253,9 @@ export default {
             };
           })()
         : null;
+      const newsSearchStartedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
       const search = await searchInternet(searchQuery, env, null, { globalNews: globalNewsDigest, geographicScope: requestedNewsScope || "India" });
+      const newsSearchFinishedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
       const courtSearchFinishedAt = isSpecificCourtNewsQuery(userText) ? new Date().toISOString() : null;
       searchResults = filterRelevantSearchResults(userText, search.results, globalNewsDigest, requestedNewsScope || "India");
       if (isHistoricalQuestion) searchResults = filterHistoricalSources(userText, searchResults);
@@ -4534,6 +4544,18 @@ export default {
                 return { ...item, corroboratingSources };
               });
           }
+        }
+
+        // A current-news result is publishable only after the original publisher
+        // page opened, its readable article body was extracted, and its actual
+        // page title was captured and matched against the search candidate.
+        if (isCurrentNewsQuestion && !isSpecificCourtNewsQuery(userText)) {
+          searchResults = searchResults.filter(item =>
+            item?.articleFetchStatus === "opened" &&
+            cleanText(item?.articleEvidence || "").length >= 180 &&
+            Boolean(cleanText(item?.pageTitle || "")) &&
+            !isNewsResultPageTitleMismatch(item)
+          );
         }
 
         // A global digest must include an international-feed story and at
@@ -5522,14 +5544,68 @@ export default {
     const finalReply = isCurrentNewsReply
       ? (headlineTranslationReply || formattedNewsReply || buildCurrentNewsHeadlineReply(searchResults, userText))
       : rawReply;
+    const newsExecutionDiagnostics = isCurrentNewsQuestion ? {
+      requestStartedAt: newsSearchStartedAt,
+      requestCompletedAt: newsSearchFinishedAt,
+      timeZone: INDIA_TIME_ZONE,
+      searchRequestSent: search.attempted === true,
+      searchApi: search.primaryProvider || search.provider || "Exa",
+      primaryHttpStatus: search.primaryHttpStatus ?? search.httpStatus ?? null,
+      primaryErrorCode: search.primaryErrorCode ?? search.errorCode ?? null,
+      fallbackAttempted: search.fallbackAttempted === true,
+      fallbackApi: search.fallbackProvider ?? null,
+      fallbackHttpStatus: search.fallbackHttpStatus ?? null,
+      fallbackErrorCode: search.fallbackErrorCode ?? null,
+      rawSearchResultCount: search.rawResultCount ?? search.results?.length ?? 0,
+      acceptedArticleCount: searchResults.length,
+      searchCache: search.attempted === true ? "MISS" : "NOT_RUN",
+      articlePages: searchResults.map(item => ({
+        url: item.url,
+        publisher: item.publisher || "",
+        httpStatus: item.articleHttpStatus ?? null,
+        fetchStatus: item.articleFetchStatus || "NOT_FETCHED",
+        articleRead: cleanText(item.articleEvidence || "").length >= 180,
+        pageTitle: item.pageTitle || null,
+        titleMatched: item.pageTitle ? !isNewsResultPageTitleMismatch(item) : null,
+        cache: item.articleCacheStatus || "NOT_FETCHED",
+        errorCode: item.articleFetchError || null
+      }))
+    } : null;
+    const diagnosticLines = newsExecutionDiagnostics ? [
+      "",
+      "तकनीकी खोज लॉग:",
+      "अनुरोध शुरू: " + (newsExecutionDiagnostics.requestStartedAt || "उपलब्ध नहीं"),
+      "अनुरोध पूरा: " + (newsExecutionDiagnostics.requestCompletedAt || "उपलब्ध नहीं"),
+      "सर्च अनुरोध भेजा गया: " + (newsExecutionDiagnostics.searchRequestSent ? "हाँ" : "नहीं"),
+      "API: " + newsExecutionDiagnostics.searchApi,
+      "HTTP Status: " + (newsExecutionDiagnostics.primaryHttpStatus ?? "उपलब्ध नहीं"),
+      "Error Code: " + (newsExecutionDiagnostics.primaryErrorCode || "कोई दर्ज त्रुटि नहीं"),
+      "Fallback: " + (newsExecutionDiagnostics.fallbackAttempted ? newsExecutionDiagnostics.fallbackApi + " (HTTP " + (newsExecutionDiagnostics.fallbackHttpStatus ?? "उपलब्ध नहीं") + ")" : "नहीं चला"),
+      "Fallback Error: " + (newsExecutionDiagnostics.fallbackErrorCode || "कोई दर्ज त्रुटि नहीं"),
+      "खोज परिणाम: " + newsExecutionDiagnostics.rawSearchResultCount,
+      "स्वीकृत मूल लेख: " + newsExecutionDiagnostics.acceptedArticleCount,
+      "Search Cache: " + newsExecutionDiagnostics.searchCache,
+      ...newsExecutionDiagnostics.articlePages.flatMap((item, index) => [
+        "लेख " + (index + 1) + ": " + item.url,
+        "HTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") + " | स्थिति: " + item.fetchStatus +
+          " | लेख पढ़ा: " + (item.articleRead ? "हाँ" : "नहीं") +
+          " | शीर्षक मिलान: " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं") +
+          " | Cache: " + item.cache +
+          " | Error: " + (item.errorCode || "कोई दर्ज त्रुटि नहीं")
+      ])
+    ] : [];
+    const responseReply = isNewsExecutionLogQuery(userText)
+      ? finalReply + diagnosticLines.join("\n")
+      : finalReply;
 
     return jsonResponse({
       success: true,
-      reply: finalReply,
+      reply: responseReply,
       ...dateTime,
       webSearch: searchResults.length > 0,
       searchAttempted: wantsSearch,
       searchWarning,
+      ...(newsExecutionDiagnostics ? { newsExecutionDiagnostics } : {}),
       // Distinguish failed Hindi-summary validation from an actual provider outage.
       // The client uses this flag to suppress raw English source headlines.
       newsSummaryUnverified: isCurrentNewsReply && !formattedNewsReply && !headlineTranslationReply,
@@ -5540,6 +5616,11 @@ export default {
         title: item.title,
         url: item.url,
         publisher: item.publisher || "",
+        articleHttpStatus: item.articleHttpStatus ?? null,
+        articleFetchStatus: item.articleFetchStatus || "NOT_FETCHED",
+        articleRead: cleanText(item.articleEvidence || "").length >= 180,
+        pageTitle: item.pageTitle || "",
+        articleCacheStatus: item.articleCacheStatus || "NOT_FETCHED",
         publishedAt: item.publishedAt || "",
             updatedAt: getVerifiedNewsUpdatedAt(item),
         corroboratingSources: getQualifiedNewsCorroborators(item)
