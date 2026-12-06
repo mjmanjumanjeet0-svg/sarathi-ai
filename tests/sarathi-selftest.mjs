@@ -899,7 +899,7 @@ assert.ok(source.includes("const datedFeedResults = searchResults.filter(item =>
 assert.ok(source.includes("const undatedCandidates = searchResults.filter(item =>") && source.includes(".slice(0, globalNewsDigest ? 8 : 6)"), "only a bounded number of undated candidates should require slow page enrichment");
 assert.match(source, /async function enrichNewsArticleEvidence\(results, maxCandidates = 12\)[\s\S]*?\.slice\(0, Math\.max\(1, Math\.min\(24, maxCandidates\)\)\)/, "selected publisher-RSS and undated articles must both undergo bounded article-page title verification");
 
-assert.ok(source.includes('const originalHost = new URL(item.url).hostname.toLowerCase().replace(/^www\\./, "")'),
+assert.ok(source.includes("const originalHost = new URL(item.url).hostname.toLowerCase()") && source.includes("host === originalHost"),
   "article redirects must stay on the original hostname");
 assert.ok(source.includes("redirectCount >= 4"),
   "article fetching must enforce a strict maximum of four redirects");
