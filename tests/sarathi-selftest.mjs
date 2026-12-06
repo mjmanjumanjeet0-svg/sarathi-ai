@@ -892,3 +892,43 @@ assert.match(sundays2027 || "", /दिसंबर: 5 दिसंबर, 12 �
 assert.equal(calendar.solveWeekdaysInYearQuestion("आज मौसम कैसा है?"), null,
   "year weekday solver must not intercept unrelated questions");
 
+
+
+// Education-news final-boundary and IST publication-time regressions.
+const educationQueryStart = source.indexOf("function isEducationNewsQuery(query) {");
+const educationItemStart = source.indexOf("function isEducationNewsItem(item) {");
+const educationItemEnd = source.indexOf("\n}", educationItemStart);
+assert.ok(educationQueryStart >= 0 && educationItemStart > educationQueryStart && educationItemEnd > educationItemStart,
+  "education-news query and item validators must be available");
+const educationValidators = new Function("cleanText",
+  source.slice(educationQueryStart, educationItemEnd + 2) +
+  "\nreturn { isEducationNewsQuery, isEducationNewsItem };"
+)(value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
+const exactEducationPrompt = "आज भारत की शिक्षा से जुड़ी 3 ताज़ा खबरें खोजो। हर खबर के लिए दो स्वतंत्र समाचार संस्थानों से पुष्टि करो।";
+assert.equal(educationValidators.isEducationNewsQuery(exactEducationPrompt), true,
+  "the user's exact education-news request must activate education-only filtering");
+assert.equal(educationValidators.isEducationNewsQuery("आज भारत की 5 ताज़ा खबरें खोजो"), false,
+  "a general news request must not be mistaken for an education-only request");
+assert.equal(educationValidators.isEducationNewsItem({
+  title: "CBSE announces Class 10 board examination schedule",
+  snippet: "The Central Board of Secondary Education released the timetable."
+}), true, "a direct school examination story must pass education relevance filtering");
+assert.equal(educationValidators.isEducationNewsItem({
+  title: "RBI announces new monetary policy",
+  snippet: "The central bank changed its policy rate."
+}), false, "an unrelated economy story must fail education relevance filtering");
+
+const publicationFormatStart = source.indexOf("function formatNewsPublishedAt(value) {");
+const publicationFormatEnd = source.indexOf("\n}", publicationFormatStart);
+assert.ok(publicationFormatStart >= 0 && publicationFormatEnd > publicationFormatStart,
+  "publication-time formatter must exist");
+const formatNewsPublishedAt = new Function("INDIA_TIME_ZONE",
+  source.slice(publicationFormatStart, publicationFormatEnd + 2) +
+  "\nreturn formatNewsPublishedAt;"
+)("Asia/Kolkata");
+assert.ok(formatNewsPublishedAt("2026-12-06T02:59:00.000Z").includes("08:29"),
+  "publication time must be rendered in IST, not UTC");
+assert.equal(formatNewsPublishedAt("not-a-date"), "प्रकाशित तारीख उपलब्ध नहीं",
+  "invalid publication timestamps must not be presented as real dates");
+assert.ok(source.includes("पिछले\\\\s*48") === false,
+  "final education relevance check must not contain an over-escaped 48-hour pattern");
