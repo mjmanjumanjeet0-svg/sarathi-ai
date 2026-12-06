@@ -5459,7 +5459,7 @@ export default {
                 const hindiTitle = candidateByNumber.get(index + 1) || "";
                 const sourceEvidence = cleanText((item.title || "") + " " + (item.snippet || ""));
                 if (hindiTitle &&
-                    /[\\u0900-\\u097F]/.test(hindiTitle) &&
+                    /[\u0900-\u097F]/.test(hindiTitle) &&
                     !hasUntranslatedEnglishHeadline(hindiTitle, sourceEvidence) &&
                     !hasMixedScriptToken(hindiTitle) &&
                     !hasUnsupportedNumericClaim(hindiTitle, sourceEvidence) &&
@@ -5512,7 +5512,6 @@ export default {
                 "\n\nनोट: अलग प्रकाशक की रिपोर्ट मिलना पूर्ण संपादकीय स्वतंत्रता का निर्णायक प्रमाण नहीं है।";
             }
           }
-        }
       } catch (error) {
         console.warn("Headline-only translation fallback failed", error?.name || "unknown");
       }
