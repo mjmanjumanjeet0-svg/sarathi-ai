@@ -122,6 +122,10 @@ const missingNewsSummaryJson = JSON.stringify({ stories: [
 ] });
 assert.equal(normalizeNewsSummaryRepairText(missingNewsSummaryJson), missingNewsSummaryJson,
   "incomplete JSON story must invalidate the candidate rather than return a partial digest");
+assert.match(normalizeNewsSummaryRepairText(missingNewsSummaryJson, false), /खबर 1: पहली खबर[\s\S]*खबर 2: दूसरी खबर/,
+  "headline-only translation requests must accept ordered stories even when no summary was requested");
+assert.doesNotMatch(normalizeNewsSummaryRepairText(missingNewsSummaryJson, false), /सार: $/,
+  "headline-only normalization must not create an empty summary line");
 
 const isSarathiCreatorQuestion = (() => {
   const start = source.indexOf("function isSarathiCreatorQuestion(");
