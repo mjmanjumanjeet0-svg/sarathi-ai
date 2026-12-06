@@ -217,7 +217,7 @@ assert.match(navadurgaBlock, /asksFirstNavadurga[\s\S]*?previousAssistantMessage
 assert.match(navadurgaBlock, /पहली देवी माँ शैलपुत्री हैं/,
   "the first-goddess follow-up must resolve to Maa Shailputri");
 
-assert.ok(appSource.includes('const isInlineNewsList = /खबर\\s*1') && appSource.includes('replyText.includes("प्रकाशक:")') && appSource.includes('replyText.includes("प्रकाशित:")'), "inline Hindi news summaries must not render a duplicate source panel");
+assert.ok(appSource.includes('const isInlineNewsList = /(?:^|\\n)खबर\\s*1') && appSource.includes('replyText.includes("प्रकाशक:")') && appSource.includes('replyText.includes("प्रकाशित:")'), "inline Hindi news summaries must not render a duplicate source panel");
 const busyFallbackStart = appSource.indexOf("if ((data.providerBusy === true || data.newsSummaryUnverified === true) &&");
 const busyFallbackEnd = appSource.indexOf("\n    }", busyFallbackStart);
 assert.ok(busyFallbackStart >= 0 && busyFallbackEnd > busyFallbackStart, "provider-busy fallback must exist");
