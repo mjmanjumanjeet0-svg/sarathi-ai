@@ -3091,8 +3091,29 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
   if (!items.length) return "";
   const entries = new Map();
   let current = null;
-  const hindiDigits = { "०":"0", "१":"1", "२":"2", "३":"3", "४":"4", "५":"5", "६":"6", "७":"7", "८":"8", "९":"9" };
-  for (const rawLine of String(rawReply || "").split(/\r?\n/)) {
+  // The news prompt requests a JSON object, so parse that contract first.
+  // Keep the legacy line parser as a compatibility fallback for older model output.
+  let parserInput = String(rawReply || "");
+  try {
+    const jsonText = parserInput.trim()
+      .replace(/^\u0060\u0060\u0060(?:json)?\s*/i, "")
+      .replace(/\s*\u0060\u0060\u0060$/, "");
+    const structured = JSON.parse(jsonText);
+    if (Array.isArray(structured?.stories) && structured.stories.length) {
+      parserInput = structured.stories.map((story, index) => {
+        const number = Number(story?.number) || index + 1;
+        const category = cleanText(story?.category || "");
+        const headline = cleanText(story?.headline || "");
+        const summary = cleanText(story?.summary || "");
+        return String(number) + (category ? " (" + category + ")" : "") +
+          ": " + headline + "\nसार: " + summary;
+      }).join("\n");
+    }
+  } catch {
+    // Non-JSON completions continue through the legacy parser below.
+  }
+  const hindiDigits = { "०": "0", "१": "1", "२": "2", "३": "3", "४": "4", "५": "5", "६": "6", "७": "7", "८": "8", "९": "9" };
+  for (const rawLine of parserInput.split(/\r?\n/)) {
     const line = rawLine.replace(/\*\*/g, "").replace(/^[-•]\s*/, "").replace(/[०-९]/g, digit => hindiDigits[digit]).trim();
     // Accept the common category-tagged variants returned by chat models,
     // e.g. "खबर 1 (सरकार): ..." as well as the strict "खबर 1: ..." format.
