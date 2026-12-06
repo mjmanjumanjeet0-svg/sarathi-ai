@@ -692,6 +692,10 @@ assert.equal(extractNewsWireAgencyFromHtml('<meta name="author" content="PTI">')
   "publisher HTML author metadata must expose a wire agency attribution");
 assert.equal(extractNewsWireAgencyFromHtml('<meta name="author" content="News Desk">').agency, "",
   "ordinary publisher desk bylines must not be labelled as wire agency copy");
+assert.equal(extractNewsWireAgencyFromHtml('<h1>Congress CWC meeting</h1><p>NEW DELHI: Congress will meet on December 10, news agency PTI reported, citing sources.</p>').agency, "PTI",
+  "explicit wire attribution in the article lead must be detected even without a wire byline");
+assert.equal(extractNewsWireAgencyFromHtml('<h1>Congress CWC meeting</h1><p>The story also noted that news agency Reuters reported on a separate event last year.</p>').agency, "",
+  "an incidental wire-agency mention in the lead must not be treated as article attribution");
 assert.equal(groupNewsByEvent([
   { title: "Indian economy on a sustained growth path, says finance minister", url: "https://economy-one.example/story" },
   { title: "Black ice threat closes tunnel routes, Chandigarh tourists warned", url: "https://local-two.example/story" }
