@@ -1206,17 +1206,7 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
     try {
       const originalUrl = new URL(item.url);
       const originalPublisher = getNewsPublisherKey(item.url);
-      const isAllowedPublisherUrl = value => {
-        try {
-          const url = new URL(value);
-          const host = url.hostname.toLowerCase().replace(/^www\./, "");
-          const isIpLiteral = /^\[?[0-9a-f:.]+\]?$/i.test(host);
-          return url.protocol === "https:" && !url.username && !url.password &&
-            (!url.port || url.port === "443") && !isIpLiteral &&
-            host !== "localhost" && !host.endsWith(".localhost") &&
-            !host.endsWith(".local") && getNewsPublisherKey(url.href) === originalPublisher;
-        } catch { return false; }
-      };
+      const isAllowedPublisherUrl = value => isSafeNewsArticleRedirectUrl(value, originalPublisher);
       if (!isAllowedPublisherUrl(originalUrl.href)) return {
         ...item, articleFetchStatus: "unsafe_url", articleFetchError: "publisher_domain_or_https_check_failed"
       };
@@ -1785,6 +1775,20 @@ function getNewsPublisherKey(value) {
       ? labels.slice(-3).join(".")
       : labels.slice(-2).join(".");
   } catch { return ""; }
+}
+
+function isSafeNewsArticleRedirectUrl(value, originalPublisher) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+    const isIpv4 = /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(host);
+    const isIpv6 = host.startsWith("[") || /^[0-9a-f:]+$/i.test(host);
+    return Boolean(originalPublisher) && url.protocol === "https:" &&
+      !url.username && !url.password && (!url.port || url.port === "443") &&
+      !isIpv4 && !isIpv6 && host !== "localhost" &&
+      !host.endsWith(".localhost") && !host.endsWith(".local") &&
+      getNewsPublisherKey(url.href) === originalPublisher;
+  } catch { return false; }
 }
 
 function hasLikelySyndicatedCopy(primary, candidate) {
