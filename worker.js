@@ -1889,6 +1889,24 @@ function groupNewsByEvent(results) {
   return groups;
 }
 
+function getQualifiedNewsCorroborators(item) {
+  const primaryPublisher = getNewsPublisherKey(item?.url || "");
+  if (!primaryPublisher || detectNewsWireAgency(item)) return [];
+  return (Array.isArray(item?.corroboratingSources) ? item.corroboratingSources : [])
+    .filter(source => {
+      try {
+        const url = new URL(source?.url || "");
+        const publisher = getNewsPublisherKey(source.url);
+        return url.protocol === "https:" && publisher && publisher !== primaryPublisher &&
+          !detectNewsWireAgency(source) && !hasLikelySyndicatedCopy(item, source);
+      } catch { return false; }
+    })
+    .filter((source, index, all) =>
+      all.findIndex(other => getNewsPublisherKey(other?.url || "") === getNewsPublisherKey(source?.url || "")) === index
+    )
+    .slice(0, 2);
+}
+
 function dedupeNewsPublishers(results) {
   // Keep at most one article per publisher in the compact daily-news source set.
   // Collapse subdomains (for example, hindi.news18.com and news18.com) so
@@ -3254,26 +3272,24 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     if (claimsCause && !sourceExplicitlyStatesCause) { rejectCounts.unsupportedCause++; continue; }
     let publisher = "प्रकाशक उपलब्ध नहीं";
     try { publisher = new URL(items[index].url).hostname.toLowerCase().replace(/^www\./i, ""); } catch {}
-    const corroborators = (Array.isArray(items[index].corroboratingSources) ? items[index].corroboratingSources : [])
-      .filter(source => {
-        try {
-          const host = new URL(source.url).hostname.toLowerCase().replace(/^www\./, "");
-          return /^https:\/\//i.test(source.url) && host && host !== publisher;
-        } catch { return false; }
-      }).slice(0, 2);
+    const corroborators = getQualifiedNewsCorroborators(items[index]);
     const corroborationText = corroborators.length
-      ? "\nदूसरे डोमेन पर संबंधित रिपोर्ट (स्वतंत्रता सत्यापित नहीं): " + corroborators.map(source =>
-          (source.publisher || new URL(source.url).hostname) + " — मूल रिपोर्ट खोलें" +
-          " (" + formatNewsPublishedAt(source.publishedAt) + ")\nलिंक: " + source.url
+      ? "\nदूसरे योग्य समाचार संस्थान की संबंधित रिपोर्ट: " + corroborators.map(source =>
+          (source.publisher || new URL(source.url).hostname) +
+          " — " + cleanText(source.title || "मूल रिपोर्ट") +
+          "\nप्रकाशित: " + formatNewsPublishedAt(source.publishedAt) +
+          "\nअपडेट: " + (getVerifiedNewsUpdatedAt(source) ? formatNewsPublishedAt(getVerifiedNewsUpdatedAt(source)) : "अलग अपडेट समय उपलब्ध नहीं") +
+          "\nसीधा लिंक: " + source.url
         ).join("\n")
       : "";
     const basisText = corroborators.length
-      ? "स्रोत-मिलान: दूसरे डोमेन पर भी संबंधित रिपोर्ट मिली, लेकिन केवल अलग वेबसाइट होने से स्वतंत्र रिपोर्टिंग सिद्ध नहीं होती। इसे स्वतंत्र पुष्टि नहीं माना गया है।"
-      : "स्रोत-मिलान: केवल एक प्रकाशक की रिपोर्ट मिली; स्वतंत्र पुष्टि उपलब्ध नहीं है।";
+      ? "स्रोत-मिलान: " + (corroborators.length + 1) + " अलग समाचार संस्थानों की संबंधित रिपोर्ट मिली; ज्ञात एजेंसी/कॉपी संकेत नहीं मिला। उपलब्ध लेख-साक्ष्य से पूर्ण संपादकीय स्वतंत्रता की गारंटी नहीं दी जा सकती।"
+      : "स्रोत-मिलान: केवल एक योग्य प्रकाशक की रिपोर्ट मिली; दूसरा स्वतंत्र स्रोत नहीं मिला — अपुष्ट।";
     const normalizedHeadline = cleanText(entry.headline).replace(/नर्मला\s+सीतारामन/g, "निर्मला सीतारमण");
     const normalizedSummary = requireNewsSummary ? cleanText(entry.summary || "").replace(/नर्मला\s+सीतारामन/g, "निर्मला सीतारमण") : "";
-    lines.push("खबर " + (lines.length + 1) + (items[index]?.requestedCategory ? " (" + items[index].requestedCategory + ")" : "") + ": हिंदी अनुवाद: " + normalizedHeadline + (normalizedSummary ? "\nसार: " + normalizedSummary : "") +
-      "\nमूल अंग्रेज़ी शीर्षक (स्रोत की भाषा में): " + cleanText(items[index]?.title || "शीर्षक उपलब्ध नहीं") +
+    lines.push("खबर " + (lines.length + 1) + (items[index]?.requestedCategory ? " (" + items[index].requestedCategory + ")" : "") +
+      "\nमूल अंग्रेज़ी शीर्षक: " + cleanText(items[index]?.title || "शीर्षक उपलब्ध नहीं") +
+      "\nपूरा हिंदी अनुवाद: " + normalizedHeadline + (normalizedSummary ? "\nसार: " + normalizedSummary : "") +
       "\nप्रकाशक: " + publisher +
       "\nमूल लिंक: " + items[index].url +
       "\nप्रकाशित: " + formatNewsPublishedAt(items[index].publishedAt) +
@@ -5237,21 +5253,16 @@ export default {
                 !hasUnsupportedNumericClaim(hindiTitle, sourceEvidence));
               let publisher = cleanText(item.publisher || "");
               try { publisher = new URL(item.url).hostname.replace(/^www\./i, ""); } catch {}
-              const corroborators = (Array.isArray(item.corroboratingSources) ? item.corroboratingSources : [])
-                .filter(source => {
-                  try {
-                    const host = new URL(source.url).hostname.toLowerCase().replace(/^www\./i, "");
-                    return /^https:\/\//i.test(source.url) && host &&
-                      host !== new URL(item.url).hostname.toLowerCase().replace(/^www\./i, "");
-                  } catch { return false; }
-                }).slice(0, 2);
+              const corroborators = getQualifiedNewsCorroborators(item);
               const corroborationText = corroborators.length
-                ? "\nदूसरे प्रकाशक की संबंधित रिपोर्ट (एजेंसी/कॉपी जाँच में पास; पूर्ण संपादकीय स्वतंत्रता अलग से सिद्ध नहीं): " +
-                  corroborators.map(source => cleanText(source.publisher || "दूसरा प्रकाशक") +
+                ? "\nदूसरे योग्य समाचार संस्थान की संबंधित रिपोर्ट: " +
+                  corroborators.map(source => cleanText(source.publisher || new URL(source.url).hostname) +
                     " — " + cleanText(source.title || "मूल रिपोर्ट") +
                     "\nप्रकाशित: " + formatNewsPublishedAt(source.publishedAt) +
-                    "\nसीधा लिंक: " + source.url).join("\n")
-                : "\nपुष्टि: दूसरे योग्य स्वतंत्र प्रकाशक की रिपोर्ट नहीं मिली — अपुष्ट।";
+                    "\nअपडेट: " + (getVerifiedNewsUpdatedAt(source) ? formatNewsPublishedAt(getVerifiedNewsUpdatedAt(source)) : "अलग अपडेट समय उपलब्ध नहीं") +
+                    "\nसीधा लिंक: " + source.url).join("\n") +
+                  "\nस्रोत-जाँच: अलग प्रकाशक मिला; ज्ञात एजेंसी/कॉपी संकेत नहीं मिला। पूर्ण संपादकीय स्वतंत्रता की गारंटी नहीं।"
+                : "\nपुष्टि: दूसरा योग्य स्वतंत्र स्रोत नहीं मिला — अपुष्ट।";
               output.push("खबर " + (output.length + 1) +
                 "\nमूल अंग्रेज़ी शीर्षक: " + cleanText(item.title) +
                 "\nपूरा हिंदी अनुवाद: " + (validTranslation ? hindiTitle : "अनुवाद सत्यापन में सफल नहीं हुआ — उपलब्ध नहीं") +
