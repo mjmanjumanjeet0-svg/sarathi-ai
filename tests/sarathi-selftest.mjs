@@ -680,6 +680,10 @@ assert.match(source, /filterFreshNewsResults\(\[item\], now, query\)\.length/, "
 assert.match(source, /isNewsItemWithinRequestedScope\(item, requestedScope\)/, "news prompt must filter out-of-scope items before assigning source numbers");
 assert.match(source, /const newsCorroboration = isNewsQuery\s*\? getQualifiedNewsCorroborators\(item\)\.map\(source =>/, "news model prompt must receive only qualified corroborating sources");
 assert.match(source, /corroboratingSources: getQualifiedNewsCorroborators\(item\)/, "API response must expose only qualified corroborating sources");
+assert.match(source, /अलग डोमेन, अलग प्रकाशक नाम या अलग शीर्षक अपने-आप स्वतंत्र संपादकीय रिपोर्टिंग साबित नहीं करते/, "news output must not equate different domains with independent editorial confirmation");
+assert.match(source, /स्वतंत्रता अप्रमाणित/, "secondary coverage without verified newsroom independence must be labelled unverified");
+assert.match(source, /संपादकीय स्वतंत्रता सत्यापित नहीं है; इसे स्वतंत्र पुष्टि न मानें/, "validated news output must not overclaim editorial independence");
+
 assert.match(source, /zero-cost mode/);
 assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,220}searchResults\.length/);
 assert.match(source, /searchGdeltNewsFallback\(\{[\s\S]{0,180}targetQuery,[\s\S]{0,80}maxRecords: 12/);
