@@ -316,18 +316,28 @@ const sameCourtEvent = groupNewsByEvent([
     title: "Tamil Nadu seeks urgent oral mentioning in Supreme Court over Cauvery water issue",
     url: "https://www.thehindu.com/news/cauvery-water-case",
     publisher: "The Hindu",
+    articleFetchStatus: "opened",
+    articleEvidence: "State officials from Tamil Nadu asked the Supreme Court registry for an urgent oral mention of the Cauvery water dispute. The filing says reservoir levels and seasonal release schedules require an early hearing. The state government says it wants the bench to consider its request before the next scheduled review. Counsel described the petition as a request for listing, not a final adjudication.",
     snippet: "Tamil Nadu asks the Supreme Court to hear the Cauvery water dispute."
   },
   {
     title: "Cauvery water release: Tamil Nadu moves Supreme Court against Karnataka",
     url: "https://indianexpress.com/article/cauvery-water-release-tamil-nadu-supreme-court/",
     publisher: "The Indian Express",
+    articleFetchStatus: "opened",
+    articleEvidence: "Lawyers representing Tamil Nadu moved the Supreme Court against Karnataka over water releases. Their application asks judges to take up a pending dispute at an earlier date. The report says the matter concerns allocation and compliance with the tribunal framework. Officials have not described the procedural request as a final ruling on the water-sharing merits.",
     snippet: "The state seeks urgent hearing over the Cauvery water release."
   }
 ]);
 assert.equal(sameCourtEvent.length, 1, "same event with different publisher headline wording should be grouped");
 assert.equal(sameCourtEvent[0].corroboratingSources.length, 1, "second publisher report should be retained as corroborating evidence");
 assert.equal(sameCourtEvent[0].corroboratingSources[0].publisher, "The Indian Express", "corroborating publisher metadata must be preserved");
+const snippetOnlyCorroboration = groupNewsByEvent([
+  { title: "Tamil Nadu seeks urgent oral mentioning in Supreme Court over Cauvery water issue", url: "https://www.thehindu.com/news/cauvery-water-case", publisher: "The Hindu", snippet: "Tamil Nadu asks the Supreme Court to hear the Cauvery water dispute." },
+  { title: "Cauvery water release: Tamil Nadu moves Supreme Court against Karnataka", url: "https://indianexpress.com/article/cauvery-water-release-tamil-nadu-supreme-court/", publisher: "The Indian Express", snippet: "The state seeks urgent hearing over the Cauvery water release." }
+]);
+assert.equal(snippetOnlyCorroboration[0].corroboratingSources.length, 0,
+  "headline/snippet matches alone must not be presented as independent confirmation when original article pages were not opened");
 const unrelatedCourtEvents = groupNewsByEvent([
   { title: "Supreme Court hears Cauvery water dispute in Tamil Nadu", url: "https://a.example/cauvery", publisher: "A" },
   { title: "Supreme Court grants bail in Tamil Nadu election case", url: "https://b.example/election", publisher: "B" }
