@@ -4454,7 +4454,12 @@ export default {
         if (isCurrentNewsQuestion && requestsIndependentNewsConfirmation(userText) && searchResults.length) {
           // Open each primary article too; otherwise a syndicated primary story
           // could be paired with a different outlet's copy and mislabeled independent.
-          const baseItems = await enrichNewsArticleEvidence(searchResults.slice(0, 5), 5);
+          const baseItems = (await enrichNewsArticleEvidence(searchResults.slice(0, 5), 5)).filter(item =>
+            item?.articleFetchStatus === "opened" &&
+            cleanText(item?.articleEvidence || "").length >= 180 &&
+            Boolean(cleanText(item?.pageTitle || "")) &&
+            !isNewsResultPageTitleMismatch(item)
+          );
           const baseUrls = new Set(baseItems.map(item => canonicalNewsUrl(item.url)).filter(Boolean));
           // Keep the primary records separate while rebuilding event groups. A
           // flattened secondary record has no fetched article evidence and cannot
