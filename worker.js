@@ -1771,6 +1771,15 @@ function hasLikelySyndicatedCopy(primary, candidate) {
   return similarity >= 0.72 || containment >= 0.88;
 }
 
+function buildNewsCrossCheckQueries(item) {
+  const primary = buildNewsCrossCheckQuery(item);
+  const title = cleanText(item?.title || "").replace(/[“”"]/g, " ").replace(/\\s+/g, " ").trim();
+  const phrase = title.length >= 18 ? '"' + title.slice(0, 180) + '"' : "";
+  // Search both distinctive title terms and the publisher's headline phrase.
+  // A single GDELT query can miss alternate headlines that use different wording.
+  return [...new Set([primary, phrase].filter(Boolean))].slice(0, 2);
+}
+
 function buildNewsCrossCheckQuery(item) {
   const stopWords = new Set([
     "आज", "कल", "अब", "यह", "इस", "की", "का", "के", "से", "को", "पर", "में",
@@ -4302,23 +4311,31 @@ export default {
           );
           const crossCheckBatches = await Promise.all(crossCheckTargets.map(async item => {
             if (Array.isArray(item.corroboratingSources) && item.corroboratingSources.length) return [];
-            const targetQuery = buildNewsCrossCheckQuery(item);
-            if (!targetQuery) return [];
-            const result = await searchGdeltNewsFallback({
-              query: userText,
-              geographicScope: requestedNewsScope || "India",
-              targetQuery,
-              maxRecords: 12
-            });
+            const targetQueries = buildNewsCrossCheckQueries(item);
+            if (!targetQueries.length) return [];
+            // Run a bounded pair of free-index searches: distinctive terms catch
+            // alternate headlines; the exact publisher headline catches close rewrites.
+            const results = await Promise.all(targetQueries.map(targetQuery =>
+              searchGdeltNewsFallback({
+                query: userText,
+                geographicScope: requestedNewsScope || "India",
+                targetQuery,
+                maxRecords: 12
+              })
+            ));
+            const merged = results.flatMap(result => result.results || []);
+            const unique = [...new Map(merged.map(candidate =>
+              [canonicalNewsUrl(candidate.url), candidate]
+            ).filter(([url]) => Boolean(url))).values()];
             const relevant = filterRelevantSearchResults(
-              userText, result.results || [], globalNewsDigest, requestedNewsScope || "India"
+              userText, unique, globalNewsDigest, requestedNewsScope || "India"
             );
             return relevant.filter(candidate => {
               const key = canonicalNewsUrl(candidate.url);
               return key && !baseUrls.has(key) &&
                 (!educationOnlyRequest || isEducationNewsItem(candidate)) &&
                 !detectNewsWireAgency(candidate);
-            }).slice(0, 4);
+            }).slice(0, 6);
           }));
           const seenCrossUrls = new Set(baseUrls);
           const crossCandidates = crossCheckBatches.flat().filter(item => {
