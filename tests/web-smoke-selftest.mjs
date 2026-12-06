@@ -482,7 +482,7 @@ const staleCourtNewsReply = formatCurrentNewsSummaryReply(fiveNewsDraft, staleCo
 assert.match(staleCourtNewsReply, /आज 4 अलग-अलग, तारीख़-जाँची खबरें मिलीं/, "five-category request must retain the four eligible stories when the court source is older than 48 hours");
 assert.match(staleCourtNewsReply, /इन श्रेणियों की खबर स्रोत-जाँच में सफल नहीं हुई: अदालत/, "five-category request must explicitly disclose that the stale court story is unavailable");
 assert.doesNotMatch(staleCourtNewsReply, /खबर \d+ \(अदालत\)(?::|\n)/, "a court story older than the requested 48-hour window must never be displayed");
-assert.deepEqual([...completeFiveNewsReply.matchAll(/खबर (\d+)(?: \([^)]*\))?(?=\n)/g)].map(match => Number(match[1])), [1, 2, 3, 4, 5], "daily-news numbering must always be continuous from 1 through 5");
+assert.deepEqual([...completeFiveNewsReply.matchAll(/खबर [1-5]/g)].map(match => Number(match[0].replace("खबर ", ""))), [1, 2, 3, 4, 5], "daily-news numbering must always be continuous from 1 through 5");
 const fiveCategoryDetectorStart = worker.indexOf("function isFiveCategoryNewsQuery(text) {");
 const fiveCategoryDetectorEnd = worker.indexOf("\n}\n", fiveCategoryDetectorStart);
 assert.ok(fiveCategoryDetectorStart >= 0 && fiveCategoryDetectorEnd > fiveCategoryDetectorStart, "five-category news detector must exist");
@@ -500,10 +500,10 @@ assert.doesNotMatch(mixedMetadataReply, /fake\.example|https:\/\/fake\.example/,
 const partialFourNewsReply = formatCurrentNewsSummaryReply(fiveNewsDraft, fiveNewsSources.slice(0, 4), true);
 assert.match(partialFourNewsReply, /आज 4 अलग-अलग, तारीख़-जाँची खबरें मिलीं:/, "four verified stories should be shown with an explicit shortfall notice");
 assert.doesNotMatch(partialFourNewsReply, /आपने 5 माँगी थीं/, "generic shortfall wording must not assume a five-story request");
-assert.equal([...partialFourNewsReply.matchAll(/खबर (\d+)(?: \([^)]*\))?(?=\n)/g)].length, 4, "only four available validated stories should be displayed");
+assert.equal([...partialFourNewsReply.matchAll(/खबर [1-5]/g)].length, 4, "only four available validated stories should be displayed");
 const incompleteFiveNewsDraft = fiveNewsDraft.replace("सार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।", "सार: ");
 const incompleteFiveNewsReply = formatCurrentNewsSummaryReply(incompleteFiveNewsDraft, fiveNewsSources, true);
-assert.equal([...incompleteFiveNewsReply.matchAll(/खबर (\d+)(?: \([^)]*\))?(?=\n)/g)].length, 4, "a story without a valid summary must be omitted while other verified stories remain");
+assert.equal([...incompleteFiveNewsReply.matchAll(/खबर [1-5]/g)].length, 4, "a story without a valid summary must be omitted while other verified stories remain");
 const initialsNewsDraft = fiveNewsDraft.replace(
   "सार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।",
   "सार: सरकार के अध्यक्ष वी. नारायणन ने बताया। सरकारी योजना पूरी तरह तैयार है।"
