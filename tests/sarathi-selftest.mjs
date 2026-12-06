@@ -600,6 +600,16 @@ assert.equal(extractNewsWireAgencyFromHtml('<meta name="author" content="News De
   "ordinary publisher desk bylines must not be labelled as wire agency copy");
 
 
+// A raw secondary URL is not enough to stop a fresh corroboration search.
+assert.match(source, /function needsNewsCrossCheck\(item\)\s*\{\s*\/\/[\s\S]*?return getQualifiedNewsCorroborators\(item\)\.length === 0;\s*\}/,
+  "news cross-check must retry when existing secondary links are not qualified");
+assert.match(source, /const existingQualifiedSources = new Map\(baseItems\.map\(item => \[/,
+  "qualified existing secondary reports must be saved before rebuilding event groups");
+assert.match(source, /const rawBaseItems = baseItems\.map\(item => \(\{ \.\.\.item, corroboratingSources: undefined \}\)\)/,
+  "event regrouping must not treat flattened secondary links as fully fetched articles");
+assert.match(source, /const existing = existingQualifiedSources\.get\(key\) \|\| \[\];[\s\S]{0,500}const discovered = getQualifiedNewsCorroborators\(item\)/,
+  "regrouping must preserve prior qualified secondary reports and merge newly discovered ones");
+
 const confirmationStart = source.indexOf("function requestsIndependentNewsConfirmation(query) {");
 const confirmationEnd = source.indexOf("\n}", confirmationStart);
 assert.ok(confirmationStart >= 0 && confirmationEnd > confirmationStart, "explicit independent-news request detector must exist");
