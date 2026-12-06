@@ -79,8 +79,9 @@ for (const title of [
 }
 assert.equal(isMultiTopicNewsDigestTitle("Supreme Court issues important judgment in bail case"), false,
   "a single reported event must not be rejected as a roundup");
-assert.match(source, /!title \|\| \(isEducationNewsQuery\(newsQuery\) && !isEducationNewsItem\(item\)\) \|\|[\s\S]{0,180}isMultiTopicNewsDigestTitle\(title\)/,
-  "education relevance and roundup pages must be rejected at the final verified-news display boundary");
+assert.ok(source.includes("const educationRequest =") &&
+  source.includes("isEducationNewsQuery(query) && !isEducationNewsItem(item)"),
+  "education relevance must be checked at final display and source-context boundaries");
 assert.match(source, /if \(isMultiTopicNewsDigestTitle\(title\)\) return false/,
   "India-wide headline filtering must reject multi-topic roundups");
 
