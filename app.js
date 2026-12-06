@@ -790,7 +790,7 @@ function renderMessages() {
 function hasInlineNewsArticleUrl(text) {
   // Worker digests use “मूल लेख का सीधा लिंक”; accept legacy labels too.
   // Only a real HTTPS destination counts, not an empty label or placeholder.
-  return /(?:मूल लेख का सीधा लिंक|मूल समाचार लिंक|मूल लिंक)\s*[:：]\s*(?:https:\/\/[^\s]+|\[[^\]]+\]\(https:\/\/[^)]+\))/i.test(String(text || ""));
+  return /(?:मूल लेख का सीधा लिंक|मूल समाचार लिंक|मूल लिंक|सीधा लिंक)\s*[:：]\s*(?:https:\/\/[^\s]+|\[[^\]]+\]\(https:\/\/[^)]+\))/i.test(String(text || ""));
 }
 
 function shouldShowSearchSources(data) {
