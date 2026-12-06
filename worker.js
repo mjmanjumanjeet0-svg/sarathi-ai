@@ -1874,7 +1874,7 @@ function groupNewsByEvent(results) {
       url: item.url,
       publisher: item.publisher || publisher,
       publishedAt: item.publishedAt || "",
-            updatedAt: getVerifiedNewsUpdatedAt(item),
+            updatedAt: item.updatedAt || "",
       snippet: cleanText(item.snippet || "").slice(0, 900)
     }].slice(0, 3);
   }
