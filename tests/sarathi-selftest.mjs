@@ -986,6 +986,8 @@ assert.match(source, /function hasLikelySyndicatedCopy\(primary, candidate\)/,
   "near-identical cross-domain copy must not count as independent reporting");
 assert.match(source, /if \(currentAgency \|\| primaryAgency\) continue/,
   "known wire-agency attribution must disqualify a corroborator");
+assert.match(source, /getVerifiedNewsUpdatedAt\(items\[index\]\)/,
+  "final formatted news digest must reject publication time reused as update time");
 assert.match(source, /अलग अपडेट समय उपलब्ध नहीं/,
   "missing update time must not be replaced with publication time");
 assert.match(source, /हिंदी अनुवाद: मॉडल सत्यापन पूरा न होने के कारण उपलब्ध नहीं/,
