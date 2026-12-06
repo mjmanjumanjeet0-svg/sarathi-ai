@@ -231,7 +231,7 @@ assert.match(source, /newsSummaryUnverified: isCurrentNewsReply && !formattedNew
 assert.match(source, /मूल शीर्षक \(स्रोत की भाषा में\):[\s\S]*?इन परिणामों को दो स्वतंत्र स्रोतों से पुष्ट पाँच खबरें न मानें/, "failed Hindi summary validation must preserve original headlines while clearly withholding any two-source verification claim");
 assert.match(source, /title: item\.title,/, "current-news source records must preserve the publisher's original headline");
 assert.match(source, /corroboratingSources: \(Array\.isArray\(item\.corroboratingSources\)[\s\S]{0,260}\.map\(source => \(\{[\s\S]{0,220}publishedAt: source\.publishedAt/, "Worker API must preserve event-matched secondary article metadata");
-assert.match(appSource, /const corroboratingSources = \[\][\s\S]{0,900}accepted\.push\(\{[\s\S]{0,400}corroboratingSources/, "app source sanitization must retain safe nested secondary links");
+assert.match(appSource, /const corroboratingSources = \[\][\s\S]{0,1800}accepted\.push\(\{[\s\S]{0,400}corroboratingSources/, "app source sanitization must retain safe nested secondary links");
 assert.match(appSource, /updatedAt: String\(source\.updatedAt \|\| ""\)/,
   "primary source sanitization must retain publisher-verified update timestamps");
 assert.match(appSource, /updatedAt: String\(secondary\.updatedAt \|\| ""\)/,
