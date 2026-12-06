@@ -1932,6 +1932,11 @@ function getQualifiedNewsCorroborators(item) {
     .slice(0, 2);
 }
 
+function needsNewsCrossCheck(item) {
+  // A stale or unqualified secondary URL must not suppress another search.
+  return getQualifiedNewsCorroborators(item).length === 0;
+}
+
 function dedupeNewsPublishers(results) {
   // Keep at most one article per publisher in the compact daily-news source set.
   // Collapse subdomains (for example, hindi.news18.com and news18.com) so
@@ -4307,16 +4312,19 @@ export default {
           // could be paired with a different outlet's copy and mislabeled independent.
           const baseItems = await enrichNewsArticleEvidence(searchResults.slice(0, 5), 5);
           const baseUrls = new Set(baseItems.map(item => canonicalNewsUrl(item.url)).filter(Boolean));
-          const rawBaseItems = baseItems.flatMap(item => [
-            { ...item, corroboratingSources: undefined },
-            ...(Array.isArray(item.corroboratingSources) ? item.corroboratingSources.map(source => ({ ...source })) : [])
-          ]);
+          // Keep the primary records separate while rebuilding event groups. A
+          // flattened secondary record has no fetched article evidence and cannot
+          // safely pass groupNewsByEvent's publisher/copy checks.
+          const rawBaseItems = baseItems.map(item => ({ ...item, corroboratingSources: undefined }));
+          const existingQualifiedSources = new Map(baseItems.map(item => [
+            canonicalNewsUrl(item.url),
+            getQualifiedNewsCorroborators(item)
+          ]));
           const educationOnlyRequest = isEducationNewsQuery(userText);
           const crossCheckTargets = baseItems.filter(item =>
-            !educationOnlyRequest || isEducationNewsItem(item)
+            needsNewsCrossCheck(item) && (!educationOnlyRequest || isEducationNewsItem(item))
           );
           const crossCheckBatches = await Promise.all(crossCheckTargets.map(async item => {
-            if (Array.isArray(item.corroboratingSources) && item.corroboratingSources.length) return [];
             const targetQueries = buildNewsCrossCheckQueries(item);
             if (!targetQueries.length) return [];
             // Run a bounded pair of free-index searches: distinctive terms catch
@@ -4358,7 +4366,21 @@ export default {
               isNewsItemWithinRequestedScope(item, requestedNewsScope || "India")
             );
             const regrouped = groupNewsByEvent([...rawBaseItems, ...validCrossCandidates]);
-            searchResults = regrouped.filter(item => baseUrls.has(canonicalNewsUrl(item.url)));
+            searchResults = regrouped
+              .filter(item => baseUrls.has(canonicalNewsUrl(item.url)))
+              .map(item => {
+                const key = canonicalNewsUrl(item.url);
+                const existing = existingQualifiedSources.get(key) || [];
+                const discovered = getQualifiedNewsCorroborators(item);
+                const seenPublishers = new Set();
+                const corroboratingSources = [...existing, ...discovered].filter(source => {
+                  const publisher = getNewsPublisherKey(source.url || "");
+                  if (!publisher || seenPublishers.has(publisher)) return false;
+                  seenPublishers.add(publisher);
+                  return true;
+                }).slice(0, 2);
+                return { ...item, corroboratingSources };
+              });
           }
         }
 
