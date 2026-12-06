@@ -288,7 +288,22 @@ function formatText(raw) {
     }
 
     if (!line.trim()) {
-      closeList();
+      // Keep a Markdown list open across blank lines when the next
+      // non-empty line continues the same list type. Otherwise each
+      // numbered item starts a fresh <ol> and appears as "1.".
+      let nextLine = "";
+      for (let j = lines.indexOf(line) + 1; j < lines.length; j++) {
+        if (lines[j].trim()) {
+          nextLine = lines[j];
+          break;
+        }
+      }
+      const nextUnordered = /^\\s*[-*]\\s+/.test(nextLine);
+      const nextOrdered = /^\\s*\\d+[.)]\\s+/.test(nextLine);
+      const continuesList =
+        (listType === "ul" && nextUnordered) ||
+        (listType === "ol" && nextOrdered);
+      if (!continuesList) closeList();
       continue;
     }
 
