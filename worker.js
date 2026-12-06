@@ -2197,8 +2197,6 @@ function collectPriorNewsAuditTargets(messages) {
       if (!seen.has(url) && validHttpUrl(url)) {
         seen.add(url);
         const index = targets.length + 1;
-        // Find the most recent headline before this URL. Current digests put
-        // the English headline on its own line; legacy replies used “खबर 1:”.
         const beforeUrl = content.slice(0, content.indexOf(rawUrl));
         const headlinePatterns = [
           /(?:मूल अंग्रेज़ी शीर्षक|मूल अंग्रेजी शीर्षक|original english headline)\s*[:：]\s*([^\n]+)/gi,
@@ -2206,8 +2204,7 @@ function collectPriorNewsAuditTargets(messages) {
         ];
         let headline = "";
         for (const pattern of headlinePatterns) {
-          let match;
-          let latest = "";
+          let match, latest = "";
           while ((match = pattern.exec(beforeUrl)) !== null) latest = match[1];
           if (latest) { headline = latest; break; }
         }
