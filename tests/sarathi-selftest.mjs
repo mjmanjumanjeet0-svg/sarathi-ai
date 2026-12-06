@@ -796,6 +796,9 @@ assert.ok(source.includes("function solveConstitution10MarkQuestion(text)"), "10
 assert.ok(source.includes("मौलिक अधिकारों के 6 व्यापक वर्ग") || source.includes("मौलिक अधिकारों के छह"), "constitution guidance must use six broad classes of fundamental rights");
 assert.ok(source.includes("मौलिक कर्तव्य 11 हैं"), "constitution guidance must state eleven fundamental duties");
 assert.ok(source.includes("function isBiharCapitalQuestion(text)"), "Bihar capital questions must be isolated from old conversation history");
+assert.ok(source.includes("const isEducationNewsQuestion = isCurrentNewsQuestion") &&
+  source.includes("India latest education news published today: school education, universities and colleges"),
+  "current education-news requests must use a focused India education search instead of the general news digest");
 assert.ok(source.includes("reply: \"बिहार की राजधानी पटना है।\""), "Bihar capital must return a clean deterministic answer");
 assert.ok(source.includes("refersToPriorContext"), "old chat history must be passed only for explicit follow-ups");
 assert.ok(source.includes("के लिए आज ही प्रकाशित और तारीख-जाँचे गए भरोसेमंद समाचार परिणाम नहीं मिले। बिना पुष्टि वाली खबरें शामिल नहीं की गई हैं।"), "news search failures must not expose provider diagnostics");
