@@ -5405,7 +5405,7 @@ export default {
     // smaller translation-only attempt. This prevents a valid source list from
     // falling back to English-only headlines merely because summary JSON failed.
     let headlineTranslationReply = "";
-    if (isCurrentNewsReply && !formattedNewsReply &&
+    if (isCurrentNewsReply &&
         isHeadlineTranslationOnlyRequest(userText) && searchResults.length) {
       try {
         const translationItems = dedupeNewsResults(searchResults).filter(item => {
@@ -5488,8 +5488,10 @@ export default {
       }
     }
 
+    // Explicit original-title + Hindi-translation requests must use the
+    // structured translation response even when a generic summary also passed.
     const finalReply = isCurrentNewsReply
-      ? (formattedNewsReply || headlineTranslationReply || buildCurrentNewsHeadlineReply(searchResults, userText))
+      ? (headlineTranslationReply || formattedNewsReply || buildCurrentNewsHeadlineReply(searchResults, userText))
       : rawReply;
 
     return jsonResponse({
