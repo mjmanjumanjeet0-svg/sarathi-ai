@@ -3066,7 +3066,17 @@ function isHeadlineTranslationOnlyRequest(query) {
 }
 
 function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = false, requireFiveCategories = false, allowGlobalNews = false, requestedScope = "India", singleStoryRequest = false, newsQuery = "", requireNewsSummary = true) {
-  let items = dedupeNewsResults(results).filter(item => {
+  const originalResults = Array.isArray(results) ? results : [];
+  // The model numbers stories in the original search-result order. Dedupe,
+  // freshness and category selection may reorder or remove articles, so retain
+  // each article's original reply index and never attach another story's Hindi text.
+  let items = dedupeNewsResults(originalResults).map(item => ({
+    ...item,
+    _newsReplySourceIndex: originalResults.findIndex(original => {
+      const originalUrl = canonicalNewsUrl(original?.url || "");
+      return originalUrl && originalUrl === canonicalNewsUrl(item?.url || "");
+    })
+  })).filter(item => {
     const title = cleanText(item?.title || "");
     const publishedAt = Date.parse(item?.publishedAt || "");
     const now = Date.now();
@@ -3201,7 +3211,10 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     unsupportedCertainty: 0, westAsia: 0, missingEvidence: 0, unsupportedCause: 0, unsupportedCourtOutcome: 0
   };
   for (let index = 0; index < items.length; index++) {
-    const entry = entries.get(index + 1);
+    const sourceReplyIndex = Number.isInteger(items[index]?._newsReplySourceIndex) && items[index]._newsReplySourceIndex >= 0
+      ? items[index]._newsReplySourceIndex
+      : index;
+    const entry = entries.get(sourceReplyIndex + 1);
     // Validate each story independently. One malformed or weak summary must
     // not erase other stories whose Hindi summaries pass every source check.
     if (!entry?.headline || (requireNewsSummary && !entry?.summary)) { rejectCounts.missingEntry++; continue; }
