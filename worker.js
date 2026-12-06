@@ -2722,8 +2722,12 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     const title = cleanText(item?.title || "");
     const publishedAt = Date.parse(item?.publishedAt || "");
     const now = Date.now();
-    // Enforce today's India-local calendar date again at the final display boundary.
-    if (!title || (isEducationNewsQuery(newsQuery) && !isEducationNewsItem(item)) ||
+    const educationRequest =
+      /(शिक्षा|शैक्षणिक|स्कूल|विद्यालय|कॉलेज|विश्वविद्यालय|छात्र|विद्यार्थी|परीक्षा|education|school|university|college|student|academic)/i.test(newsQuery) &&
+      /(खबर|समाचार|न्यूज़|न्यूज|news|ताज़ा|ताजा|latest|today|आज|पिछले\\s*48)/i.test(newsQuery);
+    const educationEvidence = cleanText([item?.title || "", item?.snippet || ""].join(" "));
+    // Enforce today's India-local calendar date and the requested topic again at the final display boundary.
+    if (!title || (educationRequest && !/(शिक्षा|शैक्षणिक|स्कूल|विद्यालय|कॉलेज|विश्वविद्यालय|छात्र|विद्यार्थी|परीक्षा|प्रवेश|एडमिट कार्ड|बोर्ड परीक्षा|पाठ्यक्रम|छात्रवृत्ति|शिक्षा मंत्रालय|education|academic|school|university|college|student|exam|entrance|admission|scholarship|curriculum|NTA|UGC|CBSE|NCERT|AISSEE|RIMC|RIMCEE|JEE|NEET|CUET|CAT|IIT|IIM)/i.test(educationEvidence)) ||
         isMultiTopicNewsDigestTitle(title) || isNewsResultPageTitleMismatch(item) || !Number.isFinite(publishedAt) ||
         !filterFreshNewsResults([item], now, newsQuery).length ||
         (!allowGlobalNews && !isNewsItemWithinRequestedScope(item, requestedScope))) return false;
