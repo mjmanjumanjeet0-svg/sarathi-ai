@@ -4190,8 +4190,10 @@ export default {
     // Deploy marker: search syntax fix is included in this revision.
     // Shared with the response formatter below, which runs after the search block.
     let requestedNewsScope = "";
+    // Used by response diagnostics after the search block; keep it in the outer chat scope.
+    let isCurrentNewsQuestion = false;
     if (wantsSearch) {
-      const isCurrentNewsQuestion = isCurrentNewsQuery(userText);
+      isCurrentNewsQuestion = isCurrentNewsQuery(userText);
       const isGoldRateQuestion = /(सोने|सोना|gold|22\s*k|24\s*k|bullion)/i.test(userText);
       const isSilverRateQuestion = /(चांदी|चाँदी|silver)/i.test(userText);
       const isDiamondPriceQuestion = /(हीरा|हीरे|हीरों|diamond)/i.test(userText);
