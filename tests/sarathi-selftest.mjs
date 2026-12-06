@@ -658,6 +658,15 @@ assert.ok(globalCoverageStart >= 0 && globalCoverageEnd > globalCoverageStart, "
 const globalCoverageCode = source.slice(globalCoverageStart, globalCoverageEnd);
 assert.ok(globalCoverageCode.includes('getNewsPublisherKey(item?.url || "")'),
   "global coverage must count normalized publisher organizations rather than hostnames");
+const partialCoverageStart = source.indexOf("if (!isSpecificCourtNewsQuery(userText) && insufficientNewsCoverage)");
+const partialCoverageEnd = source.indexOf("if (!searchResults.length)", partialCoverageStart);
+assert.ok(partialCoverageStart >= 0 && partialCoverageEnd > partialCoverageStart,
+  "partial coverage handling must remain before the empty-results gate");
+const partialCoverageCode = source.slice(partialCoverageStart, partialCoverageEnd);
+assert.match(partialCoverageCode, /searchWarning = "आंशिक परिणाम:/,
+  "insufficient global coverage must be disclosed as a warning");
+assert.doesNotMatch(partialCoverageCode, /return jsonResponse/,
+  "insufficient coverage must not discard readable partial articles before the normal source-rich response builder");
 assert.ok(!globalCoverageCode.includes("new URL(item.url).hostname"),
   "subdomains of one newsroom must not satisfy the two-publisher minimum");
 const publisherKeyStart = source.indexOf("function getNewsPublisherKey(value) {");
