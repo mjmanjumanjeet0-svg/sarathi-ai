@@ -3066,17 +3066,14 @@ function isHeadlineTranslationOnlyRequest(query) {
 }
 
 function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = false, requireFiveCategories = false, allowGlobalNews = false, requestedScope = "India", singleStoryRequest = false, newsQuery = "", requireNewsSummary = true) {
-  const originalResults = Array.isArray(results) ? results : [];
   // The model numbers stories in the original search-result order. Dedupe,
-  // freshness and category selection may reorder or remove articles, so retain
-  // each article's original reply index and never attach another story's Hindi text.
-  let items = dedupeNewsResults(originalResults).map(item => ({
+  // freshness and category selection may reorder or remove articles, so stamp
+  // each article before those operations and never attach another story's Hindi text.
+  const originalResults = (Array.isArray(results) ? results : []).map((item, index) => ({
     ...item,
-    _newsReplySourceIndex: originalResults.findIndex(original => {
-      const originalUrl = canonicalNewsUrl(original?.url || "");
-      return originalUrl && originalUrl === canonicalNewsUrl(item?.url || "");
-    })
-  })).filter(item => {
+    _newsReplySourceIndex: index
+  }));
+  let items = dedupeNewsResults(originalResults).filter(item => {
     const title = cleanText(item?.title || "");
     const publishedAt = Date.parse(item?.publishedAt || "");
     const now = Date.now();
