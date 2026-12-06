@@ -1929,7 +1929,7 @@ function buildNewsFallback(results, dateTime) {
 
 function isNewsAuditDiagnosticsQuery(text) {
   const value = String(text || "");
-  const audit = /(?:पूरा|संपूर्ण|विस्तृत|full|complete)?\\s*(?:समाचार|न्यूज़|न्यूज|news)\\s*(?:प्रणाली|system)?\\s*(?:का|की)?\\s*(?:तथ्य.?जाँच|फैक्ट.?चेक|ऑडिट|audit|fact.?check)/i.test(value) ||
+  const audit = /(?:पूरा|संपूर्ण|विस्तृत|full|complete)?\s*(?:समाचार|न्यूज़|न्यूज|news)\s*(?:प्रणाली|system)?\s*(?:का|की)?\s*(?:तथ्य.?जाँच|फैक्ट.?चेक|ऑडिट|audit|fact.?check)/i.test(value) ||
     /(?:पिछले|पहले|ऊपर|पूर्व|previous|prior).{0,80}(?:खबर|समाचार|news).{0,80}(?:जाँच|जांच|ऑडिट|audit|verify|सत्यापित)/i.test(value) ||
     /(?:मूल लेख|प्रकाशक|प्रकाशन समय|अपडेट समय).{0,100}(?:मिलान|जाँच|जांच|सत्यापित|ऑडिट)/i.test(value);
   return audit && /(?:ऑडिट|audit|तथ्य.?जाँच|फैक्ट.?चेक|मूल लेख|पिछले जवाब|पिछली खबर)/i.test(value);
@@ -1941,19 +1941,19 @@ function collectPriorNewsAuditTargets(messages) {
   for (const message of (Array.isArray(messages) ? messages : []).slice(-24)) {
     if (message?.role !== "assistant") continue;
     const content = String(message.content || "");
-    if (!/(?:खबर\\s*\\d+|मूल लिंक|प्रकाशक:|published:|original link)/i.test(content)) continue;
-    const urls = content.match(/https:\\/\\/[^\\s<>")]+/gi) || [];
+    if (!/(?:खबर\s*\d+|मूल लिंक|प्रकाशक:|published:|original link)/i.test(content)) continue;
+    const urls = content.match(/https:\/\/[^\s<>")]+/gi) || [];
     for (const rawUrl of urls) {
       const url = rawUrl.replace(/[.,;،؛)]+$/g, "");
       if (!seen.has(url) && validHttpUrl(url)) {
         seen.add(url);
         const index = targets.length + 1;
-        const headlineMatch = content.match(/(?:खबर|story)\\s*\\d+\\s*[:：]\s*([^\\n]+)/i);
+        const headlineMatch = content.match(/(?:खबर|story)\s*\d+\s*[:：]\s*([^\n]+)/i);
         targets.push({
           number: index,
           headline: cleanText(headlineMatch?.[1] || ""),
           url,
-          publisher: (() => { try { return new URL(url).hostname.replace(/^www\\./i, ""); } catch { return ""; } })()
+          publisher: (() => { try { return new URL(url).hostname.replace(/^www\./i, ""); } catch { return ""; } })()
         });
       }
     }
@@ -1974,13 +1974,13 @@ function buildNewsAuditContextReply(messages) {
     lines.push("", "पहचान किए गए पुराने लेख (अभी लाइव-पेज सत्यापन बाकी):");
     for (const item of targets) {
       lines.push(item.number + ". " + (item.headline || "शीर्षक चैट से स्पष्ट नहीं") +
-        "\\nप्रकाशक डोमेन: " + item.publisher +
-        "\\nलिंक: " + item.url +
-        "\\nवर्गीकरण: अपुष्ट — मूल लेख और स्वतंत्र पुष्टि की जाँच अभी नहीं हुई।");
+        "\nप्रकाशक डोमेन: " + item.publisher +
+        "\nलिंक: " + item.url +
+        "\nवर्गीकरण: अपुष्ट — मूल लेख और स्वतंत्र पुष्टि की जाँच अभी नहीं हुई।");
     }
   }
   lines.push("", "महत्वपूर्ण: पिछली खोज के तकनीकी लॉग उपलब्ध न होने पर खोज की तारीख, खोजे गए स्रोतों की संख्या या लिंक खुलने की सफलता का दावा नहीं किया जा सकता।");
-  return lines.join("\\n");
+  return lines.join("\n");
 }
 
 function isCourtSearchDiagnosticsQuery(text) {
