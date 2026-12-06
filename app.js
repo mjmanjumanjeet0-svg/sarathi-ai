@@ -787,6 +787,12 @@ function renderMessages() {
   container.scrollTop = container.scrollHeight;
 }
 
+function hasInlineNewsArticleUrl(text) {
+  // Worker digests use “मूल लेख का सीधा लिंक”; accept legacy labels too.
+  // Only a real HTTPS destination counts, not an empty label or placeholder.
+  return /(?:मूल लेख का सीधा लिंक|मूल समाचार लिंक|मूल लिंक)\s*[:：]\s*(?:https:\/\/[^\s]+|\[[^\]]+\]\(https:\/\/[^)]+\))/i.test(String(text || ""));
+}
+
 function shouldShowSearchSources(data) {
   // Hide the extra panel only when the inline digest really contains article URLs.
   // If an inline link is blank or missing, keep the verified source cards visible.
@@ -794,7 +800,7 @@ function shouldShowSearchSources(data) {
   // Accept both the legacy colon heading and the new two-line original/Hindi heading.
   const isInlineNewsList = /(?:^|\n)खबर\s*1(?:\s*\([^)]*\))?(?::|\n)/i.test(replyText) &&
     replyText.includes("प्रकाशक:") && replyText.includes("प्रकाशित:");
-  const hasInlineArticleUrl = /मूल लिंक:\s*https:\/\/[^\s]+/i.test(replyText);
+  const hasInlineArticleUrl = hasInlineNewsArticleUrl(replyText);
   const hasVerifiedSources = Array.isArray(data?.sources) &&
     data.sources.some(source => safeSourceUrl(source?.url) && String(source?.title || "").trim());
   const hasLegacySourceList = replyText.includes("खोज में मिले मूल शीर्षक:");
@@ -1310,7 +1316,7 @@ async function sendMessage(text) {
     let cleanAnswer = answer.trim();
     // Preserve original article URLs in current-news digests even when the
     // prompt does not match the narrow explicit web-search detector.
-    const hasInlineNewsSourceLinks = /(?:मूल लिंक|मूल समाचार लिंक)\s*[:：]\s*(?:https?:\/\/|\[[^\]]+\]\(https?:\/\/)/i.test(cleanAnswer) || (/(?:खबर|समाचार)\s*1\s*[:：]/i.test(cleanAnswer) && /प्रकाशक\s*[:：]/i.test(cleanAnswer) && /प्रकाशित\s*[:：]/i.test(cleanAnswer) && /(खबर|समाचार|news)/i.test(prompt));
+    const hasInlineNewsSourceLinks = hasInlineNewsArticleUrl(cleanAnswer) || (/(?:खबर|समाचार)\\s*1\\s*[:：]/i.test(cleanAnswer) && /प्रकाशक\\s*[:：]/i.test(cleanAnswer) && /प्रकाशित\\s*[:：]/i.test(cleanAnswer) && /(खबर|समाचार|news)/i.test(prompt));
     if (!explicitlyRequestsWebSearch(prompt) && !hasInlineNewsSourceLinks) {
       cleanAnswer = cleanAnswer
         // Remove common source/reference sections, including English headings.
@@ -1387,7 +1393,7 @@ async function sendMessage(text) {
     // The model's prose is not trusted to reproduce URLs; only HTTPS URLs returned
     // in data.sources are displayed. This also covers a blank "मूल लिंक:" field.
     const isCurrentNewsPrompt = /(?:आज|ताज़ा|ताजा|नवीनतम|latest|today).{0,50}(?:खबर|समाचार|न्यूज़|न्यूज|news)|(?:खबर|समाचार|news).{0,50}(?:आज|ताज़ा|ताजा|latest|today)/i.test(prompt);
-    const hasUsableInlineNewsUrl = /मूल लिंक\s*[:：]\s*https:\/\/[^\s]+/i.test(cleanAnswer);
+    const hasUsableInlineNewsUrl = hasInlineNewsArticleUrl(cleanAnswer);
     if (data.providerBusy !== true && data.newsSummaryUnverified !== true && isCurrentNewsPrompt && !hasUsableInlineNewsUrl && Array.isArray(data.sources)) {
       const verifiedNewsSources = sanitizeSourceRecords(data.sources, 5);
       if (verifiedNewsSources.length) {
