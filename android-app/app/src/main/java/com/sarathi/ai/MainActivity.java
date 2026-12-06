@@ -240,13 +240,23 @@ public class MainActivity extends Activity {
                 }
 
                 String scheme = target == null ? null : target.getScheme();
-                if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
+                if ("https".equalsIgnoreCase(scheme) && target.getHost() != null
+                        && target.getUserInfo() == null) {
                     if (nativeBridgeAttached) {
                         view.removeJavascriptInterface("SarathiNative");
                         nativeBridgeAttached = false;
                     }
                     nativeBridgeReloadPending = false;
-                    return false;
+                    // Open publisher links in the device browser so users can
+                    // read the full article and return to Sarathi without
+                    // navigating the app's WebView away from the chat.
+                    try {
+                        Intent browserIntent = new Intent(Intent.ACTION_VIEW, target);
+                        startActivity(browserIntent);
+                    } catch (android.content.ActivityNotFoundException ignored) {
+                        // Keep the chat open if no browser is installed.
+                    }
+                    return true;
                 }
                 return true;
             }
