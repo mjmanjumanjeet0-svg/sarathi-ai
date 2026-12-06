@@ -1225,6 +1225,7 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
       const pageTitle = extractNewsPageTitle(html);
       const pagePublishedAt = extractNewsPublishedDateFromHtml(html);
       const pageUpdatedAt = extractNewsModifiedDateFromHtml(html);
+      const wireEvidence = extractNewsWireAgencyFromHtml(html);
       const articleMatch = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
       let body = articleMatch ? articleMatch[1] : "";
       body = body
@@ -1252,11 +1253,17 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
         articleHttpStatus: response.status,
         articleContentType: contentType,
         articleFinalUrl: response.url || item.url,
+        ...(wireEvidence.agency ? { wireAgency: wireEvidence.agency } : {}),
+        ...(wireEvidence.byline ? { byline: wireEvidence.byline } : {}),
         ...(pageTitle ? { pageTitle } : {}),
         ...(evidence.length >= 180 ? { articleEvidence: evidence } : description ? { articleEvidence: description } : {})
       };
-    } catch {
-      return item;
+    } catch (error) {
+      return {
+        ...item,
+        articleFetchStatus: error?.name === "AbortError" ? "timeout" : "fetch_failed",
+        articleFetchError: error?.name === "AbortError" ? "timeout" : "network_or_fetch_error"
+      };
     } finally {
       clearTimeout(timeout);
     }
@@ -1673,20 +1680,37 @@ function dedupeNewsResults(results) {
   return accepted.map(({ _dedupeTokens, ...item }) => item);
 }
 function detectNewsWireAgency(item) {
+  // Only explicit byline/author metadata is attribution evidence. A story that
+  // merely mentions Reuters/PTI in its body is not automatically syndicated.
   const evidence = cleanText([
-    item?.title || "", item?.snippet || "", item?.articleEvidence || "",
-    item?.byline || "", item?.author || ""
+    item?.wireAgency || "", item?.byline || "", item?.author || ""
   ].join(" ")).toLowerCase();
   const agencies = [
     { name: "PTI", re: /\b(?:pti|press trust of india)\b/i },
     { name: "ANI", re: /\b(?:ani|asian news international)\b/i },
     { name: "Reuters", re: /\breuters\b/i },
-    { name: "Associated Press", re: /\bassociated press\b/i },
+    { name: "Associated Press", re: /\b(?:associated press|ap news)\b/i },
     { name: "AFP", re: /\b(?:afp|agence france-presse)\b/i },
     { name: "IANS", re: /\bians\b/i }
   ];
   const found = agencies.filter(agency => agency.re.test(evidence)).map(agency => agency.name);
   return found.length === 1 ? found[0] : found.length > 1 ? "multiple" : "";
+}
+
+function extractNewsWireAgencyFromHtml(html) {
+  const source = String(html || "").slice(0, 180000);
+  const values = [];
+  const patterns = [
+    /<meta\b[^>]*(?:name|property)=["'](?:author|article:author|parsely-author|byl)["'][^>]*content=["']([^"']{2,160})["'][^>]*>/gi,
+    /<meta\b[^>]*content=["']([^"']{2,160})["'][^>]*(?:name|property)=["'](?:author|article:author|parsely-author|byl)["'][^>]*>/gi,
+    /["']author["']\s*:\s*(?:\{\s*["']name["']\s*:\s*)?["']([^"']{2,160})["']/gi
+  ];
+  for (const pattern of patterns) {
+    for (const match of source.matchAll(pattern)) values.push(cleanText(match[1]));
+  }
+  const byline = values.join(" | ");
+  const agency = detectNewsWireAgency({ byline, author: byline });
+  return agency ? { agency, byline: byline.slice(0, 240) } : { agency: "", byline: byline.slice(0, 240) };
 }
 
 function getNewsPublisherKey(value) {
