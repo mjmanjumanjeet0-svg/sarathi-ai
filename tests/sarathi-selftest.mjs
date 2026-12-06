@@ -1330,6 +1330,16 @@ assert.equal(currentFormatTargets[0].headline, "Assam Cabinet approves flood rel
 assert.equal(currentFormatTargets[1].headline, "Odisha announces new coastal policy",
   "current-format audit must associate each URL with its nearest preceding English headline");
 
+
+const currentFormatTargets = newsAuditHelpers.collectPriorNewsAuditTargets([
+  { role: "assistant", content: "खबर 1\nमूल अंग्रेज़ी शीर्षक: Assam Cabinet approves flood relief package\nप्रकाशक: example.com\nमूल लेख का सीधा लिंक: https://example.com/assam-story\nखबर 2\nमूल अंग्रेज़ी शीर्षक: Odisha announces new coastal policy\nप्रकाशक: example.org\nमूल लेख का सीधा लिंक: https://example.org/odisha-story" }
+]);
+assert.equal(currentFormatTargets.length, 2, "current news digest link labels must be inventoried");
+assert.equal(currentFormatTargets[0].headline, "Assam Cabinet approves flood relief package",
+  "current-format audit must extract the English headline belonging to the first article URL");
+assert.equal(currentFormatTargets[1].headline, "Odisha announces new coastal policy",
+  "current-format audit must associate each URL with its nearest preceding English headline");
+
 assert.equal(auditTargets[0].publisher, "example.com", "audit inventory must derive publisher domain from the exact URL");
 assert.equal(newsAuditHelpers.newsAuditTitlesMatch("Assam Cabinet clears relief package", "Assam Cabinet clears relief package"), true,
   "exact original-page headline match must be recognized");
