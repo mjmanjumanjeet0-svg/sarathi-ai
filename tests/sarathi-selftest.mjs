@@ -878,6 +878,40 @@ assert.equal(getQualifiedNewsCorroborators({
 assert.ok(source.includes("Math.abs(sourcePublishedAt - primaryPublishedAt) <= 48 * 60 * 60 * 1000"),
   "secondary report must be published within 48 hours of the primary report");
 
+const groupedWithEvidence = groupNewsByEvent([
+  {
+    title: "Foreign investors fret over onerous disclosure rules",
+    url: "https://publisher-one.example/foreign-investors",
+    publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+    articleFetchStatus: "opened",
+    articleBodyRead: true,
+    pageTitle: "Foreign investors fret over onerous disclosure rules",
+    articleEvidence: "Primary publisher article evidence about foreign investors and disclosure rules. ".repeat(5)
+  },
+  {
+    title: "Foreign investors concerned by tough disclosure rules",
+    url: "https://publisher-two.example/foreign-investors",
+    publishedAt: new Date(Date.now() - 90 * 60 * 1000).toISOString(),
+    articleFetchStatus: "opened",
+    articleBodyRead: true,
+    pageTitle: "Foreign investors concerned by tough disclosure rules",
+    articleEvidence: "A separately reported article describing investor concerns and regulatory disclosure requirements. ".repeat(5)
+  }
+]);
+assert.equal(groupedWithEvidence.length, 1, "matching independently reported event articles should form one event group");
+assert.equal(groupedWithEvidence[0].corroboratingSources.length, 1, "a distinct publisher's opened article should be retained as a corroborator");
+assert.equal(groupedWithEvidence[0].corroboratingSources[0].articleFetchStatus, "opened",
+  "event grouping must preserve the secondary article's successful page-open status");
+assert.ok(groupedWithEvidence[0].corroboratingSources[0].articleEvidence.length >= 180,
+  "event grouping must preserve readable secondary article evidence");
+assert.equal(getQualifiedNewsCorroborators(groupedWithEvidence[0]).length, 1,
+  "a valid secondary article must remain qualified after event grouping");
+assert.match(source, /articleFetchStatus: item\.articleFetchStatus \|\| ""[\s\S]{0,500}articleEvidence: cleanText\(item\.articleEvidence \|\| ""\)/,
+  "event grouping must retain the evidence required by the downstream corroboration gate");
+assert.match(source, /if \(hasRejectedNewsEntries\) \{\s*console\.warn\("News digest validation diagnostics"/,
+  "successful news validation must not be logged as a warning");
+
+
 // A raw secondary URL is not enough to stop a fresh corroboration search.
 assert.match(source, /function needsNewsCrossCheck\(item\)\s*\{\s*\/\/[\s\S]*?return getQualifiedNewsCorroborators\(item\)\.length === 0;\s*\}/,
   "news cross-check must retry when existing secondary links are not qualified");
