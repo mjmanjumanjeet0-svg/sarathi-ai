@@ -713,6 +713,12 @@ function renderMessages() {
               item.append(secondaryLabel, secondaryList);
             }
           }
+          if (!item.querySelector("ul")) {
+            const noIndependentSource = document.createElement("small");
+            noIndependentSource.textContent = "स्वतंत्र दूसरा स्रोत उपलब्ध नहीं — इस खबर की दो-स्रोत पुष्टि नहीं हुई।";
+            noIndependentSource.style.cssText = "display:block;margin:2px 0 7px;color:var(--muted,#777);line-height:1.4;font-weight:600";
+            item.appendChild(noIndependentSource);
+          }
           item.style.cssText = "margin:8px 0;";
           sourceList.appendChild(item);
         } catch {}
