@@ -992,3 +992,42 @@ assert.match(source, /अलग अपडेट समय उपलब्ध न
   "missing update time must not be replaced with publication time");
 assert.match(source, /हिंदी अनुवाद: मॉडल सत्यापन पूरा न होने के कारण उपलब्ध नहीं/,
   "fallback must not present the original headline as its Hindi translation");
+
+
+// General news-audit requests must be handled explicitly and must never
+// pretend that a prior search was audited when execution logs/page fetches are absent.
+const newsAuditStart = source.indexOf("function isNewsAuditDiagnosticsQuery(text) {");
+const newsAuditEnd = source.indexOf("\\nfunction isCourtSearchDiagnosticsQuery", newsAuditStart);
+assert.ok(newsAuditStart >= 0 && newsAuditEnd > newsAuditStart,
+  "general news-audit intent and context helpers must exist");
+const newsAuditHelpers = new Function("cleanText", "validHttpUrl",
+  source.slice(newsAuditStart, newsAuditEnd) +
+  "\\nreturn { isNewsAuditDiagnosticsQuery, collectPriorNewsAuditTargets, buildNewsAuditContextReply };"
+)(
+  value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim(),
+  value => { try { const u = new URL(value); return u.protocol === "https:" && Boolean(u.hostname); } catch { return false; } }
+);
+assert.equal(newsAuditHelpers.isNewsAuditDiagnosticsQuery(
+  "आज की समाचार प्रणाली का पूरा तथ्य-जाँच ऑडिट करो।"
+), true, "the user's exact full news-audit request must enter the audit route");
+assert.equal(newsAuditHelpers.isNewsAuditDiagnosticsQuery(
+  "पिछले जवाबों में दी गई प्रत्येक खबर का मूल लेख खोलकर जाँच करो।"
+), true, "prior-answer article audits must be recognized");
+assert.equal(newsAuditHelpers.isNewsAuditDiagnosticsQuery(
+  "आज की ताज़ा खबरें इंटरनेट पर खोजकर बताओ।"
+), false, "ordinary current-news requests must not be mistaken for audit requests");
+const auditTargets = newsAuditHelpers.collectPriorNewsAuditTargets([
+  { role: "assistant", content: "खबर 1: असम कैबिनेट\nमूल लिंक: https://example.com/assam-story" },
+  { role: "assistant", content: "खबर 2: ओडिशा मामला\nमूल लिंक: https://example.org/odisha-story" },
+  { role: "assistant", content: "खबर 3: दोहराया लिंक\nमूल लिंक: https://example.com/assam-story" },
+  { role: "user", content: "https://example.net/user-link" }
+]);
+assert.equal(auditTargets.length, 2, "audit inventory must deduplicate URLs and ignore user-provided links");
+assert.equal(auditTargets[0].publisher, "example.com", "audit inventory must derive publisher domain from the exact URL");
+const auditReply = newsAuditHelpers.buildNewsAuditContextReply([
+  { role: "assistant", content: "खबर 1: असम कैबिनेट\nमूल लिंक: https://example.com/assam-story" }
+]);
+assert.match(auditReply, /ऑडिट अभी अधूरा है/, "missing live-page evidence must be disclosed as an incomplete audit");
+assert.match(auditReply, /अपुष्ट/, "unfetched prior links must not be labelled confirmed");
+assert.match(source, /if \(isNewsAuditDiagnosticsQuery\(userText\)\)[\\s\\S]*?newsAudit: \\{[\\s\\S]*?status: "incomplete"/,
+  "general news-audit requests must be routed before generic AI/news handling and expose an explicit incomplete status");
