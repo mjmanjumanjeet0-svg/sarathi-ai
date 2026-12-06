@@ -500,35 +500,35 @@ assert.doesNotMatch(mixedMetadataReply, /fake\.example|https:\/\/fake\.example/,
 const partialFourNewsReply = formatCurrentNewsSummaryReply(fiveNewsDraft, fiveNewsSources.slice(0, 4), true);
 assert.match(partialFourNewsReply, /आज 4 अलग-अलग, तारीख़-जाँची खबरें मिलीं:/, "four verified stories should be shown with an explicit shortfall notice");
 assert.doesNotMatch(partialFourNewsReply, /आपने 5 माँगी थीं/, "generic shortfall wording must not assume a five-story request");
-assert.equal([...partialFourNewsReply.matchAll(/खबर (\d+)(?: \([^)]*\))?:/g)].length, 4, "only four available validated stories should be displayed");
+assert.equal([...partialFourNewsReply.matchAll(/खबर (\d+)(?: \([^)]*\))?(?=\n)/g)].length, 4, "only four available validated stories should be displayed");
 const incompleteFiveNewsDraft = fiveNewsDraft.replace("सार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।", "सार: ");
 const incompleteFiveNewsReply = formatCurrentNewsSummaryReply(incompleteFiveNewsDraft, fiveNewsSources, true);
-assert.equal([...incompleteFiveNewsReply.matchAll(/खबर (\d+)(?: \([^)]*\))?:/g)].length, 4, "a story without a valid summary must be omitted while other verified stories remain");
+assert.equal([...incompleteFiveNewsReply.matchAll(/खबर (\d+)(?: \([^)]*\))?(?=\n)/g)].length, 4, "a story without a valid summary must be omitted while other verified stories remain");
 const initialsNewsDraft = fiveNewsDraft.replace(
   "सार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।",
   "सार: सरकार के अध्यक्ष वी. नारायणन ने बताया। सरकारी योजना पूरी तरह तैयार है।"
 );
 const initialsNewsReply = formatCurrentNewsSummaryReply(initialsNewsDraft, fiveNewsSources, true);
-assert.equal([...initialsNewsReply.matchAll(/खबर (\d+)(?: \([^)]*\))?:/g)].length, 5, "initials such as V. must not be counted as extra sentence endings");
+assert.equal([...initialsNewsReply.matchAll(/खबर (\d+)(?: \([^)]*\))?(?=\n)/g)].length, 5, "initials such as V. must not be counted as extra sentence endings");
 
 const oneSentenceNewsDraft = fiveNewsDraft.replace(
   "सार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।",
   "सार: यह केवल एक वाक्य का सार है।"
 );
 const oneSentenceNewsReply = formatCurrentNewsSummaryReply(oneSentenceNewsDraft, fiveNewsSources, true);
-assert.equal([...oneSentenceNewsReply.matchAll(/खबर (\d+)(?: \([^)]*\))?:/g)].length, 4, "a one-sentence item must be omitted without discarding other valid summaries");
+assert.equal([...oneSentenceNewsReply.matchAll(/खबर (\d+)(?: \([^)]*\))?(?=\n)/g)].length, 4, "a one-sentence item must be omitted without discarding other valid summaries");
 
 const boilerplateNewsDraft = fiveNewsDraft.replace(
   "सार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।",
   "सार: उपलब्ध स्रोत-अंश इस कारण की पुष्टि नहीं करता; इसलिए कारण के बारे में निष्कर्ष नहीं निकाला जा सकता।"
 );
-assert.equal([...formatCurrentNewsSummaryReply(boilerplateNewsDraft, fiveNewsSources, false).matchAll(/खबर \d+(?: \([^)]*\))?:/g)].length, 4, "a generic disclaimer must be omitted while other validated stories remain");
+assert.equal([...formatCurrentNewsSummaryReply(boilerplateNewsDraft, fiveNewsSources, false).matchAll(/खबर \d+(?: \([^)]*\))?(?=\n)/g)].length, 4, "a generic disclaimer must be omitted while other validated stories remain");
 
 const unsupportedCauseDraft = fiveNewsDraft.replace(
   "सार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।",
   "सार: प्रदूषण निर्माण कार्यों के कारण बढ़ा। यह दूसरी पुष्ट जानकारी है।"
 );
-assert.equal([...formatCurrentNewsSummaryReply(unsupportedCauseDraft, fiveNewsSources, true).matchAll(/खबर \d+(?: \([^)]*\))?:/g)].length, 4, "an unsupported causal explanation must reject only that story");
+assert.equal([...formatCurrentNewsSummaryReply(unsupportedCauseDraft, fiveNewsSources, true).matchAll(/खबर \d+(?: \([^)]*\))?(?=\n)/g)].length, 4, "an unsupported causal explanation must reject only that story");
 
 const tentativeSources = fiveNewsSources.map(item => ({ ...item }));
 tentativeSources[0] = {
@@ -540,7 +540,7 @@ const tentativeDraft = fiveNewsDraft.replace(
   "खबर 1: अलग समाचार घटना 1",
   "खबर 1: दिल्ली सरकार ने कृत्रिम बारिश कराने का निर्णय लिया"
 );
-assert.equal([...formatCurrentNewsSummaryReply(tentativeDraft, tentativeSources, true).matchAll(/खबर \d+(?: \([^)]*\))?:/g)].length, 4, "a tentative source must be omitted without discarding other valid stories");
+assert.equal([...formatCurrentNewsSummaryReply(tentativeDraft, tentativeSources, true).matchAll(/खबर \d+(?: \([^)]*\))?(?=\n)/g)].length, 4, "a tentative source must be omitted without discarding other valid stories");
 const preservedTentativeDraft = fiveNewsDraft.replace(
   "खबर 1: अलग समाचार घटना 1",
   "खबर 1: दिल्ली सरकार कृत्रिम बारिश कराने पर विचार कर रही है"
@@ -551,7 +551,7 @@ const unsupportedGeopoliticsDraft = fiveNewsDraft.replace(
   "सार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।",
   "सार: पश्चिम एशिया में संघर्ष के समाधान की उम्मीद से बाजार में तेजी आई। यह दूसरी पुष्ट जानकारी है।"
 );
-assert.equal([...formatCurrentNewsSummaryReply(unsupportedGeopoliticsDraft, fiveNewsSources, true).matchAll(/खबर \d+(?: \([^)]*\))?:/g)].length, 4, "an unsupported geopolitical claim must reject only its own story");
+assert.equal([...formatCurrentNewsSummaryReply(unsupportedGeopoliticsDraft, fiveNewsSources, true).matchAll(/खबर \d+(?: \([^)]*\))?(?=\n)/g)].length, 4, "an unsupported geopolitical claim must reject only its own story");
 
 const midtermDraft = fiveNewsDraft.replace(
   "सार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।",
