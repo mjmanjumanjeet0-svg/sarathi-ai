@@ -1028,6 +1028,11 @@ async function postChatWithRetry(url, token, payload) {
       lastError = error?.name === "AbortError"
         ? new Error("सर्वर से जवाब आने में समय अधिक लगा।")
         : error;
+      if (lastError && typeof lastError === "object") {
+        // Safe diagnostics only: endpoint and attempt count; never log tokens or chat text.
+        lastError.sarathiEndpoint = new URL(url).origin + new URL(url).pathname;
+        lastError.sarathiAttempt = attempt + 1;
+      }
       if (attempt === 1) throw lastError;
     } finally {
       clearTimeout(timeout);
@@ -1465,7 +1470,10 @@ async function sendMessage(text) {
 
     // Diagnostic details contain no password, bearer token, or request body.
     const diagnostic = "तकनीकी विवरण: चरण=" + requestStage +
-      "; कोड=" + errorCode + "; त्रुटि=" + errorName;
+      "; कोड=" + errorCode + "; त्रुटि=" + errorName +
+      (error?.sarathiEndpoint ? "; API=" + error.sarathiEndpoint : "") +
+      (error?.sarathiAttempt ? "; प्रयास=" + error.sarathiAttempt : "") +
+      (rawMessage ? "; संदेश=" + rawMessage.slice(0, 120) : "");
 
     addMessage(
       "assistant",
