@@ -12,6 +12,34 @@ assert.ok(source.includes('(url.pathname === "/" || url.pathname === "" || url.p
 assert.match(source, /model\.startsWith\("openai\/gpt-oss-"\)[\s\S]*include_reasoning: false[\s\S]*reasoning_format: "hidden"/, "GPT-OSS must use include_reasoning=false while non-GPT-OSS reasoning models use reasoning_format=hidden");
 assert.match(source, /reasoning_effort: reasoningEffort/, "reasoning effort must remain enabled when requested");
  
+// News redirect URL validation uses real URL inputs, not source-text assertions alone.
+const isSafeNewsArticleRedirectUrl = extractWorkerFunction("isSafeNewsArticleRedirectUrl", "hasLikelySyndicatedCopy");
+for (const url of [
+  "https://www.bbc.com/news/example",
+  "https://news.bbc.com/news/example",
+  "https://bbc.co.uk/news/example"
+]) {
+  const publisher = url.includes("bbc.co.uk") ? "bbc.co.uk" : "bbc.com";
+  assert.equal(isSafeNewsArticleRedirectUrl(url, publisher), true, "same-publisher HTTPS URL should be allowed: " + url);
+}
+for (const url of [
+  "http://bbc.com/news/example",
+  "https://evil-example.com/news",
+  "https://bbc.com.evil-example.com/news",
+  "https://user:pass@bbc.com/news",
+  "https://bbc.com:8443/news",
+  "https://127.0.0.1/news",
+  "https://192.168.1.10/news",
+  "https://[::1]/news",
+  "https://localhost/news",
+  "https://service.localhost/news",
+  "https://printer.local/news"
+]) {
+  assert.equal(isSafeNewsArticleRedirectUrl(url, "bbc.com"), false, "unsafe or cross-publisher URL must be rejected: " + url);
+}
+assert.equal(isSafeNewsArticleRedirectUrl("https://bbc.com/news", ""), false,
+  "redirect validation must fail closed when the original publisher is unknown");
+
 // Literary, religious-text and philosophy accuracy safeguards.
 for (const rule of [
   "साहित्यिक, धार्मिक और दार्शनिक पुस्तकों के नाम",
