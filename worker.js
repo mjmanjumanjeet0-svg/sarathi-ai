@@ -3553,7 +3553,9 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
       corroborationText + "\n" + basisText + (items[index]?.officialRecordStatus === "मिला" ? "\nआधिकारिक अदालत रिकॉर्ड: मिला — " + items[index].officialRecordUrl : (items[index]?.officialRecordStatus === "नहीं मिला" ? "\nआधिकारिक अदालत रिकॉर्ड: आधिकारिक पोर्टल की खोज में इस खबर से मेल खाता आदेश/केस रिकॉर्ड नहीं मिला; इसलिए आधिकारिक रिकॉर्ड से पुष्टि उपलब्ध नहीं है।" : "")));
     if (items[index]?.requestedCategory) acceptedCategories.push(items[index].requestedCategory);
   }
-  console.warn("News digest validation diagnostics", JSON.stringify({
+  const hasRejectedNewsEntries = Object.values(rejectCounts).some(count => count > 0) ||
+    lines.length < items.length || entries.size < items.length;
+  const newsValidationDiagnostics = {
     selectedItems: items.length,
     parsedEntries: entries.size,
     acceptedEntries: lines.length,
@@ -3562,7 +3564,14 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     rejectedStoryDetails: rejectedStoryDetails.slice(0, 5),
     requireTwoSentences,
     requireFiveCategories
-  }));
+  };
+  // A clean validation pass is informational, not a warning. Keep WARN for
+  // actual rejected/missing entries so Cloudflare logs surface actionable failures.
+  if (hasRejectedNewsEntries) {
+    console.warn("News digest validation diagnostics", JSON.stringify(newsValidationDiagnostics));
+  } else {
+    console.info("News digest validation passed", JSON.stringify(newsValidationDiagnostics));
+  }
   // Keep individually validated stories even when one requested category fails.
   // The caller must disclose the missing category; never pad the list with an unverified story.
   // Show only individually validated stories; never pad with unsupported items.
