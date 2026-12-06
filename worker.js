@@ -3416,9 +3416,29 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     const sourceEvidence = cleanText((items[index]?.title || "") + " " + (items[index]?.snippet || "") + " " + (items[index]?.articleEvidence || "") + " " + (items[index]?.publishedAt || "") + " " + relatedEvidence);
     const generatedText = entry.headline + (requireNewsSummary ? " " + entry.summary : "");
     if (isNewsResultPageTitleMismatch(items[index])) { rejectCounts.headlineGrounding++; continue; }
-    if (requireNewsSummary && hasUnsupportedNewsSummaryTopic(entry.summary, sourceEvidence)) { rejectCounts.missingEvidence++; continue; }
-    if (requireNewsSummary && hasUnsupportedNewsLocationClaim(entry.summary, sourceEvidence)) { rejectCounts.locationMismatch = (rejectCounts.locationMismatch || 0) + 1; continue; }
-    if (requireNewsSummary && hasHeadlineSummaryTopicConflict(entry.headline, entry.summary, items[index]?.title || "")) { rejectCounts.missingEvidence++; continue; }
+    const addRejectedEvidenceDetail = reason => rejectedStoryDetails.push({
+      reason,
+      category: items[index]?.requestedCategory || null,
+      sourceTitle: cleanText(items[index]?.title || "").slice(0, 180),
+      headline: cleanText(entry.headline).slice(0, 180),
+      summary: cleanText(entry.summary).slice(0, 260),
+      evidencePreview: cleanText(sourceEvidence).slice(0, 360)
+    });
+    if (requireNewsSummary && hasUnsupportedNewsSummaryTopic(entry.summary, sourceEvidence)) {
+      rejectCounts.missingEvidence++;
+      addRejectedEvidenceDetail("unsupportedSummaryTopic");
+      continue;
+    }
+    if (requireNewsSummary && hasUnsupportedNewsLocationClaim(entry.summary, sourceEvidence)) {
+      rejectCounts.locationMismatch = (rejectCounts.locationMismatch || 0) + 1;
+      addRejectedEvidenceDetail("unsupportedLocation");
+      continue;
+    }
+    if (requireNewsSummary && hasHeadlineSummaryTopicConflict(entry.headline, entry.summary, items[index]?.title || "")) {
+      rejectCounts.missingEvidence++;
+      addRejectedEvidenceDetail("headlineSummaryTopicConflict");
+      continue;
+    }
     if (hasUnsupportedCourtDisposition(generatedText, sourceEvidence)) { rejectCounts.unsupportedCourtOutcome++; continue; }
     const isAgniveerExtension = /agniveer|अग्निवीर/i.test(sourceEvidence) &&
       /(?:75\s*%|७५\s*प्रतिशत|remaining\s+75|शेष\s+७५)/i.test(sourceEvidence);
