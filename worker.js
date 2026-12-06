@@ -1500,6 +1500,7 @@ function isMultiTopicNewsDigestTitle(title) {
     "weekly wrap", "weekly digest", "week in review", "news roundup",
     "news digest", "news wrap-up", "evening news brief", "morning news brief",
     "daily news brief", "daily roundup", "top headlines",
+    "top news of the day", "top news today", "today's top news", "today’s top news",
     "साप्ताहिक समाचार", "सप्ताह की खबरें", "सप्ताह की प्रमुख खबरें", "हफ्ते की खबरें"
   ];
   return roundupMarkers.some(marker => value.includes(marker));
