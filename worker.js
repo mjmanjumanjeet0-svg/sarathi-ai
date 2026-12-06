@@ -1188,19 +1188,32 @@ function getTrustedNewsPublishedAt(feedPublishedAt, pagePublishedAt, pageUpdated
 
 function extractNewsModifiedDateFromHtml(html, now = Date.now()) {
   const source = String(html || "").slice(0, 900000);
-  const candidates = [];
-  for (const tagMatch of source.matchAll(/<meta\b[^>]*>/gi)) {
+  const primaryMetaCandidates = [];
+  const fallbackCandidates = [];
+  for (const tagMatch of source.matchAll(/<meta\\b[^>]*>/gi)) {
     const attrs = {};
-    for (const match of tagMatch[0].matchAll(/([a-zA-Z:-]+)\s*=\s*(["'])(.*?)\2/g)) attrs[match[1].toLowerCase()] = match[3].trim();
+    for (const match of tagMatch[0].matchAll(/([a-zA-Z:-]+)\\s*=\\s*(["'])(.*?)\\2/g)) attrs[match[1].toLowerCase()] = match[3].trim();
     const key = String(attrs.property || attrs.name || attrs.itemprop || "").toLowerCase();
     const value = attrs.content || attrs.value || "";
-    if (value && /^(?:article:modified_time|datemodified|parsely-modified-time|dc.date.modified|last-modified|lastmodified|modified_time)$/i.test(key)) candidates.push(value);
+    if (!value) continue;
+    // Article-level metadata is stronger than JSON-LD cards for related stories.
+    if (/^(?:article:modified_time|parsely-modified-time|dc.date.modified)$/i.test(key)) {
+      primaryMetaCandidates.push(value);
+    } else if (/^(?:datemodified|last-modified|lastmodified|modified_time)$/i.test(key)) {
+      fallbackCandidates.push(value);
+    }
   }
-  for (const match of source.matchAll(/["']dateModified["']\s*:\s*["']([^"']+)["']/gi)) candidates.push(match[1]);
-  const valid = candidates.map(value => Date.parse(value))
-    .filter(timestamp => Number.isFinite(timestamp) && timestamp <= now + 5 * 60 * 1000)
-    .sort((a, b) => b - a);
-  return valid.length ? new Date(valid[0]).toISOString() : "";
+  const jsonLdCandidates = [...source.matchAll(/["']dateModified["']\\s*:\\s*["']([^"']+)["']/gi)]
+    .map(match => match[1]);
+  const validUnique = values => [...new Set(values
+    .map(value => Date.parse(value))
+    .filter(timestamp => Number.isFinite(timestamp) && timestamp <= now + 5 * 60 * 1000))];
+  const primary = validUnique(primaryMetaCandidates);
+  if (primary.length === 1) return new Date(primary[0]).toISOString();
+  if (primary.length > 1) return "";
+  // Related-article JSON-LD often contains other timestamps; fail closed if ambiguous.
+  const fallback = validUnique([...fallbackCandidates, ...jsonLdCandidates]);
+  return fallback.length === 1 ? new Date(fallback[0]).toISOString() : "";
 }
 
 async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
