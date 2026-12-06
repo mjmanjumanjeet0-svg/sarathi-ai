@@ -4183,6 +4183,9 @@ export default {
     // for an explicit user request or a clearly time-sensitive/verification query.
     const wantsSearch = !isGreetingOnly &&
       (explicitlyRequestsWebSearch(userText) || shouldSearchAutomatically(userText));
+    // The final news diagnostics are assembled after the wantsSearch block,
+    // so keep the search result in the enclosing chat-request scope.
+    let search = { results: [], attempted: false };
     let searchResults = [];
     let searchWarning = "";
 
@@ -4269,7 +4272,7 @@ export default {
           })()
         : null;
       newsSearchStartedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
-      const search = await searchInternet(searchQuery, env, null, { globalNews: globalNewsDigest, geographicScope: requestedNewsScope || "India" });
+      search = await searchInternet(searchQuery, env, null, { globalNews: globalNewsDigest, geographicScope: requestedNewsScope || "India" });
       newsSearchFinishedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
       const courtSearchFinishedAt = isSpecificCourtNewsQuery(userText) ? new Date().toISOString() : null;
       searchResults = filterRelevantSearchResults(userText, search.results, globalNewsDigest, requestedNewsScope || "India");
