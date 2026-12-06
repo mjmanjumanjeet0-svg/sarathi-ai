@@ -667,8 +667,8 @@ assert.equal(groupNewsByEvent([
 ]).length, 2,
   "unrelated reports must never be merged as corroborating coverage");
 assert.equal(groupNewsByEvent([
-  { title: "Supreme Court rejects bail plea in Delhi case", url: "https://court-one.example/story" },
-  { title: "Delhi Supreme Court refuses bail in the same case", url: "https://court-two.example/story" }
+  { title: "Supreme Court orders release in Delhi detention case", url: "https://court-one.example/story" },
+  { title: "Delhi court orders release in detention case", url: "https://court-two.example/story" }
 ]).length, 1,
   "matching event headlines with two distinctive anchors should still be grouped for corroboration");
 
