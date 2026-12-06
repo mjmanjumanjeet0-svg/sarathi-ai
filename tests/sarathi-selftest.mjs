@@ -1000,12 +1000,16 @@ const newsAuditStart = source.indexOf("function isNewsAuditDiagnosticsQuery(text
 const newsAuditEnd = source.indexOf("function isCourtSearchDiagnosticsQuery", newsAuditStart);
 assert.ok(newsAuditStart >= 0 && newsAuditEnd > newsAuditStart,
   "general news-audit intent and context helpers must exist");
-const newsAuditHelpers = new Function("cleanText", "validHttpUrl",
+const newsAuditHelpers = new Function(
+  "cleanText", "validHttpUrl", "enrichNewsArticleEvidence", "getVerifiedNewsUpdatedAt", "INDIA_TIME_ZONE",
   source.slice(newsAuditStart, newsAuditEnd) +
-  "\nreturn { isNewsAuditDiagnosticsQuery, collectPriorNewsAuditTargets, buildNewsAuditContextReply };"
+  "\nreturn { isNewsAuditDiagnosticsQuery, collectPriorNewsAuditTargets, buildNewsAuditContextReply, newsAuditTitlesMatch };"
 )(
   value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
-  value => { try { const u = new URL(value); return u.protocol === "https:" && Boolean(u.hostname); } catch { return false; } }
+  value => { try { const u = new URL(value); return u.protocol === "https:" && Boolean(u.hostname); } catch { return false; } },
+  async items => items.map(item => ({ ...item, articleFetchStatus: "opened", articleHttpStatus: 200, pageTitle: item.headline, publishedAt: "2026-12-06T02:58:00.000Z" })),
+  () => "",
+  "Asia/Kolkata"
 );
 assert.equal(newsAuditHelpers.isNewsAuditDiagnosticsQuery(
   "आज की समाचार प्रणाली का पूरा तथ्य-जाँच ऑडिट करो।"
@@ -1024,10 +1028,15 @@ const auditTargets = newsAuditHelpers.collectPriorNewsAuditTargets([
 ]);
 assert.equal(auditTargets.length, 2, "audit inventory must deduplicate URLs and ignore user-provided links");
 assert.equal(auditTargets[0].publisher, "example.com", "audit inventory must derive publisher domain from the exact URL");
-const auditReply = newsAuditHelpers.buildNewsAuditContextReply([
+assert.equal(newsAuditHelpers.newsAuditTitlesMatch("Assam Cabinet clears relief package", "Assam Cabinet clears relief package"), true,
+  "exact original-page headline match must be recognized");
+assert.equal(newsAuditHelpers.newsAuditTitlesMatch("Assam Cabinet relief package", "Odisha hooch tragedy"), false,
+  "a different original-page headline must not be marked as a match");
+const auditReply = await newsAuditHelpers.buildNewsAuditContextReply([
   { role: "assistant", content: "खबर 1: असम कैबिनेट\nमूल लिंक: https://example.com/assam-story" }
 ]);
-assert.match(auditReply, /ऑडिट अभी अधूरा है/, "missing live-page evidence must be disclosed as an incomplete audit");
-assert.match(auditReply, /अपुष्ट/, "unfetched prior links must not be labelled confirmed");
+assert.match(auditReply, /पेज स्थिति: opened/, "audit must expose actual page-fetch result");
+assert.match(auditReply, /आंशिक पुष्ट/, "page-title match is only partial confirmation, not event-level confirmation");
+assert.match(auditReply, /स्वतंत्र प्रकाशकों की घटना-स्तर पर तुलना नहीं हुई/, "audit must disclose that independent corroboration remains outstanding");
 assert.match(source, /if \(isNewsAuditDiagnosticsQuery\(userText\)\)[\s\S]*?newsAudit: \{[\s\S]*?status: "incomplete"/,
   "general news-audit requests must be routed before generic AI/news handling and expose an explicit incomplete status");
