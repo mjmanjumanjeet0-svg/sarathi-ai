@@ -3379,16 +3379,24 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
       Array.isArray(structured?.data?.stories) ? structured.data.stories :
       Array.isArray(structured?.result?.stories) ? structured.result.stories : [];
     if (structuredStories.length) {
-      parserInput = structuredStories.map((story, index) => {
+      const seenStoryNumbers = new Set();
+      const normalizedStories = structuredStories.map(story => {
         const rawNumber = story?.number ?? story?.index ?? story?.क्रमांक;
         const number = rawNumber === undefined || rawNumber === null || rawNumber === ""
-          ? index + 1 : Number(String(rawNumber).replace(/[०-९]/g, digit => String("०१२३४५६७८९".indexOf(digit))));
+          ? NaN : Number(String(rawNumber).replace(/[०-९]/g, digit => String("०१२३४५६७८९".indexOf(digit))));
+        if (!Number.isInteger(number) || number < 1 || number > items.length || seenStoryNumbers.has(number)) {
+          return null;
+        }
+        seenStoryNumbers.add(number);
         const category = cleanText(story?.category || story?.श्रेणी || "");
         const headline = cleanText(story?.headline || story?.title || story?.हेडलाइन || story?.शीर्षक || "");
         const summary = cleanText(story?.summary || story?.summaryHindi || story?.description || story?.सार || story?.सारांश || story?.विवरण || "");
         return String(number) + (category ? " (" + category + ")" : "") +
           ": " + headline + (summary ? "\nसार: " + summary : "");
-      }).join("\n");
+      });
+      // Fail closed: never infer source identity from array position when the
+      // model omits, duplicates, or invents a story number.
+      parserInput = normalizedStories.every(Boolean) ? normalizedStories.join("\n") : "";
     }
   } catch {
     // Non-JSON completions continue through the legacy parser below.
