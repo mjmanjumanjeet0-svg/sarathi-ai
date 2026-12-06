@@ -971,7 +971,7 @@ assert.match(source, /updateDateSource: pageUpdatedAt \? "publisher_page_metadat
   "update timestamp provenance must be publisher-page based");
 assert.match(source, /function getVerifiedNewsUpdatedAt\(item\)/,
   "a verified update must be later than the publication timestamp");
-assert.match(source, /अपडेट की तारीख उपलब्ध नहीं/,
+assert.match(source, /अलग अपडेट समय उपलब्ध नहीं/,
   "final news output must explicitly disclose when publisher update time is unavailable");
 
 
