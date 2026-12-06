@@ -681,8 +681,10 @@ assert.equal(egyptStories.length, 1, "different publisher headlines for the same
 assert.equal(egyptStories[0].corroboratingSources.length, 1, "the second publisher must be retained as corroborating coverage");
 assert.equal(detectNewsWireAgency({ title: "PTI reports: RBI announces policy decision" }), "PTI",
   "PTI attribution must be detected");
-assert.equal(detectNewsWireAgency({ articleEvidence: "According to Reuters, officials said..." }), "Reuters",
-  "Reuters attribution in article evidence must be detected");
+assert.equal(detectNewsWireAgency({ articleEvidence: "According to Reuters, officials said..." }), "",
+  "a passing Reuters mention in article body evidence must not be treated as a wire byline");
+assert.equal(detectNewsWireAgency({ byline: "Reuters Staff" }), "Reuters",
+  "explicit Reuters byline metadata must be detected");
 assert.equal(detectNewsWireAgency({ title: "Local officials announce new policy" }), "",
   "unattributed original reporting must not be assigned a wire agency");
 const syndicatedStories = groupNewsByEvent([
