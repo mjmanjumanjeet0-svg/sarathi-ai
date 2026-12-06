@@ -1,4 +1,5 @@
 // Deploy refresh: publish the latest factual-answer safeguards from main.
+// Education-news verification: reject unrelated corroborators, wire copies and false update timestamps.
 // Generic five-story news prompts now get bounded, free topic-diversified discovery.
 // Validation run includes the generic five-story recovery regression tests.
 // Bullion safeguard: keep the publisher's lead snapshot separate from city rows.
