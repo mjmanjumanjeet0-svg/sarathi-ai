@@ -18,8 +18,10 @@ assert.ok(activity.includes("nativeBridgeReloadPending") && activity.includes("v
 
 assert.ok(activity.includes("public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request)"), "WebView must handle tapped link navigation");
 assert.ok(activity.includes("if (isTrustedAppUrl(target))"), "trusted app pages must remain inside the WebView");
-assert.ok(activity.includes('return false;'), "HTTP(S) article links must load in the current WebView");
-assert.ok(activity.includes('return true;'), "unsafe non-web schemes must be blocked");
+assert.ok(activity.includes('new Intent(Intent.ACTION_VIEW, target)'), "HTTPS publisher links must open through the device browser");
+assert.ok(activity.includes('startActivity(browserIntent)'), "external article navigation must launch the browser");
+assert.ok(activity.includes('target.getUserInfo() == null'), "external links with URL credentials must not be launched");
+assert.ok(activity.includes('return true;'), "external and unsafe navigations must stay out of the privileged app WebView");
 
 
 console.log("Android WebView origin-security self-test passed.");
