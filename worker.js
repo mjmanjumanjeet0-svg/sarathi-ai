@@ -2818,14 +2818,9 @@ function formatNewsFallbackEntry(item, index) {
   const publisher = cleanText(item?.publisher || (() => {
     try { return new URL(item?.url || "").hostname.replace(/^www\./i, ""); } catch { return "प्रकाशक उपलब्ध नहीं"; }
   })());
-  const corroborators = (Array.isArray(item?.corroboratingSources) ? item.corroboratingSources : [])
-    .filter(source => {
-      try {
-        const url = new URL(source.url);
-        const primary = new URL(item.url);
-        return url.protocol === "https:" && url.hostname.replace(/^www\./i, "") !== primary.hostname.replace(/^www\./i, "");
-      } catch { return false; }
-    }).slice(0, 2);
+  // Use the same publisher, wire-agency and syndicated-copy checks as the
+  // validated news formatter. A different hostname alone is not corroboration.
+  const corroborators = getQualifiedNewsCorroborators(item);
   const extra = corroborators.map(source =>
     "\nदूसरे प्रकाशक की रिपोर्ट: " + cleanText(source.publisher || "प्रकाशक उपलब्ध नहीं") +
     "\nमूल शीर्षक: " + cleanText(source.title || "शीर्षक उपलब्ध नहीं") +
@@ -2833,8 +2828,8 @@ function formatNewsFallbackEntry(item, index) {
     "\nसीधा लिंक: " + source.url
   ).join("");
   const basis = corroborators.length
-    ? "स्थिति: दूसरे प्रकाशक की रिपोर्ट मिली, लेकिन स्वतंत्र संपादकीय पुष्टि प्रमाणित नहीं है।"
-    : "स्थिति: केवल एक प्रकाशक की रिपोर्ट मिली — अपुष्ट।";
+    ? "स्थिति: दूसरे योग्य प्रकाशक की रिपोर्ट मिली; ज्ञात एजेंसी/सिंडिकेटेड कॉपी संकेत नहीं मिला। पूर्ण संपादकीय स्वतंत्रता की गारंटी नहीं।"
+    : "स्थिति: दूसरा योग्य स्वतंत्र स्रोत नहीं मिला — अपुष्ट।";
   return "खबर " + (index + 1) +
     "\nमूल शीर्षक (स्रोत की भाषा में): " + cleanText(item?.title || "शीर्षक उपलब्ध नहीं") +
     "\nहिंदी अनुवाद: मॉडल सत्यापन पूरा न होने के कारण उपलब्ध नहीं; मूल शीर्षक ऊपर दिया है।" +
