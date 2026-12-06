@@ -56,6 +56,28 @@ for (const url of [
 assert.equal(isSafeNewsArticleRedirectUrl("https://bbc.com/news", ""), false,
   "redirect validation must fail closed when the original publisher is unknown");
 
+// Primary news pages must be opened, contain readable article evidence, and match the search headline.
+assert.match(source, /const baseItems = \(await enrichNewsArticleEvidence\(searchResults\.slice\(0, 5\), 5\)\)\.filter\(item =>[\s\S]{0,300}articleFetchStatus === "opened"[\s\S]{0,200}articleEvidence[\s\S]{0,180}pageTitle[\s\S]{0,180}!isNewsResultPageTitleMismatch\(item\)/,
+  "primary news articles must be opened and have readable evidence and a matching publisher page title before display");
+const titleMismatchHelpersStart = source.indexOf("function newsTitleTokens(");
+const titleMismatchHelpersEnd = source.indexOf("\nfunction hasHeadlineSummaryTopicConflict(", titleMismatchHelpersStart);
+assert.ok(titleMismatchHelpersStart >= 0 && titleMismatchHelpersEnd > titleMismatchHelpersStart,
+  "news headline/page-title matching helpers must exist");
+const { isNewsResultPageTitleMismatch } = new Function(
+  source.slice(titleMismatchHelpersStart, titleMismatchHelpersEnd) +
+  "\nreturn { isNewsResultPageTitleMismatch };"
+)();
+assert.equal(isNewsResultPageTitleMismatch({
+  title: "At Tamil Nadu temple, PM Modi questions lamp row, slams Congress over Delimitation",
+  pageTitle: "At Tamil Nadu temple, PM Modi questions lamp row, slams Congress over Delimitation | The Indian Express"
+}), false, "matching original publisher title must pass");
+assert.equal(isNewsResultPageTitleMismatch({
+  title: "Aerial flower shower and prayers at the foothills: Inside PM Modi's visit to Madurai",
+  pageTitle: "SpiceJet auditors flag survival risks"
+}), true, "unrelated page title must fail closed");
+assert.equal(isNewsResultPageTitleMismatch({ title: "A headline with no page title", pageTitle: "" }), false,
+  "missing page title is handled by the mandatory pageTitle gate in the primary pipeline");
+
 // Literary, religious-text and philosophy accuracy safeguards.
 for (const rule of [
   "साहित्यिक, धार्मिक और दार्शनिक पुस्तकों के नाम",
