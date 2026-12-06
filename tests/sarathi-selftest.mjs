@@ -98,9 +98,9 @@ assert.equal((source.split('isGlobalNewsQuery(userText), requestedNewsScope || "
 // News JSON repair must preserve exact story-to-source ordering.
 const normalizeNewsSummaryRepairText = (() => {
   const start = source.indexOf("function normalizeNewsSummaryRepairText(");
-  const end = source.indexOf("\\nfunction hasKnownContradictedNewsFact(", start);
+  const end = source.indexOf("\nfunction hasKnownContradictedNewsFact(", start);
   if (!(start >= 0 && end > start)) throw new Error("normalizeNewsSummaryRepairText must exist in the Worker");
-  return new Function("cleanText", source.slice(start, end) + "\\nreturn normalizeNewsSummaryRepairText;")(
+  return new Function("cleanText", source.slice(start, end) + "\nreturn normalizeNewsSummaryRepairText;")(
     value => String(value ?? "").trim()
   );
 })();
