@@ -1168,6 +1168,23 @@ function extractNewsPublishedDateFromHtml(html, now = Date.now()) {
   return valid.length ? new Date(valid[0]).toISOString() : "";
 }
 
+function extractNewsModifiedDateFromHtml(html, now = Date.now()) {
+  const source = String(html || "").slice(0, 900000);
+  const candidates = [];
+  for (const tagMatch of source.matchAll(/<meta\b[^>]*>/gi)) {
+    const attrs = {};
+    for (const match of tagMatch[0].matchAll(/([a-zA-Z:-]+)\s*=\s*(["'])(.*?)\2/g)) attrs[match[1].toLowerCase()] = match[3].trim();
+    const key = String(attrs.property || attrs.name || attrs.itemprop || "").toLowerCase();
+    const value = attrs.content || attrs.value || "";
+    if (value && /^(?:article:modified_time|datemodified|parsely-modified-time|dc.date.modified|last-modified|lastmodified|modified_time)$/i.test(key)) candidates.push(value);
+  }
+  for (const match of source.matchAll(/["']dateModified["']\s*:\s*["']([^"']+)["']/gi)) candidates.push(match[1]);
+  const valid = candidates.map(value => Date.parse(value))
+    .filter(timestamp => Number.isFinite(timestamp) && timestamp <= now + 5 * 60 * 1000)
+    .sort((a, b) => b - a);
+  return valid.length ? new Date(valid[0]).toISOString() : "";
+}
+
 async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
   // Fetch the article page for every selected result, including RSS items.
   // RSS publication dates remain authoritative below; page fetching is also
@@ -1188,6 +1205,7 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
       const html = (await response.text()).slice(0, 900000);
       const pageTitle = extractNewsPageTitle(html);
       const pagePublishedAt = extractNewsPublishedDateFromHtml(html);
+      const pageUpdatedAt = extractNewsModifiedDateFromHtml(html);
       const articleMatch = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
       let body = articleMatch ? articleMatch[1] : "";
       body = body
@@ -1208,6 +1226,8 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
         // stale page metadata (for example a reused template date) overwrite it.
         publishedAt: item.feedPublishedAt || pagePublishedAt || item.publishedAt || "",
         pagePublishedAt: pagePublishedAt || item.pagePublishedAt || "",
+        updatedAt: pageUpdatedAt || item.updatedAt || "",
+        updateDateSource: pageUpdatedAt ? "publisher_page_metadata" : item.updatedAt ? (item.updateDateSource || "feed_or_search_metadata") : "missing",
         publicationDateSource: item.feedPublishedAt ? "publisher_rss_pubdate" : pagePublishedAt ? "publisher_page_metadata" : item.publishedAt ? "search_provider_date" : "missing",
         ...(pageTitle ? { pageTitle } : {}),
         ...(evidence.length >= 180 ? { articleEvidence: evidence } : description ? { articleEvidence: description } : {})
@@ -2486,6 +2506,7 @@ function formatNewsFallbackEntry(item, index) {
     "\nमूल शीर्षक (स्रोत की भाषा में): " + cleanText(item?.title || "शीर्षक उपलब्ध नहीं") +
     "\nप्रकाशक: " + publisher +
     "\nप्रकाशित: " + formatNewsPublishedAt(item?.publishedAt || "") +
+    "\nअपडेट: " + (item?.updatedAt ? formatNewsPublishedAt(item.updatedAt) : "अपडेट की तारीख उपलब्ध नहीं") +
     "\nसीधा लिंक: " + item.url + extra + "\n" + basis;
 }
 
@@ -2924,6 +2945,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
       "\nप्रकाशक: " + publisher +
       "\nमूल लिंक: " + items[index].url +
       "\nप्रकाशित: " + formatNewsPublishedAt(items[index].publishedAt) +
+      "\nअपडेट: " + (items[index].updatedAt ? formatNewsPublishedAt(items[index].updatedAt) : "अपडेट की तारीख उपलब्ध नहीं") +
       corroborationText + "\n" + basisText + (items[index]?.officialRecordStatus === "मिला" ? "\nआधिकारिक अदालत रिकॉर्ड: मिला — " + items[index].officialRecordUrl : (items[index]?.officialRecordStatus === "नहीं मिला" ? "\nआधिकारिक अदालत रिकॉर्ड: आधिकारिक पोर्टल की खोज में इस खबर से मेल खाता आदेश/केस रिकॉर्ड नहीं मिला; इसलिए आधिकारिक रिकॉर्ड से पुष्टि उपलब्ध नहीं है।" : "")));
     if (items[index]?.requestedCategory) acceptedCategories.push(items[index].requestedCategory);
   }
@@ -3056,6 +3078,7 @@ function buildCompactNewsSourceContext(results, requireFiveCategories = false, q
         "\nउपलब्ध अंश: " + cleanText(source.snippet || "").slice(0, 500)).join("");
     return "स्रोत " + (index + 1) + ":\nश्रेणी: " + (item.requestedCategory || "सामान्य") + "\nशीर्षक: " + title +
       "\nप्रकाशक: " + publisher + "\nमूल लिंक: " + url + "\nप्रकाशित: " + publishedAt +
+      "\nअपडेट: " + (item.updatedAt ? formatNewsPublishedAt(item.updatedAt) : "अपडेट की तारीख उपलब्ध नहीं") +
       "\nउपलब्ध लेख-अंश: " + (snippet || "लेख का पर्याप्त अंश उपलब्ध नहीं है।") + "\nपेज से निकाला गया लेख-पाठ: " + cleanText(item?.articleEvidence || "").slice(0, 4200) + corroboration;
   }).join("\n\n");
 }
