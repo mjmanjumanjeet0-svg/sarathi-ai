@@ -120,6 +120,8 @@ for (const title of [
   "News This Week (Nov 2-6): Government, markets and sport",
   "Weekly News Roundup: Government, markets and sport",
   "Top Headlines: Several unrelated developments",
+  "Top news of the day December 6 2026 - The Hindu",
+  "Today's Top News: Politics, economy and sport",
   "सप्ताह की प्रमुख खबरें: राजनीति, बाजार और खेल"
 ]) {
   assert.equal(isMultiTopicNewsDigestTitle(title), true, "multi-topic roundup must be rejected: " + title);
