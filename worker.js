@@ -1983,25 +1983,70 @@ function collectPriorNewsAuditTargets(messages) {
   return targets.slice(-12);
 }
 
-function buildNewsAuditContextReply(messages) {
+function newsAuditTitlesMatch(expected, actual) {
+  const normalize = value => cleanText(value).toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  const left = normalize(expected);
+  const right = normalize(actual);
+  if (!left || !right) return null;
+  if (left === right || right.includes(left) || left.includes(right)) return true;
+  const stop = new Set(["the","and","for","with","from","में","का","की","के","को","और","पर","है","ने","से"]);
+  const tokens = value => new Set(value.split(" ").filter(token => token.length > 2 && !stop.has(token)));
+  const a = tokens(left), b = tokens(right);
+  if (!a.size || !b.size) return null;
+  let overlap = 0;
+  for (const token of a) if (b.has(token)) overlap++;
+  return overlap / Math.min(a.size, b.size) >= 0.55;
+}
+
+async function buildNewsAuditContextReply(messages) {
   const targets = collectPriorNewsAuditTargets(messages);
+  const checked = await enrichNewsArticleEvidence(targets.map(item => ({
+    ...item,
+    title: item.headline,
+    url: item.url
+  })), 12);
   const lines = [
-    "समाचार ऑडिट की पिछली बातचीत से लिंक-सूची निकाली गई है, लेकिन केवल चैट में मौजूद URL से मूल लेख खुलने, HTTP स्थिति, लेख की सामग्री या प्रकाशन/अपडेट समय सत्यापित नहीं माना जा सकता।",
-    "",
-    "स्थिति: ऑडिट अभी अधूरा है। बिना वास्तविक पेज-जाँच के किसी खबर को पुष्ट या गलत घोषित नहीं किया जाएगा।"
+    "समाचार ऑडिट: पिछली बातचीत में मौजूद मूल लिंक को खोलने की कोशिश की गई है। यह जाँच केवल लेख-पृष्ठ तक पहुँच और उसके पेज-शीर्षक/समय के संकेतों की है; इससे खबर की घटना स्वतः सत्यापित नहीं होती।"
   ];
-  if (!targets.length) {
-    lines.push("", "पिछले सहायक-जवाबों में पहचानने योग्य समाचार URL नहीं मिला।");
+  if (!checked.length) {
+    lines.push("", "पहले के सहायक-जवाबों में पहचानने योग्य समाचार URL नहीं मिला।");
   } else {
-    lines.push("", "पहचान किए गए पुराने लेख (अभी लाइव-पेज सत्यापन बाकी):");
-    for (const item of targets) {
-      lines.push(item.number + ". " + (item.headline || "शीर्षक चैट से स्पष्ट नहीं") +
+    lines.push("", "पुराने लेखों की लाइव-पेज जाँच:");
+    for (let index = 0; index < checked.length; index++) {
+      const item = checked[index];
+      const titleMatch = newsAuditTitlesMatch(item.headline, item.pageTitle);
+      const status = item.articleFetchStatus || "not_checked";
+      let classification = "अपुष्ट — लेख पेज नहीं खुला या पर्याप्त प्रमाण उपलब्ध नहीं।";
+      if (status === "opened" && titleMatch === true) classification = "आंशिक पुष्ट — लिंक खुला और पेज-शीर्षक मेल खाता है; घटना की स्वतंत्र पुष्टि बाकी है।";
+      else if (status === "opened" && titleMatch === false) classification = "गलत लिंक/शीर्षक-मेल नहीं — खुले पेज का शीर्षक दिए गए शीर्षक से मेल नहीं खाता।";
+      const published = item.publishedAt ? new Intl.DateTimeFormat("hi-IN", {
+        timeZone: INDIA_TIME_ZONE, dateStyle: "medium", timeStyle: "short"
+      }).format(new Date(item.publishedAt)) : "उपलब्ध नहीं";
+      const updated = getVerifiedNewsUpdatedAt(item);
+      const updatedText = updated ? new Intl.DateTimeFormat("hi-IN", {
+        timeZone: INDIA_TIME_ZONE, dateStyle: "medium", timeStyle: "short"
+      }).format(new Date(updated)) : "अलग अपडेट समय उपलब्ध नहीं";
+      lines.push(
+        (index + 1) + ". " + (item.headline || "शीर्षक चैट से स्पष्ट नहीं") +
         "\nप्रकाशक डोमेन: " + item.publisher +
         "\nलिंक: " + item.url +
-        "\nवर्गीकरण: अपुष्ट — मूल लेख और स्वतंत्र पुष्टि की जाँच अभी नहीं हुई।");
+        "\nपेज स्थिति: " + status +
+        (item.articleHttpStatus ? " (HTTP " + item.articleHttpStatus + ")" : "") +
+        (item.articleFinalUrl && item.articleFinalUrl !== item.url ? "\nअंतिम URL: " + item.articleFinalUrl : "") +
+        "\nपेज शीर्षक: " + (item.pageTitle || "प्राप्त नहीं") +
+        "\nशीर्षक मिलान: " + (titleMatch === null ? "जाँचा नहीं जा सका" : titleMatch ? "मेल खाता है" : "मेल नहीं खाता") +
+        "\nप्रकाशन समय: " + published +
+        "\nअपडेट समय: " + updatedText +
+        "\nवर्गीकरण: " + classification
+      );
     }
   }
-  lines.push("", "महत्वपूर्ण: पिछली खोज के तकनीकी लॉग उपलब्ध न होने पर खोज की तारीख, खोजे गए स्रोतों की संख्या या लिंक खुलने की सफलता का दावा नहीं किया जा सकता।");
+  lines.push(
+    "",
+    "सीमा: इस चरण में दो स्वतंत्र प्रकाशकों की घटना-स्तर पर तुलना नहीं हुई है। PTI/ANI/Reuters या अन्य एजेंसी की कॉपी की स्वतंत्रता, घटना के तथ्य और लिंक की वास्तविक उपलब्धता को अंतिम रूप से तभी वर्गीकृत किया जाएगा जब अलग स्रोतों के मूल लेख भी खोले और तुलना किए जाएँ।",
+    "पुरानी खोज के तकनीकी लॉग उपलब्ध नहीं हैं; इसलिए पहले कौन-से स्रोत खोजे गए थे या उस समय खोज क्यों विफल हुई, इसका दावा नहीं किया जा सकता।"
+  );
   return lines.join("\n");
 }
 
@@ -3706,7 +3751,7 @@ export default {
       const auditTargets = collectPriorNewsAuditTargets(messages);
       return jsonResponse({
         success: true,
-        reply: buildNewsAuditContextReply(messages),
+        reply: await buildNewsAuditContextReply(messages),
         ...dateTime,
         webSearch: false,
         searchAttempted: false,
