@@ -363,6 +363,8 @@ const wrappedJsonHindiDigits = normalizeNewsSummaryRepairText(JSON.stringify({
 }));
 assert.equal([...formatCurrentNewsSummaryReply(wrappedJsonHindiDigits, fiveNewsSources, true, true, false, "India", false, "पिछले 48 घंटों की खबरें").matchAll(/खबर [1-5](?: \([^)]*\))?:/g)].length, 5, "Hindi Devanagari story numbers must normalize and preserve all five checked stories");
 assert.match(worker, /response_format:\s*\{\s*type:\s*"json_object"\s*\}/, "compact news requests must enable Groq JSON mode");
+assert.match(worker, /isCurrentNewsReply && searchResults\.length[\s\S]{0,900}GROQ_FALLBACK_MODEL/, "current-news provider errors must retry once with compact source-only context on the secondary model");
+assert.match(worker, /Secondary news provider-error retry failed/, "secondary news retry failures must be safely logged");
 assert.match(completeFiveNewsReply, /आज की 5 अलग-अलग, तारीख़-जाँची खबरें:/, "five-category request must return all five stories only when all five summaries pass");
 const rolling48HourSources = fiveNewsSources.map((item, index) => ({
   ...item,
