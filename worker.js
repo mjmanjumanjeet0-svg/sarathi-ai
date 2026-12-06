@@ -1993,7 +1993,7 @@ function compareNewsAuditFacts(primary, candidate) {
   }
   const numberTokens = value => new Set(
     (value.match(/\b\d[\d,]*(?:\.\d+)?\s*(?:%|percent|crore|करोड़|lakh|लाख|million|billion)?\b/gi) || [])
-      .map(token => token.toLowerCase().replace(/\s+/g, " ").trim())
+      .map(token => token.toLowerCase().replace(/,/g, "").replace(/\s+/g, " ").trim())
   );
   const leftNumbers = numberTokens(left);
   const rightNumbers = numberTokens(right);
