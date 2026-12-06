@@ -3374,14 +3374,20 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
         break;
       } catch {}
     }
-    if (Array.isArray(structured?.stories) && structured.stories.length) {
-      parserInput = structured.stories.map((story, index) => {
-        const number = Number(story?.number) || index + 1;
-        const category = cleanText(story?.category || "");
-        const headline = cleanText(story?.headline || "");
-        const summary = cleanText(story?.summary || "");
+    const structuredStories = Array.isArray(structured) ? structured :
+      Array.isArray(structured?.stories) ? structured.stories :
+      Array.isArray(structured?.data?.stories) ? structured.data.stories :
+      Array.isArray(structured?.result?.stories) ? structured.result.stories : [];
+    if (structuredStories.length) {
+      parserInput = structuredStories.map((story, index) => {
+        const rawNumber = story?.number ?? story?.index ?? story?.क्रमांक;
+        const number = rawNumber === undefined || rawNumber === null || rawNumber === ""
+          ? index + 1 : Number(String(rawNumber).replace(/[०-९]/g, digit => String("०१२३४५६७८९".indexOf(digit))));
+        const category = cleanText(story?.category || story?.श्रेणी || "");
+        const headline = cleanText(story?.headline || story?.title || story?.हेडलाइन || story?.शीर्षक || "");
+        const summary = cleanText(story?.summary || story?.summaryHindi || story?.description || story?.सार || story?.सारांश || story?.विवरण || "");
         return String(number) + (category ? " (" + category + ")" : "") +
-          ": " + headline + "\nसार: " + summary;
+          ": " + headline + (summary ? "\nसार: " + summary : "");
       }).join("\n");
     }
   } catch {
