@@ -855,15 +855,15 @@ assert.ok(source.includes("const datedFeedResults = searchResults.filter(item =>
 assert.ok(source.includes("const undatedCandidates = searchResults.filter(item =>") && source.includes(".slice(0, globalNewsDigest ? 8 : 6)"), "only a bounded number of undated candidates should require slow page enrichment");
 assert.match(source, /async function enrichNewsArticleEvidence\(results, maxCandidates = 12\)[\s\S]*?\.slice\(0, Math\.max\(1, Math\.min\(24, maxCandidates\)\)\)/, "selected publisher-RSS and undated articles must both undergo bounded article-page title verification");
 
-assert.match(source, /const originalPublisher = getNewsPublisherKey\\(item\\.url\\)/,
+assert.ok(source.includes("const originalPublisher = getNewsPublisherKey(item.url)"),
   "article redirects must stay within the original publisher domain");
-assert.match(source, /redirectCount >= 4/,
+assert.ok(source.includes("redirectCount >= 4"),
   "article fetching must enforce a strict maximum of four redirects");
-assert.match(source, /articleFetchStatus: "unsafe_redirect"/,
+assert.ok(source.includes('articleFetchStatus: "unsafe_redirect"'),
   "cross-publisher, non-HTTPS and unsafe redirects must be rejected");
-assert.match(source, /articleFetchStatus: "redirect_limit"/,
+assert.ok(source.includes('articleFetchStatus: "redirect_limit"'),
   "redirect loops and excessive redirect chains must fail explicitly");
-assert.match(source, /redirect: "manual"/,
+assert.ok(source.includes('redirect: "manual"'),
   "article redirects must be validated manually rather than followed automatically");
 
 assert.match(source, /अंतरराष्ट्रीय कवरेज नहीं मिली/, "global coverage warning must identify missing international coverage");
