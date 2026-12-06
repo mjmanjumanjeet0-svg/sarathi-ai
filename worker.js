@@ -1773,7 +1773,7 @@ function hasLikelySyndicatedCopy(primary, candidate) {
 
 function buildNewsCrossCheckQueries(item) {
   const primary = buildNewsCrossCheckQuery(item);
-  const title = cleanText(item?.title || "").replace(/[“”"]/g, " ").replace(/\\s+/g, " ").trim();
+  const title = cleanText(item?.title || "").replace(/[“”"]/g, " ").replace(/\s+/g, " ").trim();
   const phrase = title.length >= 18 ? '"' + title.slice(0, 180) + '"' : "";
   // Search both distinctive title terms and the publisher's headline phrase.
   // A single GDELT query can miss alternate headlines that use different wording.
