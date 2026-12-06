@@ -1677,6 +1677,13 @@ function dedupeNewsResults(results) {
     const titleTokens = tokensFor(item.title);
     if (!titleTokens.size) continue;
     const duplicateIndex = accepted.findIndex(previous => {
+      // Topic-level rules (for example, recurring Delhi cloud-seeding coverage)
+      // must not merge separate events across different news cycles. If either
+      // publication date is missing, keep both reports rather than guessing.
+      const currentPublishedAt = Date.parse(item?.publishedAt || "");
+      const previousPublishedAt = Date.parse(previous?.publishedAt || "");
+      if (!Number.isFinite(currentPublishedAt) || !Number.isFinite(previousPublishedAt) ||
+          Math.abs(currentPublishedAt - previousPublishedAt) > 72 * 60 * 60 * 1000) return false;
       if (isSameIndianMarketEvent(item, previous) || isSameIndianNewsEvent(item, previous)) return true;
       const previousTokens = previous._dedupeTokens;
       let shared = 0;
