@@ -571,11 +571,24 @@ const groupEnd = source.indexOf("\nfunction dedupeNewsPublishers", agencyStart);
 assert.ok(agencyStart >= 0 && groupEnd > agencyStart, "wire-agency detector and event grouping helpers must exist");
 const cleanTextForGrouping = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
 const groupingHelpers = new Function("cleanText", "isSameIndianMarketEvent", "isSameIndianNewsEvent",
-  source.slice(agencyStart, groupEnd) + "\nreturn { detectNewsWireAgency, groupNewsByEvent };")(
+  source.slice(agencyStart, groupEnd) + "\nreturn { detectNewsWireAgency, extractNewsWireAgencyFromHtml, groupNewsByEvent };")(
     cleanTextForGrouping, () => false, () => false
   );
 const detectNewsWireAgency = groupingHelpers.detectNewsWireAgency;
 const groupNewsByEvent = groupingHelpers.groupNewsByEvent;
+
+const extractNewsWireAgencyFromHtml = groupingHelpers.extractNewsWireAgencyFromHtml;
+assert.equal(detectNewsWireAgency({ title: "Court rejects plea", snippet: "Reuters reported earlier that..." }), "",
+  "a passing mention of a wire agency in the story must not be treated as its byline");
+assert.equal(detectNewsWireAgency({ byline: "PTI", author: "Press Trust of India" }), "PTI",
+  "explicit PTI byline metadata must be detected");
+assert.equal(detectNewsWireAgency({ author: "Reuters Staff" }), "Reuters",
+  "explicit Reuters author metadata must be detected");
+assert.equal(extractNewsWireAgencyFromHtml('<meta name="author" content="PTI">').agency, "PTI",
+  "publisher HTML author metadata must expose a wire agency attribution");
+assert.equal(extractNewsWireAgencyFromHtml('<meta name="author" content="News Desk">').agency, "",
+  "ordinary publisher desk bylines must not be labelled as wire agency copy");
+
 
 const confirmationStart = source.indexOf("function requestsIndependentNewsConfirmation(query) {");
 const confirmationEnd = source.indexOf("\n}", confirmationStart);
