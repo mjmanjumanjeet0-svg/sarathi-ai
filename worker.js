@@ -3029,7 +3029,15 @@ function isEducationNewsItem(item) {
   return /(शिक्षा|शैक्षणिक|स्कूल|विद्यालय|कॉलेज|विश्वविद्यालय|छात्र|विद्यार्थी|परीक्षा|प्रवेश|एडमिट कार्ड|बोर्ड परीक्षा|पाठ्यक्रम|छात्रवृत्ति|शिक्षा मंत्रालय|education|academic|school|university|college|student|exam|entrance|admission|scholarship|curriculum|NTA|UGC|CBSE|NCERT|AISSEE|RIMC|RIMCEE|JEE|NEET|CUET|CAT|IIT|IIM)/i.test(evidence);
 }
 
-function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = false, requireFiveCategories = false, allowGlobalNews = false, requestedScope = "India", singleStoryRequest = false, newsQuery = "") {
+function isHeadlineTranslationOnlyRequest(query) {
+  const value = String(query || "");
+  const asksForHeadlineTranslation = /(?:मूल|अंग्रेज़ी|अंग्रेजी|original|english).{0,45}(?:शीर्षक|हेडलाइन|headline|title)|(?:शीर्षक|हेडलाइन|headline|title).{0,45}(?:अनुवाद|translation)/i.test(value) &&
+    /(?:अनुवाद|translation)/i.test(value);
+  const explicitlyAsksForSummary = /(?:सारांश|सार|विवरण|summary|summarize|briefing)/i.test(value);
+  return asksForHeadlineTranslation && !explicitlyAsksForSummary;
+}
+
+function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = false, requireFiveCategories = false, allowGlobalNews = false, requestedScope = "India", singleStoryRequest = false, newsQuery = "", requireNewsSummary = true) {
   let items = dedupeNewsResults(results).filter(item => {
     const title = cleanText(item?.title || "");
     const publishedAt = Date.parse(item?.publishedAt || "");
@@ -3147,7 +3155,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     const entry = entries.get(index + 1);
     // Validate each story independently. One malformed or weak summary must
     // not erase other stories whose Hindi summaries pass every source check.
-    if (!entry?.headline || !entry?.summary) { rejectCounts.missingEntry++; continue; }
+    if (!entry?.headline || (requireNewsSummary && !entry?.summary)) { rejectCounts.missingEntry++; continue; }
     if (hasUnsupportedNewsHeadlineMix(entry.headline, items[index]?.title || "", items[index]?.snippet || "")) { rejectCounts.headlineGrounding++; continue; }
     if (hasUntranslatedEnglishHeadline(entry.headline, (items[index]?.title || "") + " " + (items[index]?.snippet || ""))) {
       rejectCounts.untranslatedEnglishHeadline++;
@@ -3232,8 +3240,8 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
       ? "स्रोत-मिलान: दूसरे डोमेन पर भी संबंधित रिपोर्ट मिली, लेकिन केवल अलग वेबसाइट होने से स्वतंत्र रिपोर्टिंग सिद्ध नहीं होती। इसे स्वतंत्र पुष्टि नहीं माना गया है।"
       : "स्रोत-मिलान: केवल एक प्रकाशक की रिपोर्ट मिली; स्वतंत्र पुष्टि उपलब्ध नहीं है।";
     const normalizedHeadline = cleanText(entry.headline).replace(/नर्मला\s+सीतारामन/g, "निर्मला सीतारमण");
-    const normalizedSummary = cleanText(entry.summary).replace(/नर्मला\s+सीतारामन/g, "निर्मला सीतारमण");
-    lines.push("खबर " + (lines.length + 1) + (items[index]?.requestedCategory ? " (" + items[index].requestedCategory + ")" : "") + ": " + normalizedHeadline + "\nसार: " + normalizedSummary +
+    const normalizedSummary = cleanText(entry.summary || "").replace(/नर्मला\s+सीतारामन/g, "निर्मला सीतारमण");
+    lines.push("खबर " + (lines.length + 1) + (items[index]?.requestedCategory ? " (" + items[index].requestedCategory + ")" : "") + ": " + normalizedHeadline + (normalizedSummary ? "\nसार: " + normalizedSummary : "") +
       "\nमूल शीर्षक (स्रोत की भाषा में): " + cleanText(items[index]?.title || "शीर्षक उपलब्ध नहीं") +
       "\nप्रकाशक: " + publisher +
       "\nमूल लिंक: " + items[index].url +
@@ -5077,7 +5085,7 @@ export default {
     // The summary parser itself validates every source-summary pair. Avoid a
     // separate brittle heading counter that can reject harmless punctuation.
     let formattedNewsReply = isCurrentNewsReply && !looksLikeRawEnglishArticle
-      ? formatCurrentNewsSummaryReply(normalizeNewsSummaryRepairText(rawReply), searchResults, requireTwoSentenceNews, isFiveCategoryNewsQuery(userText), isGlobalNewsQuery(userText), requestedNewsScope || "India", isSingleRequestedNewsStory(userText), userText)
+      ? formatCurrentNewsSummaryReply(normalizeNewsSummaryRepairText(rawReply), searchResults, requireTwoSentenceNews, isFiveCategoryNewsQuery(userText), isGlobalNewsQuery(userText), requestedNewsScope || "India", isSingleRequestedNewsStory(userText), userText, !isHeadlineTranslationOnlyRequest(userText))
       : "";
 
     // If the first completion used an unexpected layout, make one constrained
@@ -5098,7 +5106,7 @@ export default {
             ? repairContent.map(part => typeof part === "string" ? part : (part?.text || part?.content || "")).join("")
             : repairContent;
           return typeof repairText === "string" && repairText.trim()
-            ? formatCurrentNewsSummaryReply(normalizeNewsSummaryRepairText(repairText.trim()), searchResults, requireTwoSentenceNews, isFiveCategoryNewsQuery(userText), isGlobalNewsQuery(userText), requestedNewsScope || "India", isSingleRequestedNewsStory(userText), userText)
+            ? formatCurrentNewsSummaryReply(normalizeNewsSummaryRepairText(repairText.trim()), searchResults, requireTwoSentenceNews, isFiveCategoryNewsQuery(userText), isGlobalNewsQuery(userText), requestedNewsScope || "India", isSingleRequestedNewsStory(userText), userText, !isHeadlineTranslationOnlyRequest(userText))
             : "";
         };
         let repairResponse;
