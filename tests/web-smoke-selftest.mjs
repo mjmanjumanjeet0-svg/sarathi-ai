@@ -610,7 +610,8 @@ const formatInline = new Function(
 )();
 const renderedArticleLink = formatInline("मूल लिंक: https://example.com/article?x=1।");
 assert.match(renderedArticleLink, /<a href="https:\/\/example\.com\/article\?x=1"/, "plain HTTPS news URLs must become clickable links");
-assert.match(renderedArticleLink, /noopener noreferrer/, "external article links must use safe target attributes");
+assert.match(renderedArticleLink, /target="_self"/, "article links must open in the current WebView instead of an unsupported new window");
+assert.match(renderedArticleLink, /noopener noreferrer/, "article links must retain safe relationship attributes");
 assert.match(renderedArticleLink, /<\/a>।$/, "Hindi sentence punctuation must remain outside the clickable URL");
 assert.doesNotMatch(formatInline("लिंक: javascript:alert(1)"), /<a\s/i, "unsafe non-HTTPS URLs must never become links");
 const warningHelperStart = app.indexOf("function shouldShowSearchWarning(data) {");
