@@ -248,7 +248,7 @@ function formatInline(text) {
     const candidate = trailing ? match.slice(0, -trailing.length) : match;
     const safeUrl = safeSourceUrl(candidate.replace(/&amp;/g, "&"));
     if (!safeUrl) return match;
-    return '<a href="' + escapeHTML(safeUrl) + '" target="_blank" rel="noopener noreferrer">' +
+    return '<a href="' + escapeHTML(safeUrl) + '" target="_self" rel="noopener noreferrer" style="color:#1673d1;text-decoration:underline;text-underline-offset:3px;cursor:pointer">' +
       escapeHTML(safeUrl) + '</a>' + trailing;
   });
   return safe;
