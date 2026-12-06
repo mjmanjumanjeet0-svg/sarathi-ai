@@ -245,6 +245,12 @@ assert.match(source, /if \(claimsCause && !sourceExplicitlyStatesCause\) \{[\s\S
 // but must not loosen validation for malformed JSON or reorder stories.
 assert.match(source, /const firstObject = jsonText\.indexOf\("\{"\);[\s\S]{0,450}const embeddedObject = jsonText\.slice\(firstObject, lastObject \+ 1\)/,
   "news parser must recover valid JSON surrounded by harmless preamble/trailing text");
+assert.match(source, /const structuredStories = Array\.isArray\(structured\) \? structured[\s\S]{0,900}Array\.isArray\(structured\?\.data\?\.stories\)/,
+  "news formatter must accept top-level story arrays and common wrapped stories arrays");
+assert.match(source, /story\?\.headline \|\| story\?\.title \|\| story\?\.हेडलाइन/,
+  "news formatter must accept equivalent headline/title field names");
+assert.match(source, /const rawNumber = story\?\.number \?\? story\?\.index \?\? story\?\.क्रमांक/,
+  "news formatter must preserve explicit story numbers instead of silently replacing invalid values");
 assert.match(source, /for \(const candidate of jsonCandidates\)[\s\S]{0,250}structured = JSON\.parse\(candidate\)/,
   "news parser must try the strict full response first and only then the embedded JSON object");
 
