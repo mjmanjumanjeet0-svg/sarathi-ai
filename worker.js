@@ -1199,6 +1199,8 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
     .slice(0, Math.max(1, Math.min(24, maxCandidates)));
   return await Promise.all(candidates.map(async item => {
     if (!item || typeof item.url !== "string" || !/^https:\/\//i.test(item.url)) return item;
+    // Reuse a previously opened publisher page instead of fetching it twice.
+    if (item.articleFetchStatus === "opened" && cleanText(item.articleEvidence || "").length >= 180) return item;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5500);
     try {
@@ -1862,6 +1864,12 @@ function groupNewsByEvent(results) {
     // independent corroborating coverage; retain only genuinely unattributed
     // cross-publisher coverage as a separate report, without claiming proof
     // of editorial independence.
+    // Count a second publisher only after both original article pages opened
+    // and yielded enough publisher-page text to inspect agency attribution/copy.
+    // Search snippets alone cannot establish independent reporting.
+    if (group.articleFetchStatus !== "opened" || item.articleFetchStatus !== "opened") continue;
+    if (cleanText(group.articleEvidence || "").length < 180 ||
+        cleanText(item.articleEvidence || "").length < 180) continue;
     const currentAgency = detectNewsWireAgency(item);
     const primaryAgency = detectNewsWireAgency(group);
     if (currentAgency || primaryAgency) continue;
@@ -4243,7 +4251,9 @@ export default {
         // including in zero-cost mode. Use GDELT's public index directly so this
         // pass never consumes Exa credits and never repeats the full RSS fan-out.
         if (isCurrentNewsQuestion && requestsIndependentNewsConfirmation(userText) && searchResults.length) {
-          const baseItems = searchResults.slice(0, 5);
+          // Open each primary article too; otherwise a syndicated primary story
+          // could be paired with a different outlet's copy and mislabeled independent.
+          const baseItems = await enrichNewsArticleEvidence(searchResults.slice(0, 5), 5);
           const baseUrls = new Set(baseItems.map(item => canonicalNewsUrl(item.url)).filter(Boolean));
           const rawBaseItems = baseItems.flatMap(item => [
             { ...item, corroboratingSources: undefined },
