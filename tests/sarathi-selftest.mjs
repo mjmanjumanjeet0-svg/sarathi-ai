@@ -1037,8 +1037,8 @@ assert.ok(source.includes('articleFetchStatus: "redirect_limit"'),
 assert.ok(source.includes('redirect: "manual"'),
   "article redirects must be validated manually rather than followed automatically");
 
-assert.match(source, /अंतरराष्ट्रीय कवरेज नहीं मिली/, "global coverage warning must identify missing international coverage");
-assert.match(source, /भारत-केंद्रित कवरेज नहीं मिली/, "global coverage warning must identify missing India coverage");
+assert.match(source, /अंतरराष्ट्रीय कवरेज कम है/, "global coverage warning must identify missing international coverage");
+assert.match(source, /भारत-केंद्रित कवरेज कम है/, "global coverage warning must identify missing India coverage");
 
 // Conversation-quality prompt regressions: keep contextual follow-ups and
 // consistent AI boundaries, age-appropriate earning, research honesty and
