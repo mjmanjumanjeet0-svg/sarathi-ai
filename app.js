@@ -266,7 +266,8 @@ function formatText(raw) {
     listType = null;
   }
 
-  for (const line of lines) {
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    const line = lines[lineIndex];
     if (/^\s*```/.test(line)) {
       closeList();
 
@@ -292,7 +293,7 @@ function formatText(raw) {
       // non-empty line continues the same list type. Otherwise each
       // numbered item starts a fresh <ol> and appears as "1.".
       let nextLine = "";
-      for (let j = lines.indexOf(line) + 1; j < lines.length; j++) {
+      for (let j = lineIndex + 1; j < lines.length; j++) {
         if (lines[j].trim()) {
           nextLine = lines[j];
           break;
