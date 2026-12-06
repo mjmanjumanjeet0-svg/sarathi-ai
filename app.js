@@ -599,6 +599,18 @@ function parseSarathiQuiz(raw) {
   } catch { return null; }
 }
 
+function formatNewsSourceDate(value) {
+  if (!value) return "प्रकाशन समय उपलब्ध नहीं";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "प्रकाशन समय उपलब्ध नहीं";
+  return new Intl.DateTimeFormat("hi-IN", {
+    timeZone: "Asia/Kolkata",
+    dateStyle: "medium",
+    timeStyle: "short",
+    hour12: true
+  }).format(date) + " IST";
+}
+
 function renderMessages() {
   const container = $("messages");
   if (!container) return;
@@ -655,9 +667,19 @@ function renderMessages() {
           link.style.cssText = "display:block;font-weight:600;line-height:1.45;overflow-wrap:anywhere";
           item.appendChild(link);
           const meta = document.createElement("small");
-          meta.textContent = [source.publisher, source.publishedAt].filter(Boolean).join(" · ");
+          const unverifiedNewsTranslation = /हिंदी अनुवाद और सार का सत्यापन पूरा नहीं हुआ|हिंदी शीर्षक\/सार का सत्यापन पूरा नहीं हुआ/i.test(message.content || "");
+          meta.textContent = [
+            source.publisher || url.hostname,
+            "प्रकाशित: " + formatNewsSourceDate(source.publishedAt)
+          ].filter(Boolean).join(" · ");
           meta.style.cssText = "display:block;margin:2px 0 7px;color:var(--muted,#777);line-height:1.4";
           if (meta.textContent) item.appendChild(meta);
+          if (unverifiedNewsTranslation) {
+            const translationStatus = document.createElement("small");
+            translationStatus.textContent = "हिंदी अनुवाद: सत्यापन पूरा नहीं हुआ — उपलब्ध नहीं";
+            translationStatus.style.cssText = "display:block;margin:0 0 7px;color:var(--muted,#777);line-height:1.4";
+            item.appendChild(translationStatus);
+          }
           const secondaryReports = Array.isArray(source.corroboratingSources) ? source.corroboratingSources : [];
           if (secondaryReports.length) {
             const secondaryList = document.createElement("ul");
@@ -674,7 +696,10 @@ function renderMessages() {
               secondaryLink.style.cssText = "display:block;line-height:1.4;overflow-wrap:anywhere";
               secondaryItem.appendChild(secondaryLink);
               const secondaryMeta = document.createElement("small");
-              secondaryMeta.textContent = [secondary.publisher, secondary.publishedAt].filter(Boolean).join(" · ");
+              secondaryMeta.textContent = [
+                secondary.publisher || new URL(secondaryUrl).hostname,
+                "प्रकाशित: " + formatNewsSourceDate(secondary.publishedAt)
+              ].filter(Boolean).join(" · ");
               secondaryMeta.style.cssText = "display:block;margin:2px 0 5px;color:var(--muted,#777);line-height:1.4";
               if (secondaryMeta.textContent) secondaryItem.appendChild(secondaryMeta);
               secondaryList.appendChild(secondaryItem);
