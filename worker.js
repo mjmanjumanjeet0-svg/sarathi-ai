@@ -4190,8 +4190,11 @@ export default {
     // Deploy marker: search syntax fix is included in this revision.
     // Shared with the response formatter below, which runs after the search block.
     let requestedNewsScope = "";
-    // Used by response diagnostics after the search block; keep it in the outer chat scope.
+    // Keep news timing values in the outer chat scope: they are also read by
+    // the empty-result and final diagnostics paths after the search block.
     let isCurrentNewsQuestion = false;
+    let newsSearchStartedAt = null;
+    let newsSearchFinishedAt = null;
     if (wantsSearch) {
       isCurrentNewsQuestion = isCurrentNewsQuery(userText);
       const isGoldRateQuestion = /(सोने|सोना|gold|22\s*k|24\s*k|bullion)/i.test(userText);
@@ -4265,9 +4268,9 @@ export default {
             };
           })()
         : null;
-      const newsSearchStartedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
+      newsSearchStartedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
       const search = await searchInternet(searchQuery, env, null, { globalNews: globalNewsDigest, geographicScope: requestedNewsScope || "India" });
-      const newsSearchFinishedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
+      newsSearchFinishedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
       const courtSearchFinishedAt = isSpecificCourtNewsQuery(userText) ? new Date().toISOString() : null;
       searchResults = filterRelevantSearchResults(userText, search.results, globalNewsDigest, requestedNewsScope || "India");
       if (isHistoricalQuestion) searchResults = filterHistoricalSources(userText, searchResults);
