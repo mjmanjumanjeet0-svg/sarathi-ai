@@ -3645,7 +3645,7 @@ export default {
     // Public health check: opening the Worker root in a browser sends GET.
     // Keep the actual login and chat APIs POST-only below.
     if ((request.method === "GET" || request.method === "HEAD") &&
-        (url.pathname === "/" || url.pathname === "")) {
+        (url.pathname === "/" || url.pathname === "" || url.pathname === "/health")) {
       if (request.method === "HEAD") {
         return new Response(null, { status: 200, headers: CORS_HEADERS });
       }
