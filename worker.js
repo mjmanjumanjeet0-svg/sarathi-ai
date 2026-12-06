@@ -1204,11 +1204,46 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5500);
     try {
-      const response = await fetch(item.url, {
-        headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; SarathiAI/1.0)" },
-        signal: controller.signal,
-        redirect: "manual"
-      });
+      const originalUrl = new URL(item.url);
+      const originalPublisher = getNewsPublisherKey(item.url);
+      const isAllowedPublisherUrl = value => {
+        try {
+          const url = new URL(value);
+          const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+          const isIpLiteral = /^\\[?[0-9a-f:.]+\\]?$/i.test(host);
+          return url.protocol === "https:" && !url.username && !url.password &&
+            (!url.port || url.port === "443") && !isIpLiteral &&
+            host !== "localhost" && !host.endsWith(".localhost") &&
+            !host.endsWith(".local") && getNewsPublisherKey(url.href) === originalPublisher;
+        } catch { return false; }
+      };
+      if (!isAllowedPublisherUrl(originalUrl.href)) return {
+        ...item, articleFetchStatus: "unsafe_url", articleFetchError: "publisher_domain_or_https_check_failed"
+      };
+      let currentUrl = originalUrl.href;
+      let response;
+      let redirectCount = 0;
+      while (true) {
+        response = await fetch(currentUrl, {
+          headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; SarathiAI/1.0)" },
+          signal: controller.signal,
+          redirect: "manual"
+        });
+        const location = response.headers.get("location");
+        if (response.status < 300 || response.status >= 400 || !location) break;
+        if (redirectCount >= 4) return {
+          ...item, articleFetchStatus: "redirect_limit", articleHttpStatus: response.status,
+          articleRedirectCount: redirectCount, articleFinalUrl: currentUrl
+        };
+        const nextUrl = new URL(location, currentUrl);
+        if (!isAllowedPublisherUrl(nextUrl.href)) return {
+          ...item, articleFetchStatus: "unsafe_redirect", articleHttpStatus: response.status,
+          articleRedirectCount: redirectCount + 1, articleFinalUrl: currentUrl
+        };
+        if (response.body) await response.body.cancel().catch(() => {});
+        currentUrl = nextUrl.href;
+        redirectCount += 1;
+      }
       const contentType = response.headers.get("content-type") || "";
       if (!response.ok) return {
         ...item,
