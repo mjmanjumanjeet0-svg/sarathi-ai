@@ -1081,11 +1081,11 @@ assert.match(source, /if \(isNewsAuditDiagnosticsQuery\(userText\)\)[\s\S]*?news
 
 // Headline-translation-only requests must not fail merely because no summary was requested.
 const headlineOnlyHelperStart = source.indexOf("function isHeadlineTranslationOnlyRequest(query) {");
-const headlineOnlyHelperEnd = source.indexOf("\\n}", headlineOnlyHelperStart);
+const headlineOnlyHelperEnd = source.indexOf("\n}", headlineOnlyHelperStart);
 assert.ok(headlineOnlyHelperStart >= 0 && headlineOnlyHelperEnd > headlineOnlyHelperStart,
   "headline-only news request detector must exist");
 const isHeadlineTranslationOnlyRequest = new Function(
-  source.slice(headlineOnlyHelperStart, headlineOnlyHelperEnd + 2) + "\\nreturn isHeadlineTranslationOnlyRequest;"
+  source.slice(headlineOnlyHelperStart, headlineOnlyHelperEnd + 2) + "\nreturn isHeadlineTranslationOnlyRequest;"
 )();
 assert.equal(isHeadlineTranslationOnlyRequest("आज भारत की 5 ताज़ा खबरें खोजो। हर खबर का मूल अंग्रेज़ी शीर्षक और उसका पूरा हिंदी अनुवाद अलग-अलग दिखाओ।"), true,
   "headline translation request without a summary must not require a summary");
