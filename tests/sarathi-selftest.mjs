@@ -1060,6 +1060,10 @@ assert.equal(newsAuditHelpers.compareNewsAuditFacts(
   { articleEvidence: "Assam government approved 1818 crore rupees for flood relief. The cabinet also cleared a semiconductor policy and reviewed recovery measures for affected districts." }
 ).status, "aligned", "independent article fact comparison should recognize matching key amounts and event anchors");
 assert.equal(newsAuditHelpers.compareNewsAuditFacts(
+  { articleEvidence: "Assam cabinet approved 1,818 crore rupees for flood relief. Officials said the state cabinet also cleared a semiconductor policy and reviewed district-level recovery measures." },
+  { articleEvidence: "Assam government approved 1818 crore rupees for flood relief. The cabinet also cleared a semiconductor policy and reviewed recovery measures for affected districts." }
+).status, "aligned", "comma-separated and plain numeric forms of the same amount must normalize identically");
+assert.equal(newsAuditHelpers.compareNewsAuditFacts(
   { articleEvidence: "Assam cabinet approved 1818 crore rupees for flood relief. Officials said the state cabinet also cleared a semiconductor policy and reviewed district-level recovery measures." },
   { articleEvidence: "Assam cabinet approved 900 crore rupees for flood relief. Officials said the state cabinet also cleared a semiconductor policy and reviewed district-level recovery measures." }
 ).status, "conflict", "different key amounts must block corroboration");
