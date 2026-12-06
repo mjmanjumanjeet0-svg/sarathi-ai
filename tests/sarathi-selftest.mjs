@@ -658,6 +658,17 @@ assert.ok(globalCoverageStart >= 0 && globalCoverageEnd > globalCoverageStart, "
 const globalCoverageCode = source.slice(globalCoverageStart, globalCoverageEnd);
 assert.ok(globalCoverageCode.includes('getNewsPublisherKey(item?.url || "")'),
   "global coverage must count normalized publisher organizations rather than hostnames");
+const globalQueryHelperStart = source.indexOf("function isGlobalNewsQuery(");
+const globalQueryHelperEnd = source.indexOf("\\n\\nfunction isWorldOnlyNewsQuery", globalQueryHelperStart);
+assert.ok(globalQueryHelperStart >= 0 && globalQueryHelperEnd > globalQueryHelperStart,
+  "global news intent detector must exist");
+const { isGlobalNewsQuery } = new Function(
+  source.slice(globalQueryHelperStart, globalQueryHelperEnd) + "\\nreturn { isGlobalNewsQuery };"
+)();
+assert.equal(isGlobalNewsQuery("आज भारत की 5 ताज़ा खबरें खोजो"), false,
+  "India-only news requests must not be treated as India-and-world digests");
+assert.equal(isGlobalNewsQuery("आज भारत और दुनिया की 5 ताज़ा खबरें खोजो"), true,
+  "explicit India-and-world requests must use global digest coverage rules");
 const partialCoverageStart = source.indexOf("if (!isSpecificCourtNewsQuery(userText) && insufficientNewsCoverage)");
 const partialCoverageEnd = source.indexOf("if (!searchResults.length)", partialCoverageStart);
 assert.ok(partialCoverageStart >= 0 && partialCoverageEnd > partialCoverageStart,
