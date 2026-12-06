@@ -3783,6 +3783,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Edge receipt log: deliberately excludes Authorization, request body and user content.
+    console.info("Sarathi inbound request", {
+      method: request.method,
+      path: url.pathname,
+      origin: request.headers.get("Origin") || "none",
+      cfRay: request.headers.get("CF-Ray") || "none"
+    });
+
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
