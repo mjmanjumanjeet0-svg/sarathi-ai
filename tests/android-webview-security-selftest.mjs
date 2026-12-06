@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const activity = await readFile(new URL("../android-app/app/src/main/java/com/sarathi/ai/MainActivity.java", import.meta.url), "utf8");
+const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 
 assert.match(activity, /private boolean isTrustedAppUrl\(Uri uri\)/, "Android WebView must centralize trusted-origin validation");
 assert.match(activity, /!"https"\.equalsIgnoreCase\(uri\.getScheme\(\)\)/, "only HTTPS app URLs may be trusted");
@@ -20,3 +21,7 @@ assert.ok(activity.includes('"https".equalsIgnoreCase(scheme) || "http".equalsIg
 assert.ok(activity.includes("// Block non-web schemes and any URL that is not the trusted app shell."), "unsafe and untrusted schemes must be blocked");
 
 console.log("Android WebView origin-security self-test passed.");
+
+assert.ok(app.includes('link.target = "_self";'), "primary source links must navigate in the current WebView instead of opening an unsupported new window");
+assert.ok(app.includes('secondaryLink.target = "_self";'), "corroborating source links must navigate in the current WebView instead of opening an unsupported new window");
+assert.ok(!app.includes('target = "_blank"'), "app source links must not request new WebView windows");
