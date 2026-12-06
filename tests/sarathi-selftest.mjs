@@ -1017,14 +1017,24 @@ assert.ok(newsAuditStart >= 0 && newsAuditEnd > newsAuditStart,
   "general news-audit intent and context helpers must exist");
 const newsAuditHelpers = new Function(
   "cleanText", "validHttpUrl", "enrichNewsArticleEvidence", "getVerifiedNewsUpdatedAt", "INDIA_TIME_ZONE",
+  "searchGdeltNewsFallback", "buildNewsCrossCheckQuery", "canonicalNewsUrl", "getNewsPublisherKey",
+  "filterFreshNewsResults", "isNewsResultPageTitleMismatch", "groupNewsByEvent", "detectNewsWireAgency",
   source.slice(newsAuditStart, newsAuditEnd) +
-  "\nreturn { isNewsAuditDiagnosticsQuery, collectPriorNewsAuditTargets, buildNewsAuditContextReply, newsAuditTitlesMatch };"
+  "\nreturn { isNewsAuditDiagnosticsQuery, collectPriorNewsAuditTargets, buildNewsAuditContextReply, newsAuditTitlesMatch, compareNewsAuditFacts };"
 )(
   value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
   value => { try { const u = new URL(value); return u.protocol === "https:" && Boolean(u.hostname); } catch { return false; } },
-  async items => items.map(item => ({ ...item, articleFetchStatus: "opened", articleHttpStatus: 200, pageTitle: item.headline, publishedAt: "2026-12-06T02:58:00.000Z" })),
+  async items => items.map(item => ({ ...item, articleFetchStatus: "opened", articleHttpStatus: 200, pageTitle: item.headline, publishedAt: "2026-12-06T02:58:00.000Z", articleEvidence: "Assam cabinet approved a flood relief package of 1818 crore rupees and a semiconductor policy. Officials said the cabinet meeting reviewed flood relief measures and industry development across the state." })),
   () => "",
-  "Asia/Kolkata"
+  "Asia/Kolkata",
+  async () => ({ results: [], provider: "GDELT", httpStatus: 200 }),
+  () => "assam cabinet flood relief package",
+  value => String(value || "").replace(/[?#].*$/, ""),
+  value => { try { return new URL(value).hostname.replace(/^www\./, ""); } catch { return ""; } },
+  () => [],
+  () => false,
+  () => [],
+  () => ""
 );
 assert.equal(newsAuditHelpers.isNewsAuditDiagnosticsQuery(
   "आज की समाचार प्रणाली का पूरा तथ्य-जाँच ऑडिट करो।"
@@ -1045,13 +1055,21 @@ assert.equal(auditTargets.length, 2, "audit inventory must deduplicate URLs and 
 assert.equal(auditTargets[0].publisher, "example.com", "audit inventory must derive publisher domain from the exact URL");
 assert.equal(newsAuditHelpers.newsAuditTitlesMatch("Assam Cabinet clears relief package", "Assam Cabinet clears relief package"), true,
   "exact original-page headline match must be recognized");
+assert.equal(newsAuditHelpers.compareNewsAuditFacts(
+  { articleEvidence: "Assam cabinet approved 1818 crore rupees for flood relief. Officials said the state cabinet also cleared a semiconductor policy and reviewed district-level recovery measures." },
+  { articleEvidence: "Assam government approved 1818 crore rupees for flood relief. The cabinet also cleared a semiconductor policy and reviewed recovery measures for affected districts." }
+).status, "aligned", "independent article fact comparison should recognize matching key amounts and event anchors");
+assert.equal(newsAuditHelpers.compareNewsAuditFacts(
+  { articleEvidence: "Assam cabinet approved 1818 crore rupees for flood relief. Officials said the state cabinet also cleared a semiconductor policy and reviewed district-level recovery measures." },
+  { articleEvidence: "Assam cabinet approved 900 crore rupees for flood relief. Officials said the state cabinet also cleared a semiconductor policy and reviewed district-level recovery measures." }
+).status, "conflict", "different key amounts must block corroboration");
 assert.equal(newsAuditHelpers.newsAuditTitlesMatch("Assam Cabinet relief package", "Odisha hooch tragedy"), false,
   "a different original-page headline must not be marked as a match");
 const auditReply = await newsAuditHelpers.buildNewsAuditContextReply([
   { role: "assistant", content: "खबर 1: असम कैबिनेट\nमूल लिंक: https://example.com/assam-story" }
 ]);
 assert.match(auditReply, /पेज स्थिति: opened/, "audit must expose actual page-fetch result");
-assert.match(auditReply, /आंशिक पुष्ट/, "page-title match is only partial confirmation, not event-level confirmation");
+assert.match(auditReply, /केवल मूल लिंक\/शीर्षक पुष्ट/, "page-title match alone must never be reported as independent event confirmation");
 assert.match(auditReply, /स्वतंत्र प्रकाशकों की घटना-स्तर पर तुलना नहीं हुई/, "audit must disclose that independent corroboration remains outstanding");
 assert.match(source, /if \(isNewsAuditDiagnosticsQuery\(userText\)\)[\s\S]*?newsAudit: \{[\s\S]*?status: "incomplete"/,
   "general news-audit requests must be routed before generic AI/news handling and expose an explicit incomplete status");
