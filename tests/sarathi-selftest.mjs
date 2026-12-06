@@ -649,7 +649,7 @@ const fallbackWithoutSecondSource = formatNewsFallbackEntry({
   publishedAt: "2026-12-05T10:00:00Z"
 }, 0);
 assert.match(fallbackWithoutSecondSource, /केवल एक प्रकाशक की रिपोर्ट मिली — अपुष्ट/);
-assert.match(source, /"\\nमूल शीर्षक \(स्रोत की भाषा में\): " \+ cleanText\(items\[index\]\?\.title/,
+assert.match(source, /"\\nमूल अंग्रेज़ी शीर्षक \(स्रोत की भाषा में\): " \+ cleanText\(items\[index\]\?\.title/,
   "validated Hindi news summaries must also show the exact original publisher headline");
 assert.match(source, /function buildCompactNewsSourceContext\(results, requireFiveCategories = false, query = "", requestedScope = "India", allowGlobal = false\)/, "news prompt context must accept the same geographic scope as final validation");
 assert.match(source, /Keep the model's numbered source list identical to the final formatter's/, "news prompt numbering must stay aligned with final source filtering");
