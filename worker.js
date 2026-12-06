@@ -2094,6 +2094,14 @@ function buildNewsFallback(results, dateTime) {
 
 function isNewsAuditDiagnosticsQuery(text) {
   const value = String(text || "");
+  // Explicit requests to search for today's/latest news must enter the live
+  // news pipeline even when they also ask to open original articles and
+  // compare facts. The audit route is only for reviewing prior answers/runs.
+  if (isCurrentNewsQuery(value) &&
+      /(?:खोजो|खोजकर|खोजें|तलाशो|बताओ|दिखाओ|find|search|look\s*up)/i.test(value) &&
+      !/(?:पिछले|पहले|ऊपर|पूर्व|previous|prior).{0,80}(?:जवाब|उत्तर|खबर|समाचार|news)/i.test(value)) {
+    return false;
+  }
   const audit = /समाचार\s*प्रणाली.{0,45}(?:तथ्य.?जाँच|फैक्ट.?चेक|ऑडिट|audit|fact.?check)/i.test(value) ||
     /(?:पूरा|संपूर्ण|विस्तृत|full|complete)?\s*(?:समाचार|न्यूज़|न्यूज|news)\s*(?:प्रणाली|system)?\s*(?:का|की)?\s*(?:तथ्य.?जाँच|फैक्ट.?चेक|ऑडिट|audit|fact.?check)/i.test(value) ||
     /(?:पिछले|पहले|ऊपर|पूर्व|previous|prior).{0,80}(?:खबर|समाचार|news).{0,80}(?:जाँच|जांच|ऑडिट|audit|verify|सत्यापित)/i.test(value) ||
