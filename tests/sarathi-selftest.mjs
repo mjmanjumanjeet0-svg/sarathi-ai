@@ -14,13 +14,13 @@ assert.match(source, /reasoning_effort: reasoningEffort/, "reasoning effort must
  
 // News redirect URL validation uses real URL inputs, not source-text assertions alone.
 const newsRedirectHelpersStart = source.indexOf("function getNewsPublisherKey(");
-const newsRedirectHelpersEnd = source.indexOf("\\nfunction hasLikelySyndicatedCopy", newsRedirectHelpersStart);
+const newsRedirectHelpersEnd = source.indexOf("\nfunction hasLikelySyndicatedCopy", newsRedirectHelpersStart);
 if (!(newsRedirectHelpersStart >= 0 && newsRedirectHelpersEnd > newsRedirectHelpersStart)) {
   throw new Error("news redirect helper functions must exist");
 }
 const { isSafeNewsArticleRedirectUrl } = new Function(
   source.slice(newsRedirectHelpersStart, newsRedirectHelpersEnd) +
-  "\\nreturn { isSafeNewsArticleRedirectUrl };"
+  "\nreturn { isSafeNewsArticleRedirectUrl };"
 )();
 for (const url of [
   "https://www.bbc.com/news/example",
