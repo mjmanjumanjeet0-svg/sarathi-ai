@@ -672,9 +672,18 @@ const agencyStart = source.indexOf("function detectNewsWireAgency(item) {");
 const groupEnd = source.indexOf("\nfunction dedupeNewsPublishers", agencyStart);
 assert.ok(agencyStart >= 0 && groupEnd > agencyStart, "wire-agency detector and event grouping helpers must exist");
 const cleanTextForGrouping = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
-const groupingHelpers = new Function("cleanText", "isSameIndianMarketEvent", "isSameIndianNewsEvent",
+const groupingHelpers = new Function("cleanText", "isSameIndianMarketEvent", "isSameIndianNewsEvent", "compareNewsAuditFacts",
   source.slice(agencyStart, groupEnd) + "\nreturn { detectNewsWireAgency, extractNewsWireAgencyFromHtml, groupNewsByEvent };")(
-    cleanTextForGrouping, () => false, () => false
+    cleanTextForGrouping, () => false, () => false,
+    (primary, candidate) => {
+      const left = cleanTextForGrouping(primary?.articleEvidence || "");
+      const right = cleanTextForGrouping(candidate?.articleEvidence || "");
+      if (left.length < 160 || right.length < 160) return { status: "insufficient" };
+      const numbers = value => new Set((value.match(/\\b\\d[\\d,]*(?:\\.\\d+)?\\b/g) || []).map(x => x.replace(/,/g, "")));
+      const a = numbers(left), b = numbers(right);
+      if (a.size && b.size && ![...a].some(value => b.has(value))) return { status: "conflict" };
+      return { status: "aligned" };
+    }
   );
 const detectNewsWireAgency = groupingHelpers.detectNewsWireAgency;
 const groupNewsByEvent = groupingHelpers.groupNewsByEvent;
@@ -887,6 +896,23 @@ const egyptStories = groupNewsByEvent([
 ]);
 assert.equal(egyptStories.length, 1, "different publisher headlines for the same Egypt train crash must be grouped");
 assert.equal(egyptStories[0].corroboratingSources.length, 1, "the second publisher must be retained as corroborating coverage");
+const conflictingFactStories = groupNewsByEvent([
+  {
+    title: "Assam cabinet approves 1818 crore flood relief package", url: "https://www.example-one.com/assam/story",
+    publishedAt: "2026-11-08T14:00:00Z", articleFetchStatus: "opened",
+    articleEvidence: "Assam cabinet approved 1818 crore rupees for flood relief. Officials discussed the state response and district recovery measures. The cabinet also reviewed public works and support for affected residents."
+  },
+  {
+    title: "Assam cabinet approves 900 crore flood relief package", url: "https://www.example-two.com/assam/story",
+    publishedAt: "2026-11-08T14:30:00Z", articleFetchStatus: "opened",
+    articleEvidence: "Assam cabinet approved 900 crore rupees for flood relief. Officials discussed the state response and district recovery measures. The cabinet also reviewed public works and support for affected residents."
+  }
+]);
+assert.equal(conflictingFactStories.length, 1, "same-event headlines with conflicting amounts remain one event group");
+assert.equal(conflictingFactStories[0].corroboratingSources.length, 0,
+  "a different publisher with a conflicting key amount must not be counted as corroborating coverage");
+assert.match(source, /const factMatch = compareNewsAuditFacts\\(group, item\\);[\\s\\S]{0,100}factMatch\\.status !== "aligned"/,
+  "normal news corroboration must require article-text fact alignment");
 assert.equal(detectNewsWireAgency({ title: "PTI reports: RBI announces policy decision" }), "PTI",
   "PTI attribution must be detected");
 assert.equal(detectNewsWireAgency({ articleEvidence: "According to Reuters, officials said..." }), "",
