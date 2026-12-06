@@ -86,19 +86,14 @@ assert.match(source, /if \(isMultiTopicNewsDigestTitle\(title\)\) return false/,
   "India-wide headline filtering must reject multi-topic roundups");
 
 // Single-story requests must use singular wording and must not show a five-story shortfall.
-assert.match(source, /function formatCurrentNewsSummaryReply\(rawReply, results, requireTwoSentences = false, requireFiveCategories = false, allowGlobalNews = false, requestedScope = "India", singleStoryRequest = false, newsQuery = ""\)/,
-  "the news formatter must accept explicit single-story intent");
+assert.match(source, /function formatCurrentNewsSummaryReply\\(rawReply, results, requireTwoSentences = false, requireFiveCategories = false, allowGlobalNews = false, requestedScope = "India", singleStoryRequest = false, newsQuery = "", requireNewsSummary = true\\)/,
+  "the news formatter must accept explicit single-story intent and optional summary validation");
 assert.match(source, /const prefix = singleStoryRequest[\s\S]{0,100}\? "एक तारीख़-जाँची खबर:"/,
   "single-story requests must use singular wording");
 assert.match(source, /const shortfall = !singleStoryRequest && count < 5/,
   "single-story requests must not display a five-story shortfall");
 assert.equal((source.match(/isGlobalNewsQuery\\(userText\\), requestedNewsScope \\|\\| "India", isSingleRequestedNewsStory\\(userText\\), userText, !isHeadlineTranslationOnlyRequest\\(userText\\)\\)/g) || []).length, 2,
-  "both first-pass and repair summaries must receive single-story intent");
-
-// News JSON repair must preserve exact story-to-source ordering.
-const normalizeNewsSummaryRepairText = (() => {
-  const start = source.indexOf("function normalizeNewsSummaryRepairText(");
-  const end = source.indexOf("\nfunction hasKnownContradictedNewsFact(", start);
+  "both first-pass and repair summaries must receive headline-only intent");\nfunction hasKnownContradictedNewsFact(", start);
   if (!(start >= 0 && end > start)) throw new Error("normalizeNewsSummaryRepairText must exist in the Worker");
   return new Function("cleanText", source.slice(start, end) + "\nreturn normalizeNewsSummaryRepairText;",)(value => String(value ?? "").trim());
 })();
