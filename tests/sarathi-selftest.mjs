@@ -713,7 +713,7 @@ const qualifiedStart = source.indexOf("function getQualifiedNewsCorroborators(it
 const qualifiedEnd = source.indexOf("\n}", qualifiedStart);
 assert.ok(qualifiedStart >= 0 && qualifiedEnd > qualifiedStart, "qualified corroborator helper must exist");
 const getQualifiedNewsCorroborators = new Function(
-  "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "Date", "URL",
+  "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "cleanText", "Date", "URL",
   source.slice(qualifiedStart, qualifiedEnd + 2) + "\nreturn getQualifiedNewsCorroborators;"
 )(
   value => {
@@ -721,6 +721,7 @@ const getQualifiedNewsCorroborators = new Function(
   },
   () => "",
   () => false,
+  value => String(value || "").trim(),
   Date,
   URL
 );
