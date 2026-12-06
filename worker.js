@@ -1655,10 +1655,26 @@ function dedupeNewsResults(results) {
       if (isSameIndianMarketEvent(item, previous) || isSameIndianNewsEvent(item, previous)) return true;
       const previousTokens = previous._dedupeTokens;
       let shared = 0;
-      for (const token of titleTokens) if (previousTokens.has(token)) shared++;
+      const sharedTokens = [];
+      for (const token of titleTokens) {
+        if (previousTokens.has(token)) {
+          shared++;
+          sharedTokens.push(token);
+        }
+      }
       const smaller = Math.min(titleTokens.size, previousTokens.size);
       const overlap = smaller ? shared / smaller : 0;
-      return shared >= 3 && overlap >= 0.8;
+      // Generic digest words and category labels are not enough to prove two headlines describe one event.
+      const genericEventTokens = new Set([
+        "india", "indian", "भारत", "भारतीय", "अलग", "समाचार", "खबर", "न्यूज", "न्यूज़",
+        "घटना", "देश", "सरकार", "अर्थव्यवस्था", "अदालत", "विज्ञान", "खेल",
+        "government", "minister", "ministry", "court", "supreme", "high", "state",
+        "economy", "science", "sports", "news", "event", "separate", "today", "latest"
+      ]);
+      const hasDistinctiveAnchor = sharedTokens.some(token =>
+        token.length >= 4 && !genericEventTokens.has(token)
+      );
+      return shared >= 3 && overlap >= 0.8 && hasDistinctiveAnchor;
     });
     if (duplicateIndex >= 0) {
       const previous = accepted[duplicateIndex];
