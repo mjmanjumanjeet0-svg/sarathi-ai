@@ -3240,7 +3240,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
       ? "स्रोत-मिलान: दूसरे डोमेन पर भी संबंधित रिपोर्ट मिली, लेकिन केवल अलग वेबसाइट होने से स्वतंत्र रिपोर्टिंग सिद्ध नहीं होती। इसे स्वतंत्र पुष्टि नहीं माना गया है।"
       : "स्रोत-मिलान: केवल एक प्रकाशक की रिपोर्ट मिली; स्वतंत्र पुष्टि उपलब्ध नहीं है।";
     const normalizedHeadline = cleanText(entry.headline).replace(/नर्मला\s+सीतारामन/g, "निर्मला सीतारमण");
-    const normalizedSummary = requireNewsSummary ? cleanText(entry.summary || "").replace(/नर्मला\s+सीतारामन/g, "निर्मला सीतारमण");
+    const normalizedSummary = requireNewsSummary ? cleanText(entry.summary || "").replace(/नर्मला\s+सीतारामन/g, "निर्मला सीतारमण") : "";
     lines.push("खबर " + (lines.length + 1) + (items[index]?.requestedCategory ? " (" + items[index].requestedCategory + ")" : "") + ": हिंदी अनुवाद: " + normalizedHeadline + (normalizedSummary ? "\nसार: " + normalizedSummary : "") +
       "\nमूल शीर्षक (स्रोत की भाषा में): " + cleanText(items[index]?.title || "शीर्षक उपलब्ध नहीं") +
       "\nप्रकाशक: " + publisher +
