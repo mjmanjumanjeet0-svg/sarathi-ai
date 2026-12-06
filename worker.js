@@ -1783,7 +1783,9 @@ function extractNewsWireAgencyFromHtml(html) {
   const headerText = cleanText(headerHtml.replace(/<[^>]+>/g, " "));
   const marker = headerText.search(/(?:Published on|Published|Updated on)\s*:?/i);
   const publicationBlock = marker >= 0 ? headerText.slice(marker, marker + 260) : "";
-  const visibleByline = publicationBlock.match(/\b(?:PTI|Press Trust of India|ANI|Asian News International|Reuters|Associated Press|AP News|AFP|Agence France-Presse|IANS)\b/i)?.[0] || "";
+  const shareMarker = publicationBlock.search(/\bShare via\b/i);
+  const bylineWindow = shareMarker >= 0 ? publicationBlock.slice(0, shareMarker) : publicationBlock.slice(0, 140);
+  const visibleByline = bylineWindow.match(/\b(?:PTI|Press Trust of India|ANI|Asian News International|Reuters|Associated Press|AP News|AFP|Agence France-Presse|IANS)\b/i)?.[0] || "";
   if (visibleByline) values.push(visibleByline);
 
   const byline = values.join(" | ");
