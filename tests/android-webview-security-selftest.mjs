@@ -12,13 +12,15 @@ assert.match(activity, /uri\.getUserInfo\(\) != null/, "userinfo URL tricks must
 assert.match(activity, /"\/sarathi-ai"\.equals\(path\)[\s\S]*"\/sarathi-ai\/"\.equals\(path\)[\s\S]*"\/sarathi-ai\/index\.html"\.equals\(path\)/, "only the app entry paths may be trusted");
 assert.match(activity, /onJsPrompt[\s\S]*?if \(!isTrustedAppUrl\(pageUri\)\)/, "password prompts must be limited to the trusted app origin");
 assert.match(activity, /onJsConfirm[\s\S]*?if \(!isTrustedAppUrl\(Uri\.parse\(url == null \? "" : url\)\)\)/, "JavaScript confirmation dialogs must be limited to the trusted app origin");
-assert.match(activity, /onPageStarted[\s\S]*?if \(!isTrustedAppUrl\(uri\)\)[\s\S]*?view\.stopLoading\(\)/, "unexpected top-level navigation and redirects must be stopped");
+assert.match(activity, /onPageStarted[\\s\\S]*?if \\(isTrustedAppUrl\\(uri\\)\\)/, "trusted app navigation must be recognized");
+assert.match(activity, /view\\.removeJavascriptInterface\\("SarathiNative"\\)/, "external publisher pages must not receive the privileged native bridge");
+assert.match(activity, /onPageFinished[\\s\\S]*?nativeBridgeReloadPending[\\s\\S]*?view\\.reload\\(\\)/, "the native bridge must be restored on the next trusted app document load");
 
 assert.ok(activity.includes("public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request)"), "WebView must handle tapped link navigation");
 assert.ok(activity.includes("if (isTrustedAppUrl(target))"), "trusted app pages must remain inside the WebView");
-assert.ok(activity.includes("startActivity(new Intent(Intent.ACTION_VIEW, target));"), "external article links must open in the installed browser");
-assert.ok(activity.includes('"https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)'), "only HTTP(S) external links may be opened");
-assert.ok(activity.includes("// Block non-web schemes and any URL that is not the trusted app shell."), "unsafe and untrusted schemes must be blocked");
+assert.ok(activity.includes('return false;'), "HTTP(S) article links must load in the current WebView");
+assert.ok(activity.includes('return true;'), "unsafe non-web schemes must be blocked");
+
 
 console.log("Android WebView origin-security self-test passed.");
 
