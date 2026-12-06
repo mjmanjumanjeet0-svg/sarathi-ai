@@ -1093,3 +1093,11 @@ assert.equal(isHeadlineTranslationOnlyRequest("आज भारत की 5 त�
   "headline translation request without a summary must not require a summary");
 assert.equal(isHeadlineTranslationOnlyRequest("आज की खबरों का हिंदी अनुवाद और सारांश बताओ"), false,
   "requests that explicitly ask for a summary must keep summary validation enabled");
+
+
+assert.match(source, /requireNewsSummary && hasUnsupportedNewsSummaryTopic\(entry\.summary, sourceEvidence\)/,
+  "summary-only evidence validation must not reject headline-only translation requests");
+assert.match(source, /requireNewsSummary && hasUnsupportedNewsLocationClaim\(entry\.summary, sourceEvidence\)/,
+  "summary-only location validation must not reject headline-only translation requests");
+assert.match(source, /const generatedText = entry\.headline \+ \(requireNewsSummary \? " " \+ entry\.summary : ""\)/,
+  "headline-only validation must not include an unrequested summary");
