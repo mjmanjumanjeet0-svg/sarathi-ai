@@ -2793,7 +2793,7 @@ function formatNewsFallbackEntry(item, index) {
     ? "स्थिति: दूसरे प्रकाशक की रिपोर्ट मिली, लेकिन स्वतंत्र संपादकीय पुष्टि प्रमाणित नहीं है।"
     : "स्थिति: केवल एक प्रकाशक की रिपोर्ट मिली — अपुष्ट।";
   return "खबर " + (index + 1) +
-    "\nमूल अंग्रेज़ी शीर्षक (स्रोत की भाषा में): " + cleanText(item?.title || "शीर्षक उपलब्ध नहीं") +
+    "\nमूल शीर्षक (स्रोत की भाषा में): " + cleanText(item?.title || "शीर्षक उपलब्ध नहीं") +
     "\nहिंदी अनुवाद: मॉडल सत्यापन पूरा न होने के कारण उपलब्ध नहीं; मूल शीर्षक ऊपर दिया है।" +
     "\nप्रकाशक: " + publisher +
     "\nप्रकाशित: " + formatNewsPublishedAt(item?.publishedAt || "") +
@@ -3242,7 +3242,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     const normalizedHeadline = cleanText(entry.headline).replace(/नर्मला\s+सीतारामन/g, "निर्मला सीतारमण");
     const normalizedSummary = requireNewsSummary ? cleanText(entry.summary || "").replace(/नर्मला\s+सीतारामन/g, "निर्मला सीतारमण") : "";
     lines.push("खबर " + (lines.length + 1) + (items[index]?.requestedCategory ? " (" + items[index].requestedCategory + ")" : "") + ": हिंदी अनुवाद: " + normalizedHeadline + (normalizedSummary ? "\nसार: " + normalizedSummary : "") +
-      "\nमूल शीर्षक (स्रोत की भाषा में): " + cleanText(items[index]?.title || "शीर्षक उपलब्ध नहीं") +
+      "\nमूल अंग्रेज़ी शीर्षक (स्रोत की भाषा में): " + cleanText(items[index]?.title || "शीर्षक उपलब्ध नहीं") +
       "\nप्रकाशक: " + publisher +
       "\nमूल लिंक: " + items[index].url +
       "\nप्रकाशित: " + formatNewsPublishedAt(items[index].publishedAt) +
