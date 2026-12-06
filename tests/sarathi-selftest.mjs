@@ -593,10 +593,24 @@ assert.equal(requestsIndependentNewsConfirmation("आज की ताज़ा 
 const fallbackStart = source.indexOf("function formatNewsFallbackEntry(item, index) {");
 const fallbackEnd = source.indexOf("\n\nfunction hasUnsupportedNumericClaim", fallbackStart);
 assert.ok(fallbackStart >= 0 && fallbackEnd > fallbackStart, "news fallback source formatter must exist");
+const updateHelperStart = source.indexOf("function getVerifiedNewsUpdatedAt(item) {");
+const updateHelperEnd = source.indexOf("\n}", updateHelperStart);
+assert.ok(updateHelperStart >= 0 && updateHelperEnd > updateHelperStart, "verified update-time helper must exist");
+const getVerifiedNewsUpdatedAt = new Function(
+  source.slice(updateHelperStart, updateHelperEnd + 2) + "\nreturn getVerifiedNewsUpdatedAt;"
+)();
 const formatNewsFallbackEntry = new Function(
-  "cleanText", "URL", "formatNewsPublishedAt",
+  "cleanText", "URL", "formatNewsPublishedAt", "getVerifiedNewsUpdatedAt",
   source.slice(fallbackStart, fallbackEnd) + "\nreturn formatNewsFallbackEntry;"
-)(value => String(value || "").trim(), URL, value => value || "तारीख़ उपलब्ध नहीं");
+)(value => String(value || "").trim(), URL, value => value || "तारीख़ उपलब्ध नहीं", getVerifiedNewsUpdatedAt);
+assert.equal(getVerifiedNewsUpdatedAt({
+  publishedAt: "2026-12-06T01:00:00Z",
+  updatedAt: "2026-12-06T01:00:00Z"
+}), "", "publication time repeated as update time must be rejected");
+assert.equal(getVerifiedNewsUpdatedAt({
+  publishedAt: "2026-12-06T01:00:00Z",
+  updatedAt: "2026-12-06T02:00:00Z"
+}), "2026-12-06T02:00:00.000Z", "a distinct later publisher update time may be shown");
 const fallbackWithSecondSource = formatNewsFallbackEntry({
   title: "Original source headline",
   publisher: "Publisher One",
