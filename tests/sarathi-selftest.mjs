@@ -854,6 +854,14 @@ assert.match(source, /publicationDateSource: item\.feedPublishedAt \? "publisher
 assert.ok(source.includes("const datedFeedResults = searchResults.filter(item =>") && source.includes("item?.feedPublishedAt && Number.isFinite(Date.parse(item.feedPublishedAt))"), "all publisher-RSS dated candidates must be retained before HTML enrichment");
 assert.ok(source.includes("const undatedCandidates = searchResults.filter(item =>") && source.includes(".slice(0, globalNewsDigest ? 8 : 6)"), "only a bounded number of undated candidates should require slow page enrichment");
 assert.match(source, /async function enrichNewsArticleEvidence\(results, maxCandidates = 12\)[\s\S]*?\.slice\(0, Math\.max\(1, Math\.min\(24, maxCandidates\)\)\)/, "selected publisher-RSS and undated articles must both undergo bounded article-page title verification");
+assert.match(source, /function isSafeNewsArticleUrl\\(value\\)/, "news article fetches must validate URLs before network access");
+assert.match(source, /url\\.protocol !== "https:"/, "news article fetches must reject non-HTTPS URLs");
+assert.match(source, /hostname\\.includes\\(":") \\|\\| \/\\^\\\\d\\{1,3\\}/, "news article fetches must reject IP-literal hosts");
+assert.match(source, /for \\(let redirectCount = 0; redirectCount <= 3; redirectCount\\+\\+\\)/, "news article redirects must have a strict hop limit");
+assert.match(source, /response\\.headers\\.get\\("location"\\)/, "redirect targets must be read explicitly");
+assert.match(source, /articleFetchStatus: "redirect_blocked"/, "unsafe redirect destinations must be rejected");
+assert.match(source, /redirect: "manual"/, "news article redirects must never be followed automatically");
+
 assert.match(source, /अंतरराष्ट्रीय कवरेज नहीं मिली/, "global coverage warning must identify missing international coverage");
 assert.match(source, /भारत-केंद्रित कवरेज नहीं मिली/, "global coverage warning must identify missing India coverage");
 
