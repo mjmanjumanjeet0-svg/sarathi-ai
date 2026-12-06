@@ -3023,6 +3023,14 @@ function hasUnsupportedNumericClaim(generatedText, sourceEvidence, returnDetails
   const englishNumbers = {"zero":"0","two":"2","three":"3","four":"4","five":"5","six":"6","seven":"7","eight":"8","nine":"9","ten":"10","eleven":"11","twelve":"12","thirteen":"13","fourteen":"14","fifteen":"15","sixteen":"16","seventeen":"17","eighteen":"18","nineteen":"19","twenty":"20","twenty-one":"21","twenty-two":"22","twenty-three":"23","twenty-four":"24","thirty":"30","forty":"40","fifty":"50","sixty":"60","seventy":"70","seventy-five":"75","eighty":"80","ninety":"90","hundred":"100","thousand":"1000","lakh":"100000","crore":"10000000"};
   const normalize = value => String(value || "")
     .replace(/[०-९]/g, digit => String("०१२३४५६७८९".indexOf(digit)))
+    // Expand compound Indian/English units before normalizing standalone words:
+    // "5 लाख" and "500,000" must compare as the same numeric claim.
+    .replace(/(\d[\d,]*(?:\.\d+)?)\s*(लाख|करोड़|हजार|thousand|lakh|crore)(?![\p{L}\p{M}])/giu, (_match, amount, unit) => {
+      const multiplier = /^(?:लाख|lakh)$/i.test(unit) ? 100000 :
+        /^(?:करोड़|crore)$/i.test(unit) ? 10000000 : 1000;
+      const expanded = Number(String(amount).replace(/,/g, "")) * multiplier;
+      return Number.isFinite(expanded) ? String(expanded) : _match;
+    })
     .replace(/\b(twenty-four|twenty-three|twenty-two|twenty-one|seventy-five|zero|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|crore)\b/gi, word => englishNumbers[word.toLowerCase()] || word)
     .replace(/(?<![\p{L}\p{M}])(?:शून्य|दो|तीन|चार|पाँच|पांच|छह|छः|सात|आठ|नौ|दस|ग्यारह|बारह|तेरह|चौदह|पंद्रह|सोलह|सत्रह|अठारह|उन्नीस|बीस|इक्कीस|बाईस|तेईस|चौबीस|पच्चीस|तीस|चालीस|पचास|साठ|सत्तर|पचहत्तर|अस्सी|नब्बे|सौ|हजार|लाख|करोड़)(?![\p{L}\p{M}])/gu, word => hindiNumbers[word] || word);
   // Treat thousands separators consistently: 14,500 and 14500 are the same value.
@@ -3350,7 +3358,22 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     const jsonText = parserInput.trim()
       .replace(/^\u0060\u0060\u0060(?:json)?\s*/i, "")
       .replace(/\s*\u0060\u0060\u0060$/, "");
-    const structured = JSON.parse(jsonText);
+    // Recover a valid JSON object wrapped in harmless model preamble/trailing text.
+    // Do not attempt to repair malformed JSON or reorder story entries.
+    const firstObject = jsonText.indexOf("{");
+    const lastObject = jsonText.lastIndexOf("}");
+    const jsonCandidates = [jsonText];
+    if (firstObject >= 0 && lastObject > firstObject) {
+      const embeddedObject = jsonText.slice(firstObject, lastObject + 1);
+      if (embeddedObject !== jsonText) jsonCandidates.push(embeddedObject);
+    }
+    let structured = null;
+    for (const candidate of jsonCandidates) {
+      try {
+        structured = JSON.parse(candidate);
+        break;
+      } catch {}
+    }
     if (Array.isArray(structured?.stories) && structured.stories.length) {
       parserInput = structured.stories.map((story, index) => {
         const number = Number(story?.number) || index + 1;
