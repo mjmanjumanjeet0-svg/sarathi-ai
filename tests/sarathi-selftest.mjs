@@ -1542,7 +1542,7 @@ assert.equal(headlineMeaningMismatchForTest(
   "Minister claims economy is growing",
   "मंत्री ने दावा किया कि अर्थव्यवस्था बढ़ रही है"
 ), false, "claim language in the source may correctly remain 'दावा' in Hindi");
-assert.ok(source.includes("const translationModels = [...new Set([")),
+assert.ok(source.includes("const translationModels = [...new Set(["),
   "headline translation fallback must attempt both configured models");
 assert.ok(source.includes("if (validCount === translationItems.length) break"),
   "translation retry may stop early only when every headline passes validation");
