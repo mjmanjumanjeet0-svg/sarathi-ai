@@ -1780,8 +1780,8 @@ function getNewsPublisherKey(value) {
 function isSafeNewsArticleRedirectUrl(value, originalHost) {
   try {
     const url = new URL(value);
-    const host = url.hostname.toLowerCase().replace(/^www\\./, "");
-    const isIpv4 = /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(host);
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    const isIpv4 = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host);
     const isIpv6 = host.startsWith("[") || /^[0-9a-f:]+$/i.test(host);
     return Boolean(originalHost) && url.protocol === "https:" &&
       !url.username && !url.password && (!url.port || url.port === "443") &&
