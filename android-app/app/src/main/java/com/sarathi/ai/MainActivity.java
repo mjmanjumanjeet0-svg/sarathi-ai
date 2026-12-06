@@ -203,7 +203,24 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !isTrustedAppUrl(request.getUrl());
+                Uri target = request.getUrl();
+                if (isTrustedAppUrl(target)) {
+                    return false;
+                }
+
+                // News and publisher links must leave the restricted app shell
+                // through the user's installed browser. Never load external pages
+                // inside the WebView, where the privileged JavaScript bridge exists.
+                String scheme = target == null ? null : target.getScheme();
+                if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, target));
+                    } catch (Exception error) {
+                        notifyVoice("onError", "यह लिंक खोलने के लिए फ़ोन में ब्राउज़र उपलब्ध नहीं है।");
+                    }
+                }
+                // Block non-web schemes and any URL that is not the trusted app shell.
+                return true;
             }
         });
 
