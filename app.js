@@ -633,7 +633,7 @@ function renderMessages() {
           const item = document.createElement("li");
           const link = document.createElement("a");
           link.href = url.href;
-          link.target = "_blank";
+          link.target = "_self";
           link.rel = "noopener noreferrer";
           link.textContent = String(source.title || source.publisher || url.hostname).slice(0, 240);
           link.style.cssText = "display:block;font-weight:600;line-height:1.45;overflow-wrap:anywhere";
@@ -652,7 +652,7 @@ function renderMessages() {
               const secondaryItem = document.createElement("li");
               const secondaryLink = document.createElement("a");
               secondaryLink.href = secondaryUrl;
-              secondaryLink.target = "_blank";
+              secondaryLink.target = "_self";
               secondaryLink.rel = "noopener noreferrer";
               secondaryLink.textContent = String(secondary.title || secondary.publisher || "दूसरी रिपोर्ट").slice(0, 240);
               secondaryLink.style.cssText = "display:block;line-height:1.4;overflow-wrap:anywhere";
