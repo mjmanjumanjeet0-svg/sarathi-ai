@@ -848,7 +848,8 @@ const gdeltInterleave = source.indexOf("if (gdeltItems[i]) combined.push(gdeltIt
 const rssInterleave = source.indexOf("if (rssItems[i]) combined.push(rssItems[i]);", interleaveStart);
 assert.ok(interleaveStart >= 0 && gdeltInterleave > interleaveStart && rssInterleave > gdeltInterleave && rssInterleave - interleaveStart < 500, "GDELT and RSS candidates must be interleaved");
 assert.match(source, /geographicScope: requestedNewsScope/, "the requested geography must reach the fallback provider");
-assert.match(source, /publishedAt: item\.feedPublishedAt \|\| pagePublishedAt \|\| item\.publishedAt/, "publisher RSS publication dates must not be overwritten by stale page metadata");
+assert.match(source, /publishedAt: item\.feedPublishedAt \|\| pagePublishedAt \|\| ""/, "only publisher RSS or original article-page metadata may qualify as publication time");
+assert.doesNotMatch(source, /publicationDateSource:[^\n]*search_provider_date/, "search-provider timestamps must never be labeled as publisher publication time");
 assert.match(source, /publicationDateSource: item\.feedPublishedAt \? "publisher_rss_pubdate"/, "news diagnostics must identify publisher RSS as the publication-date source");
 assert.ok(source.includes("const datedFeedResults = searchResults.filter(item =>") && source.includes("item?.feedPublishedAt && Number.isFinite(Date.parse(item.feedPublishedAt))"), "all publisher-RSS dated candidates must be retained before HTML enrichment");
 assert.ok(source.includes("const undatedCandidates = searchResults.filter(item =>") && source.includes(".slice(0, globalNewsDigest ? 8 : 6)"), "only a bounded number of undated candidates should require slow page enrichment");
