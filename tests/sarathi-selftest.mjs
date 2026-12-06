@@ -92,7 +92,7 @@ assert.match(source, /const prefix = singleStoryRequest[\s\S]{0,100}\? "एक �
   "single-story requests must use singular wording");
 assert.match(source, /const shortfall = !singleStoryRequest && count < 5/,
   "single-story requests must not display a five-story shortfall");
-assert.equal((source.match(/isGlobalNewsQuery\(userText\), requestedNewsScope \|\| "India", isSingleRequestedNewsStory\(userText\), userText\)/g) || []).length, 2,
+assert.equal((source.match(/isGlobalNewsQuery\\(userText\\), requestedNewsScope \\|\\| "India", isSingleRequestedNewsStory\\(userText\\), userText, !isHeadlineTranslationOnlyRequest\\(userText\\)\\)/g) || []).length, 2,
   "both first-pass and repair summaries must receive single-story intent");
 
 // News JSON repair must preserve exact story-to-source ordering.
