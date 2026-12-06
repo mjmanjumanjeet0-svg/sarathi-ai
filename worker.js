@@ -1798,7 +1798,7 @@ function extractNewsWireAgencyFromHtml(html) {
     .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
     .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " "));
-  const leadAgency = leadText.match(/\bnews\s+agency\s+(PTI|Press Trust of India|ANI|Asian News International|Reuters|Associated Press|AP News|AFP|Agence France-Presse|IANS)\s+(?:has\s+)?(?:reported|reports|said|says)\b/i)?.[1] || "";
+  const leadAgency = leadText.match(/\bnews\s+agency\s+(PTI|Press Trust of India|ANI|Asian News International|Reuters|Associated Press|AP News|AFP|Agence France-Presse|IANS)\s+(?:has\s+)?(?:reported|reports|said|says)\s*,?\s*(?:citing|quoting)\b/i)?.[1] || "";
   if (leadAgency) values.push(leadAgency);
 
   const byline = values.join(" | ");
