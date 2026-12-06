@@ -4381,6 +4381,43 @@ export default {
         }
       }
 
+      // A provider HTTP 400/5xx on a current-news digest must not immediately
+      // discard already retrieved sources. Retry once on the secondary model
+      // with compact, source-only context and no model-specific reasoning flags.
+      // This does not turn provider failure into a fabricated news answer.
+      if (isCurrentNewsReply && searchResults.length &&
+          groqResponse?.status !== 429 &&
+          groqResponse?.status !== 413 &&
+          groqResponse?.status !== 200 &&
+          activeGroqModel !== GROQ_FALLBACK_MODEL) {
+        const newsFallbackContext = buildCompactNewsSourceContext(
+          searchResults,
+          isFiveCategoryNewsQuery(userText),
+          userText,
+          requestedNewsScope || "India",
+          isGlobalNewsQuery(userText)
+        );
+        const newsFallbackMessages = [{
+          role: "user",
+          content: "सवाल: " + userText +
+            "\\n\\nकेवल इन वास्तविक खोज परिणामों का हिंदी सार वैध JSON object में दो। तथ्य या लिंक मत गढ़ो।\\n\\n" +
+            newsFallbackContext.slice(0, 9000)
+        }];
+        try {
+          const newsFallbackResponse = await sendGroqRequest(
+            newsFallbackMessages,
+            1400,
+            compactNewsSystemPrompt,
+            null,
+            GROQ_FALLBACK_MODEL
+          );
+          groqResponse = newsFallbackResponse;
+          if (newsFallbackResponse.ok) activeGroqModel = GROQ_FALLBACK_MODEL;
+        } catch (error) {
+          console.warn("Secondary news provider-error retry failed", error?.name || "unknown");
+        }
+      }
+
       // Gold/silver questions also need a compact, source-only retry when the
       // normal chat context hits Groq's rate limit. Try the secondary model
       // before falling back to headlines, so the user can still get a Hindi
