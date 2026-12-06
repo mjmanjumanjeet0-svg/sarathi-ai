@@ -3060,6 +3060,36 @@ function hasUnsupportedCertaintyClaim(generatedText, sourceEvidence) {
   return /(?:निर्णय\s*(?:ले लिया|कर लिया)|फैसला\s*(?:ले लिया|कर लिया)|मंजूरी\s*(?:दे दी|मिल गई)|घोषणा\s*(?:कर दी|की)|तय\s*कर दिया|लागू\s*कर दिया|शुरू\s*कर दिया|कराने का निर्णय|करने का फैसला|(?:सरकार|मंत्रालय|प्रशासन).{0,45}योजना\s*(?:बना|तैयार|घोषित)|योजना\s*(?:बना ली|तैयार कर ली|घोषित कर दी)|कराएगा|कराएगी|करेंगे|करेंगी|होगा|होगी|has decided|decided to|approved|gave approval|announced|will (?:conduct|carry out|implement|launch)|is set to (?:conduct|carry out|implement|launch))/i.test(generated);
 }
 
+function hasNewsHeadlineAnchorMismatch(headline, sourceEvidence) {
+  // Cross-language headlines cannot be validated by literal token overlap.
+  // Compare a small set of high-specificity bilingual event anchors instead.
+  // If the source identifies one event family but the generated Hindi title
+  // identifies only a different family, the model has cross-wired two stories.
+  const anchorGroups = [
+    { generated: /(?:विदेशी निवेशक|विदेशी निवेशकों|निवेशक|विदेशी पूंजी|विदेशी निवेश)/i,
+      source: /(?:foreign investors?|foreign investment|overseas investors?)/i },
+    { generated: /(?:प्रकटीकरण नियम|प्रकटीकरण आवश्यकत|खुलासा नियम|जानकारी देने के नियम)/i,
+      source: /(?:disclosure rules?|disclosure requirements?)/i },
+    { generated: /(?:शिक्षा ऋण|शैक्षणिक ऋण|विद्यालक्ष्मी)/i,
+      source: /(?:education loans?|vidyalakshmi)/i },
+    { generated: /(?:हरित अमोनिया|ग्रीन अमोनिया)/i,
+      source: /(?:green ammonia)/i },
+    { generated: /(?:इंडियन ऑयल|भारतीय तेल निगम|आईओसीएल)/i,
+      source: /(?:indian oil|\\bIOCL\\b)/i }
+  ];
+  const generated = String(headline || "");
+  const source = String(sourceEvidence || "");
+  const generatedAnchors = new Set();
+  const sourceAnchors = new Set();
+  for (let i = 0; i < anchorGroups.length; i++) {
+    if (anchorGroups[i].generated.test(generated)) generatedAnchors.add(i);
+    if (anchorGroups[i].source.test(source)) sourceAnchors.add(i);
+  }
+  if (!generatedAnchors.size || !sourceAnchors.size) return false;
+  for (const anchor of generatedAnchors) if (sourceAnchors.has(anchor)) return false;
+  return true;
+}
+
 function hasUnsupportedNewsHeadlineMix(headline, sourceTitle, sourceSnippet = "") {
   // Each clause in a generated headline must be grounded in the article title.
   const stop = new Set(["आज","अब","यह","इस","की","का","के","से","को","पर","में","और","एक","लिए","बाद","साथ","कहा","कहता","कहती","है","हैं","था","थी","थे","the","and","for","from","with","after","over","says","said","has","have","was","were","are","is","in","on","at","to","of","a","an","as","by"]);
@@ -3391,7 +3421,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     // Validate each story independently. One malformed or weak summary must
     // not erase other stories whose Hindi summaries pass every source check.
     if (!entry?.headline || (requireNewsSummary && !entry?.summary)) { rejectCounts.missingEntry++; continue; }
-    if (hasUnsupportedNewsHeadlineMix(entry.headline, items[index]?.title || "", items[index]?.snippet || "")) { rejectCounts.headlineGrounding++; continue; }
+    if (hasNewsHeadlineAnchorMismatch(entry.headline, (items[index]?.title || "") + " " + (items[index]?.snippet || "")) || hasUnsupportedNewsHeadlineMix(entry.headline, items[index]?.title || "", items[index]?.snippet || "")) { rejectCounts.headlineGrounding++; addRejectedEvidenceDetail("headlineSourceMismatch"); continue; }
     if (hasUntranslatedEnglishHeadline(entry.headline, (items[index]?.title || "") + " " + (items[index]?.snippet || ""))) {
       rejectCounts.untranslatedEnglishHeadline++;
       rejectedStoryDetails.push({
