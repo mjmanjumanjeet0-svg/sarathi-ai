@@ -1190,9 +1190,9 @@ function extractNewsModifiedDateFromHtml(html, now = Date.now()) {
   const source = String(html || "").slice(0, 900000);
   const primaryMetaCandidates = [];
   const fallbackCandidates = [];
-  for (const tagMatch of source.matchAll(/<meta\\b[^>]*>/gi)) {
+  for (const tagMatch of source.matchAll(/<meta\b[^>]*>/gi)) {
     const attrs = {};
-    for (const match of tagMatch[0].matchAll(/([a-zA-Z:-]+)\\s*=\\s*(["'])(.*?)\\2/g)) attrs[match[1].toLowerCase()] = match[3].trim();
+    for (const match of tagMatch[0].matchAll(/([a-zA-Z:-]+)\s*=\s*(["'])(.*?)\2/g)) attrs[match[1].toLowerCase()] = match[3].trim();
     const key = String(attrs.property || attrs.name || attrs.itemprop || "").toLowerCase();
     const value = attrs.content || attrs.value || "";
     if (!value) continue;
@@ -1203,7 +1203,7 @@ function extractNewsModifiedDateFromHtml(html, now = Date.now()) {
       fallbackCandidates.push(value);
     }
   }
-  const jsonLdCandidates = [...source.matchAll(/["']dateModified["']\\s*:\\s*["']([^"']+)["']/gi)]
+  const jsonLdCandidates = [...source.matchAll(/["']dateModified["']\s*:\s*["']([^"']+)["']/gi)]
     .map(match => match[1]);
   const validUnique = values => [...new Set(values
     .map(value => Date.parse(value))
