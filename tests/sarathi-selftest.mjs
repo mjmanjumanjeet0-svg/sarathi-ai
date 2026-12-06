@@ -64,9 +64,10 @@ const titleMismatchHelpersEnd = source.indexOf("\nfunction hasHeadlineSummaryTop
 assert.ok(titleMismatchHelpersStart >= 0 && titleMismatchHelpersEnd > titleMismatchHelpersStart,
   "news headline/page-title matching helpers must exist");
 const { isNewsResultPageTitleMismatch } = new Function(
+  "cleanText",
   source.slice(titleMismatchHelpersStart, titleMismatchHelpersEnd) +
   "\nreturn { isNewsResultPageTitleMismatch };"
-)();
+)(value => String(value ?? "").replace(/\\s+/g, " ").trim());
 assert.equal(isNewsResultPageTitleMismatch({
   title: "At Tamil Nadu temple, PM Modi questions lamp row, slams Congress over Delimitation",
   pageTitle: "At Tamil Nadu temple, PM Modi questions lamp row, slams Congress over Delimitation | The Indian Express"
