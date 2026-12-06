@@ -1929,7 +1929,8 @@ function buildNewsFallback(results, dateTime) {
 
 function isNewsAuditDiagnosticsQuery(text) {
   const value = String(text || "");
-  const audit = /(?:पूरा|संपूर्ण|विस्तृत|full|complete)?\s*(?:समाचार|न्यूज़|न्यूज|news)\s*(?:प्रणाली|system)?\s*(?:का|की)?\s*(?:तथ्य.?जाँच|फैक्ट.?चेक|ऑडिट|audit|fact.?check)/i.test(value) ||
+  const audit = /समाचार\s*प्रणाली.{0,45}(?:तथ्य.?जाँच|फैक्ट.?चेक|ऑडिट|audit|fact.?check)/i.test(value) ||
+    /(?:पूरा|संपूर्ण|विस्तृत|full|complete)?\s*(?:समाचार|न्यूज़|न्यूज|news)\s*(?:प्रणाली|system)?\s*(?:का|की)?\s*(?:तथ्य.?जाँच|फैक्ट.?चेक|ऑडिट|audit|fact.?check)/i.test(value) ||
     /(?:पिछले|पहले|ऊपर|पूर्व|previous|prior).{0,80}(?:खबर|समाचार|news).{0,80}(?:जाँच|जांच|ऑडिट|audit|verify|सत्यापित)/i.test(value) ||
     /(?:मूल लेख|प्रकाशक|प्रकाशन समय|अपडेट समय).{0,100}(?:मिलान|जाँच|जांच|सत्यापित|ऑडिट)/i.test(value);
   return audit && /(?:ऑडिट|audit|तथ्य.?जाँच|फैक्ट.?चेक|मूल लेख|पिछले जवाब|पिछली खबर)/i.test(value);
