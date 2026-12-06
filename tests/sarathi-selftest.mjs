@@ -997,14 +997,14 @@ assert.match(source, /हिंदी अनुवाद: मॉडल सत्
 // General news-audit requests must be handled explicitly and must never
 // pretend that a prior search was audited when execution logs/page fetches are absent.
 const newsAuditStart = source.indexOf("function isNewsAuditDiagnosticsQuery(text) {");
-const newsAuditEnd = source.indexOf("\\nfunction isCourtSearchDiagnosticsQuery", newsAuditStart);
+const newsAuditEnd = source.indexOf("\nfunction isCourtSearchDiagnosticsQuery", newsAuditStart);
 assert.ok(newsAuditStart >= 0 && newsAuditEnd > newsAuditStart,
   "general news-audit intent and context helpers must exist");
 const newsAuditHelpers = new Function("cleanText", "validHttpUrl",
   source.slice(newsAuditStart, newsAuditEnd) +
-  "\\nreturn { isNewsAuditDiagnosticsQuery, collectPriorNewsAuditTargets, buildNewsAuditContextReply };"
+  "\nreturn { isNewsAuditDiagnosticsQuery, collectPriorNewsAuditTargets, buildNewsAuditContextReply };"
 )(
-  value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim(),
+  value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
   value => { try { const u = new URL(value); return u.protocol === "https:" && Boolean(u.hostname); } catch { return false; } }
 );
 assert.equal(newsAuditHelpers.isNewsAuditDiagnosticsQuery(
@@ -1029,5 +1029,5 @@ const auditReply = newsAuditHelpers.buildNewsAuditContextReply([
 ]);
 assert.match(auditReply, /ऑडिट अभी अधूरा है/, "missing live-page evidence must be disclosed as an incomplete audit");
 assert.match(auditReply, /अपुष्ट/, "unfetched prior links must not be labelled confirmed");
-assert.match(source, /if \(isNewsAuditDiagnosticsQuery\(userText\)\)[\\s\\S]*?newsAudit: \\{[\\s\\S]*?status: "incomplete"/,
+assert.match(source, /if \(isNewsAuditDiagnosticsQuery\(userText\)\)[\s\S]*?newsAudit: \{[\s\S]*?status: "incomplete"/,
   "general news-audit requests must be routed before generic AI/news handling and expose an explicit incomplete status");
