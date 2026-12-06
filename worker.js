@@ -1164,13 +1164,13 @@ function extractNewsPublishedDateFromHtml(html, now = Date.now()) {
     for (const match of tagMatch[0].matchAll(/([a-zA-Z:-]+)\s*=\s*(["'])(.*?)\2/g)) attrs[match[1].toLowerCase()] = match[3].trim();
     const key = String(attrs.property || attrs.name || attrs.itemprop || "").toLowerCase();
     const value = attrs.content || attrs.value || "";
-    if (value && /^(?:article:published_time|datepublished|parsely-pub-date|dc.date.issued|date|publishdate|pubdate)$/i.test(key)) candidates.push(value);
+    if (value && /^(?:article:published_time|datepublished|parsely-pub-date|dc.date.issued|publishdate|pubdate)$/i.test(key)) candidates.push(value);
   }
   // Never use dateModified: a refreshed old article is not newly published.
   for (const match of source.matchAll(/["']datePublished["']\s*:\s*["']([^"']+)["']/gi)) candidates.push(match[1]);
   const valid = candidates.map(value => Date.parse(value))
     .filter(timestamp => Number.isFinite(timestamp) && timestamp <= now + 5 * 60 * 1000)
-    .sort((a, b) => a - b);
+    ;
   return valid.length ? new Date(valid[0]).toISOString() : "";
 }
 
