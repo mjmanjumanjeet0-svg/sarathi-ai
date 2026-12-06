@@ -1209,8 +1209,8 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
       const isAllowedPublisherUrl = value => {
         try {
           const url = new URL(value);
-          const host = url.hostname.toLowerCase().replace(/^www\\./, "");
-          const isIpLiteral = /^\\[?[0-9a-f:.]+\\]?$/i.test(host);
+          const host = url.hostname.toLowerCase().replace(/^www\./, "");
+          const isIpLiteral = /^\[?[0-9a-f:.]+\]?$/i.test(host);
           return url.protocol === "https:" && !url.username && !url.password &&
             (!url.port || url.port === "443") && !isIpLiteral &&
             host !== "localhost" && !host.endsWith(".localhost") &&
