@@ -640,6 +640,34 @@ assert.equal(getNewsPublisherKey("https://hindi.news18.com/news/example"), getNe
 assert.notEqual(getNewsPublisherKey("https://bbc.com/news/example"), getNewsPublisherKey("https://reuters.com/world/example"),
   "different news organizations must remain distinct");
 
+const recurringDedupeStart = source.indexOf("function isSameIndianMarketEvent(a, b) {");
+const recurringDedupeEnd = source.indexOf("\nfunction detectNewsWireAgency", recurringDedupeStart);
+assert.ok(recurringDedupeStart >= 0 && recurringDedupeEnd > recurringDedupeStart,
+  "event-specific dedupe helpers must exist");
+const recurringDedupeHelpers = new Function("cleanText",
+  source.slice(recurringDedupeStart, recurringDedupeEnd) +
+  "\nreturn { isSameIndianMarketEvent, isSameIndianNewsEvent, dedupeNewsResults };"
+)(cleanTextForGrouping);
+const dedupeRecurringTopics = recurringDedupeHelpers.dedupeNewsResults;
+const recentDelhiReports = dedupeRecurringTopics([
+  { title: "Delhi cloud seeding plan announced", url: "https://publisher-one.example/delhi-cloud", publishedAt: "2026-12-05T10:00:00Z" },
+  { title: "Delhi artificial rain cloud seeding project launched", url: "https://publisher-two.example/delhi-rain", publishedAt: "2026-12-06T09:00:00Z" }
+]);
+assert.equal(recentDelhiReports.length, 1,
+  "same-cycle coverage of one known Delhi cloud-seeding event may be grouped");
+const separateDelhiCycles = dedupeRecurringTopics([
+  { title: "Delhi cloud seeding plan announced", url: "https://publisher-one.example/delhi-cloud", publishedAt: "2026-12-01T10:00:00Z" },
+  { title: "Delhi artificial rain cloud seeding project launched", url: "https://publisher-two.example/delhi-rain", publishedAt: "2026-12-06T09:00:00Z" }
+]);
+assert.equal(separateDelhiCycles.length, 2,
+  "recurring Delhi cloud-seeding coverage from separate news cycles must not be merged");
+const undatedDelhiReports = dedupeRecurringTopics([
+  { title: "Delhi cloud seeding plan announced", url: "https://publisher-one.example/delhi-cloud", publishedAt: "" },
+  { title: "Delhi artificial rain cloud seeding project launched", url: "https://publisher-two.example/delhi-rain", publishedAt: "2026-12-06T09:00:00Z" }
+]);
+assert.equal(undatedDelhiReports.length, 2,
+  "missing publication dates must not be used to guess that recurring-topic reports are one event");
+
 const agencyStart = source.indexOf("function detectNewsWireAgency(item) {");
 const groupEnd = source.indexOf("\nfunction dedupeNewsPublishers", agencyStart);
 assert.ok(agencyStart >= 0 && groupEnd > agencyStart, "wire-agency detector and event grouping helpers must exist");
