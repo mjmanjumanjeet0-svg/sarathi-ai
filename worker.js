@@ -5166,8 +5166,99 @@ export default {
       }
     }
 
+    // If the full digest validator rejects a headline-only request, make one
+    // smaller translation-only attempt. This prevents a valid source list from
+    // falling back to English-only headlines merely because summary JSON failed.
+    let headlineTranslationReply = "";
+    if (isCurrentNewsReply && !formattedNewsReply &&
+        isHeadlineTranslationOnlyRequest(userText) && searchResults.length) {
+      try {
+        const translationItems = dedupeNewsResults(searchResults).filter(item => {
+          const title = cleanText(item?.title || "");
+          const publishedAt = Date.parse(item?.publishedAt || "");
+          if (!title || !Number.isFinite(publishedAt) ||
+              !filterFreshNewsResults([item], Date.now(), userText).length ||
+              isNewsResultPageTitleMismatch(item) ||
+              (!isGlobalNewsQuery(userText) && !isIndiaFocusedNewsItem(item))) return false;
+          try {
+            const url = new URL(item?.url || "");
+            return url.protocol === "https:" && Boolean(url.hostname);
+          } catch { return false; }
+        }).slice(0, 5);
+        if (translationItems.length) {
+          const translationPrompt = "केवल नीचे दिए गए अंग्रेज़ी समाचार शीर्षकों का अर्थनिष्ठ, पूरा और स्वाभाविक हिंदी अनुवाद करो। कोई सारांश, तथ्य या व्याख्या मत जोड़ो। मूल शीर्षक में आरोप, प्रश्न, संभावना, बढ़त, निर्णय या घटना की स्थिति जैसी है वैसी ही रखो। नामों की सही हिंदी वर्तनी लिखो। सामान्य अंग्रेज़ी शब्दों को अंग्रेज़ी में मत छोड़ो; केवल प्रचलित संक्षिप्त नाम जैसे RBI/ISRO और उचित व्यक्तिनाम जरूरत पर मूल लिपि में रह सकते हैं। कोई संख्या या नाम न बदलो। केवल वैध JSON लौटाओ: {\\"translations\\":[{\\"number\\":1,\\"hindiTitle\\":\\"...\\"}]}। हर दिए गए क्रमांक के लिए ठीक एक अनुवाद दो।\n\n" +
+            translationItems.map((item, index) => (index + 1) + ". " + cleanText(item.title).slice(0, 300)).join("\n");
+          const translationModel = activeGroqModel === GROQ_FALLBACK_MODEL ? GROQ_MODEL : GROQ_FALLBACK_MODEL;
+          const translationResponse = await sendGroqRequest(
+            [{ role: "user", content: translationPrompt }],
+            900,
+            "तुम केवल अंग्रेज़ी समाचार शीर्षकों का सावधान हिंदी अनुवाद करते हो। दिए गए शीर्षक से बाहर कोई तथ्य मत जोड़ो। जवाब केवल JSON object में दो।",
+            null,
+            translationModel
+          );
+          if (translationResponse.ok) {
+            const translationPayload = await translationResponse.json();
+            const translationContent = translationPayload?.choices?.[0]?.message?.content;
+            const translationText = Array.isArray(translationContent)
+              ? translationContent.map(part => typeof part === "string" ? part : (part?.text || part?.content || "")).join("")
+              : translationContent;
+            let parsed = null;
+            try {
+              const rawJson = String(translationText || "").trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+              parsed = JSON.parse(rawJson);
+            } catch {}
+            const translations = Array.isArray(parsed?.translations) ? parsed.translations : [];
+            const byNumber = new Map(translations.map(entry => [Number(entry?.number), cleanText(entry?.hindiTitle || "")]));
+            const output = [];
+            for (let index = 0; index < translationItems.length; index++) {
+              const item = translationItems[index];
+              const hindiTitle = byNumber.get(index + 1) || "";
+              const sourceEvidence = cleanText((item.title || "") + " " + (item.snippet || ""));
+              const validTranslation = hindiTitle &&
+                /[\u0900-\u097F]/.test(hindiTitle) &&
+                !hasUntranslatedEnglishHeadline(hindiTitle, sourceEvidence) &&
+                !hasMixedScriptToken(hindiTitle) &&
+                !hasUnsupportedNumericClaim(hindiTitle, sourceEvidence);
+              let publisher = cleanText(item.publisher || "");
+              try { publisher = new URL(item.url).hostname.replace(/^www\./i, ""); } catch {}
+              const corroborators = (Array.isArray(item.corroboratingSources) ? item.corroboratingSources : [])
+                .filter(source => {
+                  try {
+                    const host = new URL(source.url).hostname.toLowerCase().replace(/^www\./i, "");
+                    return /^https:\/\//i.test(source.url) && host &&
+                      host !== new URL(item.url).hostname.toLowerCase().replace(/^www\./i, "");
+                  } catch { return false; }
+                }).slice(0, 2);
+              const corroborationText = corroborators.length
+                ? "\\nदूसरे प्रकाशक की संबंधित रिपोर्ट (एजेंसी/कॉपी जाँच में पास; पूर्ण संपादकीय स्वतंत्रता अलग से सिद्ध नहीं): " +
+                  corroborators.map(source => cleanText(source.publisher || "दूसरा प्रकाशक") +
+                    " — " + cleanText(source.title || "मूल रिपोर्ट") +
+                    "\\nप्रकाशित: " + formatNewsPublishedAt(source.publishedAt) +
+                    "\\nसीधा लिंक: " + source.url).join("\\n")
+                : "\\nपुष्टि: दूसरे योग्य स्वतंत्र प्रकाशक की रिपोर्ट नहीं मिली — अपुष्ट।";
+              output.push("खबर " + (output.length + 1) +
+                "\\nमूल अंग्रेज़ी शीर्षक: " + cleanText(item.title) +
+                "\\nपूरा हिंदी अनुवाद: " + (validTranslation ? hindiTitle : "अनुवाद सत्यापन में सफल नहीं हुआ — उपलब्ध नहीं") +
+                "\\nप्रकाशक: " + publisher +
+                "\\nप्रकाशित: " + formatNewsPublishedAt(item.publishedAt) +
+                "\\nअपडेट: " + (getVerifiedNewsUpdatedAt(item) ? formatNewsPublishedAt(getVerifiedNewsUpdatedAt(item)) : "अलग अपडेट समय उपलब्ध नहीं") +
+                "\\nसीधा लिंक: " + item.url + corroborationText);
+            }
+            if (output.length) {
+              headlineTranslationReply = "आज " + output.length +
+                " तारीख़-जाँचे समाचार लेख मिले। मूल शीर्षक और हिंदी अनुवाद अलग-अलग दिए गए हैं। जिन खबरों के लिए दूसरा योग्य प्रकाशक नहीं मिला, उन्हें अपुष्ट चिह्नित किया गया है।\\n\\n" +
+                output.join("\\n\\n") +
+                "\\n\\nनोट: अलग प्रकाशक की रिपोर्ट मिलना पूर्ण संपादकीय स्वतंत्रता का निर्णायक प्रमाण नहीं है।";
+            }
+          }
+        }
+      } catch (error) {
+        console.warn("Headline-only translation fallback failed", error?.name || "unknown");
+      }
+    }
+
     const finalReply = isCurrentNewsReply
-      ? (formattedNewsReply || buildCurrentNewsHeadlineReply(searchResults, userText))
+      ? (formattedNewsReply || headlineTranslationReply || buildCurrentNewsHeadlineReply(searchResults, userText))
       : rawReply;
 
     return jsonResponse({
