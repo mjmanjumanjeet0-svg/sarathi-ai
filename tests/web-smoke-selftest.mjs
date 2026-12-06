@@ -285,14 +285,24 @@ const detectNewsWireAgency = new Function(
   "cleanText",
   worker.slice(detectNewsWireAgencyStart, detectNewsWireAgencyEnd + 3) + "\nreturn detectNewsWireAgency;"
 )(value => String(value || "").replace(/\\s+/g, " ").trim());
+const publisherHelpersStart = worker.indexOf("function getNewsPublisherKey(value) {");
+const publisherHelpersEnd = worker.indexOf("\nfunction buildNewsCrossCheckQuery", publisherHelpersStart);
+assert.ok(publisherHelpersStart >= 0 && publisherHelpersEnd > publisherHelpersStart, "publisher identity and syndication helpers must exist");
+const publisherHelpers = new Function(
+  "cleanText", "URL",
+  worker.slice(publisherHelpersStart, publisherHelpersEnd) + "\nreturn { getNewsPublisherKey, hasLikelySyndicatedCopy };"
+)(value => String(value || "").replace(/\\s+/g, " ").trim(), URL);
 const groupNewsByEvent = new Function(
   "cleanText", "isSameIndianMarketEvent", "isSameIndianNewsEvent", "detectNewsWireAgency",
+  "getNewsPublisherKey", "hasLikelySyndicatedCopy",
   worker.slice(groupNewsStart, groupNewsEnd + 3) + "\nreturn groupNewsByEvent;"
 )(
   value => String(value || "").replace(/\\s+/g, " ").trim(),
   () => false,
   () => false,
-  detectNewsWireAgency
+  detectNewsWireAgency,
+  publisherHelpers.getNewsPublisherKey,
+  publisherHelpers.hasLikelySyndicatedCopy
 );
 const sameCourtEvent = groupNewsByEvent([
   {
