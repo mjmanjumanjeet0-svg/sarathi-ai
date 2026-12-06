@@ -4434,10 +4434,11 @@ export default {
         // A global digest must include an international-feed story and at
         // least two independent publishers. Other digests retain the existing
         // minimum of two distinct news items.
-        const globalPublishers = new Set(searchResults.map(item => {
-          try { return new URL(item.url).hostname.toLowerCase().replace(/^www\\./, ""); }
-          catch { return String(item.publisher || "").toLowerCase(); }
-        }).filter(Boolean));
+        // Count publisher organizations, not raw hostnames: subdomains such as
+        // hindi.news18.com and news18.com belong to the same newsroom.
+        const globalPublishers = new Set(searchResults
+          .map(item => getNewsPublisherKey(item?.url || ""))
+          .filter(Boolean));
         const globalCoverageMissing = globalNewsDigest && !searchResults.some(item => item.coverage === "world");
         const globalIndiaCoverageMissing = globalNewsDigest && !searchResults.some(item => item.coverage === "india");
         const insufficientNewsCoverage = globalNewsDigest
