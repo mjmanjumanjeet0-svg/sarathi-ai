@@ -633,7 +633,7 @@ assert.equal(getQualifiedNewsCorroborators({
   publishedAt: "",
   corroboratingSources: currentPrimary.corroboratingSources
 }).length, 0, "primary report without a publication timestamp cannot claim current corroboration");
-assert.match(source, /Math\\.abs\\(sourcePublishedAt - primaryPublishedAt\\) <= 48 \\* 60 \\* 60 \\* 1000/,
+assert.ok(source.includes("Math.abs(sourcePublishedAt - primaryPublishedAt) <= 48 * 60 * 60 * 1000"),
   "secondary report must be published within 48 hours of the primary report");
 
 // A raw secondary URL is not enough to stop a fresh corroboration search.
