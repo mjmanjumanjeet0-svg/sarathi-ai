@@ -12,6 +12,9 @@ assert.match(activity, /"\/sarathi-ai"\.equals\(path\)[\s\S]*"\/sarathi-ai\/"\.e
 assert.match(activity, /onJsPrompt[\s\S]*?if \(!isTrustedAppUrl\(pageUri\)\)/, "password prompts must be limited to the trusted app origin");
 assert.match(activity, /onJsConfirm[\s\S]*?if \(!isTrustedAppUrl\(Uri\.parse\(url == null \? "" : url\)\)\)/, "JavaScript confirmation dialogs must be limited to the trusted app origin");
 assert.match(activity, /onPageStarted[\s\S]*?if \(!isTrustedAppUrl\(uri\)\)[\s\S]*?view\.stopLoading\(\)/, "unexpected top-level navigation and redirects must be stopped");
-assert.match(activity, /shouldOverrideUrlLoading[\s\S]*?return !isTrustedAppUrl\(request\.getUrl\(\)\)/, "untrusted navigations must be blocked");
+assert.match(activity, /shouldOverrideUrlLoading[\\s\\S]*?if \(isTrustedAppUrl\(target\)\) \{[\\s\\S]*?return false/, "trusted app navigation must remain inside the WebView");
+assert.match(activity, /Intent\.ACTION_VIEW, target/, "external article links must open in the installed browser");
+assert.match(activity, /"https"\.equalsIgnoreCase\(scheme\) \|\| "http"\.equalsIgnoreCase\(scheme\)/, "only HTTP(S) external links may be opened");
+assert.match(activity, /return true;[\\s\\S]*?Block non-web schemes/, "unsafe and untrusted schemes must be blocked");
 
 console.log("Android WebView origin-security self-test passed.");
