@@ -208,9 +208,9 @@ assert.equal(hasUntranslatedEnglishHeadlineTest(
 // Cross-language story binding: a translated Hindi headline must still match
 // the distinctive event anchors in the exact English source article.
 const anchorHelperStart = source.indexOf("function hasNewsHeadlineAnchorMismatch(");
-const anchorHelperEnd = source.indexOf("\\nfunction hasUnsupportedNewsHeadlineMix(", anchorHelperStart);
+const anchorHelperEnd = source.indexOf("\nfunction hasUnsupportedNewsHeadlineMix(", anchorHelperStart);
 if (!(anchorHelperStart >= 0 && anchorHelperEnd > anchorHelperStart)) throw new Error("hasNewsHeadlineAnchorMismatch must exist in the Worker");
-const hasNewsHeadlineAnchorMismatchTest = new Function(source.slice(anchorHelperStart, anchorHelperEnd) + "\\nreturn hasNewsHeadlineAnchorMismatch;")();
+const hasNewsHeadlineAnchorMismatchTest = new Function(source.slice(anchorHelperStart, anchorHelperEnd) + "\nreturn hasNewsHeadlineAnchorMismatch;")();
 assert.equal(hasNewsHeadlineAnchorMismatchTest(
   "52 में से 21 बैंकों ने पीएम विद्यालक्ष्मी योजना के तहत शिक्षा ऋण नहीं दिया",
   "Foreign investors fret over onerous disclosure rules"
