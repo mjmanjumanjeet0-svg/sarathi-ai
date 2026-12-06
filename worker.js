@@ -2097,7 +2097,7 @@ function isNewsAuditDiagnosticsQuery(text) {
   // Explicit requests to search for today's/latest news must enter the live
   // news pipeline even when they also ask to open original articles and
   // compare facts. The audit route is only for reviewing prior answers/runs.
-  if (isCurrentNewsQuery(value) &&
+  if (/(?:आज|ताज़ा|ताजा|latest|breaking|current|today.?s).{0,90}(?:खबर|समाचार|news)|(?:खबर|समाचार|news).{0,90}(?:आज|ताज़ा|ताजा|latest|today)/i.test(value) &&
       /(?:खोजो|खोजकर|खोजें|तलाशो|बताओ|दिखाओ|find|search|look\s*up)/i.test(value) &&
       !/(?:पिछले|पहले|ऊपर|पूर्व|previous|prior).{0,80}(?:जवाब|उत्तर|खबर|समाचार|news)/i.test(value)) {
     return false;
