@@ -2903,7 +2903,7 @@ function hasIncorrectOverallAqiCategory(text) {
   return /(?:AQI|वायु गुणवत्ता सूचकांक).{0,22}(?:301|30[1-9]|3[1-9]\d|400)\s*(?:पर\s*)?(?:है\s*)?(?:गंभीर|severe)(?:\s|$|[।,;])/i.test(value);
 }
 
-function normalizeNewsSummaryRepairText(rawReply) {
+function normalizeNewsSummaryRepairText(rawReply, requireSummary = true) {
   const raw = String(rawReply || "").trim()
     .replace(/^\x60{3}(?:json)?\s*/i, "")
     .replace(/\s*\x60{3}$/i, "");
@@ -2971,14 +2971,15 @@ function normalizeNewsSummaryRepairText(rawReply) {
         const summary = cleanText(textValue(entry.summary || entry.summaryHindi || entry.description || entry.सार || entry.सारांश || entry.विवरण || ""));
         // A malformed or out-of-order story invalidates this JSON candidate.
         // Never silently skip an entry and let later summaries shift onto other sources.
-        if (!Number.isInteger(number) || number !== index + 1 || number > 5 || !headline || !summary) {
+        if (!Number.isInteger(number) || number !== index + 1 || number > 5 || !headline || (requireSummary && !summary)) {
           invalidEntry = true;
           return;
         }
         const category = cleanText(textValue(entry.category || entry.श्रेणी || entry.विषय || ""));
-        lines.push("खबर " + number + (category ? " (" + category + ")" : "") + ": " + headline, "सार: " + summary);
+        lines.push("खबर " + number + (category ? " (" + category + ")" : "") + ": " + headline);
+        if (summary) lines.push("सार: " + summary);
       });
-      if (!invalidEntry && lines.length === selectedEntries.length * 2 && lines.length) return lines.join("\n");
+      if (!invalidEntry && lines.length) return lines.join("\n");
     } catch {}
   }
   return raw;
@@ -5106,7 +5107,7 @@ export default {
     // The summary parser itself validates every source-summary pair. Avoid a
     // separate brittle heading counter that can reject harmless punctuation.
     let formattedNewsReply = isCurrentNewsReply && !looksLikeRawEnglishArticle
-      ? formatCurrentNewsSummaryReply(normalizeNewsSummaryRepairText(rawReply), searchResults, requireTwoSentenceNews, isFiveCategoryNewsQuery(userText), isGlobalNewsQuery(userText), requestedNewsScope || "India", isSingleRequestedNewsStory(userText), userText, !isHeadlineTranslationOnlyRequest(userText))
+      ? formatCurrentNewsSummaryReply(normalizeNewsSummaryRepairText(rawReply, !isHeadlineTranslationOnlyRequest(userText)), searchResults, requireTwoSentenceNews, isFiveCategoryNewsQuery(userText), isGlobalNewsQuery(userText), requestedNewsScope || "India", isSingleRequestedNewsStory(userText), userText, !isHeadlineTranslationOnlyRequest(userText))
       : "";
 
     // If the first completion used an unexpected layout, make one constrained
@@ -5127,7 +5128,7 @@ export default {
             ? repairContent.map(part => typeof part === "string" ? part : (part?.text || part?.content || "")).join("")
             : repairContent;
           return typeof repairText === "string" && repairText.trim()
-            ? formatCurrentNewsSummaryReply(normalizeNewsSummaryRepairText(repairText.trim()), searchResults, requireTwoSentenceNews, isFiveCategoryNewsQuery(userText), isGlobalNewsQuery(userText), requestedNewsScope || "India", isSingleRequestedNewsStory(userText), userText, !isHeadlineTranslationOnlyRequest(userText))
+            ? formatCurrentNewsSummaryReply(normalizeNewsSummaryRepairText(repairText.trim(), !isHeadlineTranslationOnlyRequest(userText)), searchResults, requireTwoSentenceNews, isFiveCategoryNewsQuery(userText), isGlobalNewsQuery(userText), requestedNewsScope || "India", isSingleRequestedNewsStory(userText), userText, !isHeadlineTranslationOnlyRequest(userText))
             : "";
         };
         let repairResponse;
