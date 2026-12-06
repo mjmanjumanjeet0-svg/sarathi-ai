@@ -678,6 +678,8 @@ assert.match(source, /function buildCompactNewsSourceContext\(results, requireFi
 assert.match(source, /Keep the model's numbered source list identical to the final formatter's/, "news prompt numbering must stay aligned with final source filtering");
 assert.match(source, /filterFreshNewsResults\(\[item\], now, query\)\.length/, "news prompt must filter stale items before assigning source numbers");
 assert.match(source, /isNewsItemWithinRequestedScope\(item, requestedScope\)/, "news prompt must filter out-of-scope items before assigning source numbers");
+assert.match(source, /const newsCorroboration = isNewsQuery\s*\? getQualifiedNewsCorroborators\(item\)\.map\(source =>/, "news model prompt must receive only qualified corroborating sources");
+assert.match(source, /corroboratingSources: getQualifiedNewsCorroborators\(item\)/, "API response must expose only qualified corroborating sources");
 assert.match(source, /zero-cost mode/);
 assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,220}searchResults\.length/);
 assert.match(source, /searchGdeltNewsFallback\(\{[\s\S]{0,180}targetQuery,[\s\S]{0,80}maxRecords: 12/);
