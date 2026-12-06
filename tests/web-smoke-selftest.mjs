@@ -221,6 +221,18 @@ const digestTitleStart = worker.indexOf("function isMultiTopicNewsDigestTitle(ti
 const digestTitleEnd = worker.indexOf("\nfunction isIndiaFocusedNewsItem", digestTitleStart);
 assert.ok(digestTitleStart >= 0 && digestTitleEnd > digestTitleStart, "multi-topic digest title helper must exist");
 const isMultiTopicNewsDigestTitle = new Function("cleanText", worker.slice(digestTitleStart, digestTitleEnd) + "\nreturn isMultiTopicNewsDigestTitle;")(value => String(value || "").replace(/\s+/g, " ").trim());
+const headlineAnchorStart = worker.indexOf("function hasNewsHeadlineAnchorMismatch(");
+const headlineAnchorEnd = worker.indexOf("\nfunction hasUnsupportedNewsHeadlineMix(", headlineAnchorStart);
+assert.ok(headlineAnchorStart >= 0 && headlineAnchorEnd > headlineAnchorStart, "bilingual headline source-binding guard must exist");
+const hasNewsHeadlineAnchorMismatch = new Function(worker.slice(headlineAnchorStart, headlineAnchorEnd) + "\nreturn hasNewsHeadlineAnchorMismatch;")();
+assert.equal(hasNewsHeadlineAnchorMismatch(
+  "52 में से 21 बैंकों ने पीएम विद्यालक्ष्मी योजना के तहत शिक्षा ऋण नहीं दिया",
+  "Foreign investors fret over onerous disclosure rules"
+), true, "translated headline from another event must be rejected");
+assert.equal(hasNewsHeadlineAnchorMismatch(
+  "विदेशी निवेशक कठोर प्रकटीकरण नियमों से चिंतित",
+  "Foreign investors fret over onerous disclosure rules"
+), false, "correct Hindi translation must pass source-anchor validation");
 const newsFormatterStart = worker.indexOf("function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = false, requireFiveCategories = false, allowGlobalNews = false, requestedScope = \"India\", singleStoryRequest = false, newsQuery = \"\", requireNewsSummary = true) {");
 const newsFormatterEnd = worker.indexOf("\n}\n", newsFormatterStart);
 assert.ok(newsFormatterStart >= 0 && newsFormatterEnd > newsFormatterStart, "daily-news formatter must exist");
@@ -250,7 +262,7 @@ const formatCurrentNewsSummaryReply = new Function(
   "formatHindiNewsCount", "buildNewsDigestNote",
   "dedupeNewsResults", "cleanText", "formatNewsPublishedAt",
   "hasMixedScriptToken", "hasUnsupportedNumericClaim", "hasUnsupportedCertaintyClaim",
-  "hasUnsupportedNewsHeadlineMix", "hasUntranslatedEnglishHeadline", "hasIncorrectOverallAqiCategory", "isIndiaFocusedNewsItem", "isNewsItemWithinRequestedScope", "hasKnownContradictedNewsFact", "hasUnsupportedCourtDisposition",
+  "hasUnsupportedNewsHeadlineMix", "hasNewsHeadlineAnchorMismatch", "hasUntranslatedEnglishHeadline", "hasIncorrectOverallAqiCategory", "isIndiaFocusedNewsItem", "isNewsItemWithinRequestedScope", "hasKnownContradictedNewsFact", "hasUnsupportedCourtDisposition",
   "classifyRequestedNewsCategory", "getIndiaDayStartTimestamp", "getNewsFreshnessStartTimestamp", "filterFreshNewsResults", "isNewsResultPageTitleMismatch", "hasUnsupportedNewsSummaryTopic", "hasHeadlineSummaryTopicConflict", "hasUnsupportedNewsLocationClaim", "isMultiTopicNewsDigestTitle", "getVerifiedNewsUpdatedAt", "getQualifiedNewsCorroborators", "canonicalNewsUrl",
   worker.slice(newsFormatterStart, newsFormatterEnd + 3) + "\nreturn formatCurrentNewsSummaryReply;"
 )(
@@ -263,6 +275,7 @@ const formatCurrentNewsSummaryReply = new Function(
   () => false,
   hasUnsupportedCertaintyClaim,
   new Function("cleanText", worker.slice(worker.indexOf("function hasUnsupportedNewsHeadlineMix("), worker.indexOf("\n}\n", worker.indexOf("function hasUnsupportedNewsHeadlineMix(")) + 3) + "\nreturn hasUnsupportedNewsHeadlineMix;")(value => String(value || "").replace(/\s+/g, " ").trim()),
+  hasNewsHeadlineAnchorMismatch,
   new Function(worker.slice(worker.indexOf("function hasUntranslatedEnglishHeadline("), worker.indexOf("\n}\n", worker.indexOf("function hasUntranslatedEnglishHeadline(")) + 3) + "\nreturn hasUntranslatedEnglishHeadline;")(),
   new Function(worker.slice(worker.indexOf("function hasIncorrectOverallAqiCategory("), worker.indexOf("\n}\n", worker.indexOf("function hasIncorrectOverallAqiCategory(")) + 3) + "\nreturn hasIncorrectOverallAqiCategory;")(),
   isIndiaFocusedNewsItem,
