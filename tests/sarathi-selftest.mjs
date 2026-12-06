@@ -1220,6 +1220,21 @@ assert.equal(
   "ambiguous generic date metadata must not override the article publication timestamp"
 );
 
+// RSS pubDate must not be mistaken for publication when it duplicates "Last Updated".
+const trustedPublishedStart = source.indexOf("function getTrustedNewsPublishedAt(feedPublishedAt, pagePublishedAt, pageUpdatedAt) {");
+const trustedPublishedEnd = source.indexOf("\n}", trustedPublishedStart);
+assert.ok(trustedPublishedStart >= 0 && trustedPublishedEnd > trustedPublishedStart,
+  "RSS/page publication-time reconciliation helper must exist");
+const getTrustedNewsPublishedAt = new Function(
+  source.slice(trustedPublishedStart, trustedPublishedEnd + 2) + "\nreturn getTrustedNewsPublishedAt;"
+)();
+assert.equal(getTrustedNewsPublishedAt("2026-12-06T02:05:00.000Z", "", "2026-12-06T02:05:00.000Z"), "",
+  "RSS pubDate identical to modified time must not be reported as publication");
+assert.equal(getTrustedNewsPublishedAt("2026-12-06T02:05:00.000Z", "2026-12-06T01:00:00.000Z", "2026-12-06T02:05:00.000Z"), "2026-12-06T01:00:00.000Z",
+  "explicit article publication metadata must win when RSS pubDate is its update time");
+assert.equal(getTrustedNewsPublishedAt("2026-12-06T02:05:00.000Z", "", "2026-12-06T03:05:00.000Z"), "2026-12-06T02:05:00.000Z",
+  "RSS publication time may be used when distinct from article update time");
+
 // Publisher-page update-date extraction must be separate from original publication date.
 const modifiedDateStart = source.indexOf("function extractNewsModifiedDateFromHtml(html, now = Date.now()) {");
 const modifiedDateEnd = source.indexOf("\n}", modifiedDateStart);
