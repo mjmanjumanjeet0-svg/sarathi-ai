@@ -615,7 +615,7 @@ assert.equal(shouldShowSearchSources({ searchAttempted: false, showSources: fals
 assert.equal(shouldShowSearchSources({ searchAttempted: true, sources: [] }), false, "empty search results must not create an empty source list");
 assert.equal(shouldShowSearchSources({ searchAttempted: true, reply: "खबर 1: भारत की खबर\\nप्रकाशक: example.com\\nमूल लिंक:", sources: [{ title: "India news", url: "https://example.com/india" }] }), true, "show source cards if inline news links are missing");
 assert.equal(shouldShowSearchSources({ searchAttempted: true, reply: "खबर 1: भारत की खबर\\nप्रकाशक: example.com\\nप्रकाशित: आज\\nमूल लिंक: https://example.com/india", sources: [{ title: "India news", url: "https://example.com/india" }] }), false, "avoid duplicate source cards when inline news links are present");
-assert.equal(shouldShowSearchSources({ searchAttempted: true, reply: "खबर 1\\nमूल अंग्रेज़ी शीर्षक: Headline\\nपूरा हिंदी अनुवाद: शीर्षक\\nप्रकाशक: example.com\\nप्रकाशित: आज\\nमूल लिंक: https://example.com/india", sources: [{ title: "India news", url: "https://example.com/india" }] }), false,
+assert.equal(shouldShowSearchSources({ searchAttempted: true, reply: "खबर 1\nमूल अंग्रेज़ी शीर्षक: Headline\nपूरा हिंदी अनुवाद: शीर्षक\nप्रकाशक: example.com\nप्रकाशित: आज\nमूल लिंक: https://example.com/india", sources: [{ title: "India news", url: "https://example.com/india" }] }), false,
   "new separate original/Hindi headline layout must not render duplicate source cards when inline links are present");
 const escapeStart = app.indexOf("function escapeHTML(value) {");
 const escapeEnd = app.indexOf("\n}\n", escapeStart);
