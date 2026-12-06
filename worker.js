@@ -3168,23 +3168,23 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
       continue;
     }
     if (requireFiveCategories && entry.category && entry.category !== items[index]?.requestedCategory) { rejectCounts.categoryMismatch++; continue; }
-    if (hasKnownContradictedNewsFact(entry.headline + " " + entry.summary)) { rejectCounts.knownFactConflict++; continue; }
-    if (hasIncorrectOverallAqiCategory(entry.headline + " " + entry.summary)) { rejectCounts.aqi++; continue; }
+    if (hasKnownContradictedNewsFact(entry.headline + (requireNewsSummary ? " " + entry.summary : ""))) { rejectCounts.knownFactConflict++; continue; }
+    if (hasIncorrectOverallAqiCategory(entry.headline + (requireNewsSummary ? " " + entry.summary : ""))) { rejectCounts.aqi++; continue; }
     // Count Hindi sentence punctuation and terminal periods, but ignore initials such as "V." and abbreviations so they do not inflate the sentence total.
     const sentenceEnds = entry.summary.match(/[।!?]+|(?<!\b[A-Za-z])\.(?=\s|$)/g) || [];
     if (requireTwoSentences && (sentenceEnds.length < 2 || sentenceEnds.length > 3)) { rejectCounts.sentenceCount++; continue; }
     const relatedEvidence = (Array.isArray(items[index]?.corroboratingSources) ? items[index].corroboratingSources : [])
       .map(source => cleanText((source?.title || "") + " " + (source?.snippet || ""))).join(" ");
     const sourceEvidence = cleanText((items[index]?.title || "") + " " + (items[index]?.snippet || "") + " " + (items[index]?.articleEvidence || "") + " " + (items[index]?.publishedAt || "") + " " + relatedEvidence);
-    const generatedText = entry.headline + " " + entry.summary;
+    const generatedText = entry.headline + (requireNewsSummary ? " " + entry.summary : "");
     if (isNewsResultPageTitleMismatch(items[index])) { rejectCounts.headlineGrounding++; continue; }
-    if (hasUnsupportedNewsSummaryTopic(entry.summary, sourceEvidence)) { rejectCounts.missingEvidence++; continue; }
-    if (hasUnsupportedNewsLocationClaim(entry.summary, sourceEvidence)) { rejectCounts.locationMismatch = (rejectCounts.locationMismatch || 0) + 1; continue; }
-    if (hasHeadlineSummaryTopicConflict(entry.headline, entry.summary, items[index]?.title || "")) { rejectCounts.missingEvidence++; continue; }
+    if (requireNewsSummary && hasUnsupportedNewsSummaryTopic(entry.summary, sourceEvidence)) { rejectCounts.missingEvidence++; continue; }
+    if (requireNewsSummary && hasUnsupportedNewsLocationClaim(entry.summary, sourceEvidence)) { rejectCounts.locationMismatch = (rejectCounts.locationMismatch || 0) + 1; continue; }
+    if (requireNewsSummary && hasHeadlineSummaryTopicConflict(entry.headline, entry.summary, items[index]?.title || "")) { rejectCounts.missingEvidence++; continue; }
     if (hasUnsupportedCourtDisposition(generatedText, sourceEvidence)) { rejectCounts.unsupportedCourtOutcome++; continue; }
     const isAgniveerExtension = /agniveer|अग्निवीर/i.test(sourceEvidence) &&
       /(?:75\s*%|७५\s*प्रतिशत|remaining\s+75|शेष\s+७५)/i.test(sourceEvidence);
-    if (isAgniveerExtension && !/(?:75\s*%|७५\s*(?:प्रतिशत|फीसदी)|शेष\s+७५|पचहत्तर\s*(?:प्रतिशत|फीसदी)?)/i.test(generatedText)) { rejectCounts.agniveerDetail++; continue; }
+    if (requireNewsSummary && isAgniveerExtension && !/(?:75\s*%|७५\s*(?:प्रतिशत|फीसदी)|शेष\s+७५|पचहत्तर\s*(?:प्रतिशत|फीसदी)?)/i.test(generatedText)) { rejectCounts.agniveerDetail++; continue; }
     if (hasMixedScriptToken(generatedText)) {
       rejectCounts.mixedScript++;
       rejectedStoryDetails.push({
@@ -3217,7 +3217,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     if (claimsWestAsiaConflict && !sourceMentionsWestAsiaConflict) { rejectCounts.westAsia++; continue; }
     // A disclaimer about missing evidence is not a news summary. Reject the
     // story instead of replacing its summary with generic filler.
-    if (/(?:उपलब्ध स्रोत|लेख-अंश|स्रोत-अंश).{0,90}(?:पुष्टि नहीं करता|पुष्टि नहीं होती|पर्याप्त जानकारी नहीं|विवरण उपलब्ध नहीं|निष्कर्ष नहीं निकाला जा सकता)/i.test(entry.summary)) { rejectCounts.missingEvidence++; continue; }
+    if (requireNewsSummary && /(?:उपलब्ध स्रोत|लेख-अंश|स्रोत-अंश).{0,90}(?:पुष्टि नहीं करता|पुष्टि नहीं होती|पर्याप्त जानकारी नहीं|विवरण उपलब्ध नहीं|निष्कर्ष नहीं निकाला जा सकता)/i.test(entry.summary)) { rejectCounts.missingEvidence++; continue; }
     const claimsCause = /(?:के कारण|की वजह से|के चलते|के फलस्वरूप|का कारण बना|कारण बना|की बदौलत)/i.test(generatedText);
     const sourceExplicitlyStatesCause = /(?:because of|due to|caused by|attributed to|triggered by|owing to|as a result of|के कारण|की वजह से|के चलते|की बदौलत)/i.test(sourceEvidence);
     if (claimsCause && !sourceExplicitlyStatesCause) { rejectCounts.unsupportedCause++; continue; }
