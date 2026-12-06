@@ -599,6 +599,18 @@ for (const src of scriptFiles) {
 const sourceHelperStart = app.indexOf("function shouldShowSearchSources(data) {");
 const sourceHelperEnd = app.indexOf("\n}\n", sourceHelperStart);
 assert.ok(sourceHelperStart >= 0 && sourceHelperEnd > sourceHelperStart, "automatic-search source visibility helper must exist");
+const inlineNewsUrlStart = app.indexOf("function hasInlineNewsArticleUrl(text) {");
+const inlineNewsUrlEnd = app.indexOf("\n}\n", inlineNewsUrlStart);
+assert.ok(inlineNewsUrlStart >= 0 && inlineNewsUrlEnd > inlineNewsUrlStart, "inline original-news URL helper must exist");
+const hasInlineNewsArticleUrl = new Function(
+  app.slice(inlineNewsUrlStart, inlineNewsUrlEnd + 3) + "\nreturn hasInlineNewsArticleUrl;"
+)();
+assert.equal(hasInlineNewsArticleUrl("मूल लेख का सीधा लिंक: https://example.com/story"), true,
+  "the Worker’s current direct-article-link label must be recognized");
+assert.equal(hasInlineNewsArticleUrl("मूल लेख का सीधा लिंक: उपलब्ध नहीं"), false,
+  "a missing direct article URL must not count as a usable link");
+assert.equal(hasInlineNewsArticleUrl("मूल लिंक: https://example.com/story"), true,
+  "legacy original-link labels must remain supported");
 const shouldShowSearchSources = new Function(
   "safeSourceUrl",
   app.slice(sourceHelperStart, sourceHelperEnd + 3) + "\nreturn shouldShowSearchSources;"
@@ -617,6 +629,8 @@ assert.equal(shouldShowSearchSources({ searchAttempted: true, reply: "खबर 
 assert.equal(shouldShowSearchSources({ searchAttempted: true, reply: "खबर 1: भारत की खबर\\nप्रकाशक: example.com\\nप्रकाशित: आज\\nमूल लिंक: https://example.com/india", sources: [{ title: "India news", url: "https://example.com/india" }] }), false, "avoid duplicate source cards when inline news links are present");
 assert.equal(shouldShowSearchSources({ searchAttempted: true, reply: "खबर 1\nमूल अंग्रेज़ी शीर्षक: Headline\nपूरा हिंदी अनुवाद: शीर्षक\nप्रकाशक: example.com\nप्रकाशित: आज\nमूल लिंक: https://example.com/india", sources: [{ title: "India news", url: "https://example.com/india" }] }), false,
   "new separate original/Hindi headline layout must not render duplicate source cards when inline links are present");
+assert.equal(shouldShowSearchSources({ searchAttempted: true, reply: "खबर 1\nमूल अंग्रेज़ी शीर्षक: Headline\nपूरा हिंदी अनुवाद: शीर्षक\nप्रकाशक: example.com\nप्रकाशित: आज\nमूल लेख का सीधा लिंक: https://example.com/india", sources: [{ title: "India news", url: "https://example.com/india" }] }), false,
+  "the Worker’s current direct-article-link label must not create a duplicate source panel");
 const escapeStart = app.indexOf("function escapeHTML(value) {");
 const escapeEnd = app.indexOf("\n}\n", escapeStart);
 const safeUrlStart = app.indexOf("function safeSourceUrl(value) {");
