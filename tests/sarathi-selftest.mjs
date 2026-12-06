@@ -205,6 +205,29 @@ assert.equal(hasUntranslatedEnglishHeadlineTest(
   "21 of 52 banks disburse no education loans under PM Vidyalakshmi scheme"
 ), false, "a Hindi headline must not be rejected solely because its source is English");
 
+// Cross-language story binding: a translated Hindi headline must still match
+// the distinctive event anchors in the exact English source article.
+const anchorHelperStart = source.indexOf("function hasNewsHeadlineAnchorMismatch(");
+const anchorHelperEnd = source.indexOf("\\nfunction hasUnsupportedNewsHeadlineMix(", anchorHelperStart);
+if (!(anchorHelperStart >= 0 && anchorHelperEnd > anchorHelperStart)) throw new Error("hasNewsHeadlineAnchorMismatch must exist in the Worker");
+const hasNewsHeadlineAnchorMismatchTest = new Function(source.slice(anchorHelperStart, anchorHelperEnd) + "\\nreturn hasNewsHeadlineAnchorMismatch;")();
+assert.equal(hasNewsHeadlineAnchorMismatchTest(
+  "52 में से 21 बैंकों ने पीएम विद्यालक्ष्मी योजना के तहत शिक्षा ऋण नहीं दिया",
+  "Foreign investors fret over onerous disclosure rules"
+), true, "a translated education-loan headline must not be attached to a foreign-investor disclosure article");
+assert.equal(hasNewsHeadlineAnchorMismatchTest(
+  "विदेशी निवेशक कठोर प्रकटीकरण नियमों से चिंतित",
+  "Foreign investors fret over onerous disclosure rules"
+), false, "the correct Hindi translation must match its source event anchors");
+assert.equal(hasNewsHeadlineAnchorMismatchTest(
+  "भारतीय तेल निगम तमिलनाडु में हरित अमोनिया परियोजना स्थापित करेगा",
+  "Indian Oil in talks with foreign customers to sell green ammonia from Tamil Nadu unit"
+), false, "a green-ammonia headline must match the Indian Oil source");
+assert.equal(hasNewsHeadlineAnchorMismatchTest(
+  "विदेशी निवेशक प्रकटीकरण नियमों से चिंतित",
+  "Indian Oil in talks with foreign customers to sell green ammonia from Tamil Nadu unit"
+), true, "a foreign-investor headline must not be attached to an Indian Oil green-ammonia article");
+
 // Numeric evidence validation must normalize both international and Indian digit grouping.
 const numericHelperStart = source.indexOf("function hasUnsupportedNumericClaim(");
 const numericHelperEnd = source.indexOf("\nfunction hasUntranslatedEnglishHeadline(", numericHelperStart);
