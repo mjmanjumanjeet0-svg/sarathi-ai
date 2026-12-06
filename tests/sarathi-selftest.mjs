@@ -171,6 +171,16 @@ assert.match(source, /const shortfall = !singleStoryRequest && count < 5/,
 assert.equal((source.split('isGlobalNewsQuery(userText), requestedNewsScope || "India", isSingleRequestedNewsStory(userText), userText, !isHeadlineTranslationOnlyRequest(userText))').length - 1), 2,
   "both first-pass and repair summaries must receive headline-only intent");
 
+// Numeric evidence validation must normalize both international and Indian digit grouping.
+const numericHelperStart = source.indexOf("function hasUnsupportedNumericClaim(");
+const numericHelperEnd = source.indexOf("\nfunction hasUntranslatedEnglishHeadline(", numericHelperStart);
+if (!(numericHelperStart >= 0 && numericHelperEnd > numericHelperStart)) throw new Error("hasUnsupportedNumericClaim must exist in the Worker");
+const hasUnsupportedNumericClaim = new Function(source.slice(numericHelperStart, numericHelperEnd) + "\nreturn hasUnsupportedNumericClaim;")();
+assert.deepEqual(hasUnsupportedNumericClaim("परियोजना 5,00,000 टन प्रति वर्ष", "plant capacity 500,000 tonnes per annum", true), [], "Indian and international thousands grouping must compare as the same number");
+assert.deepEqual(hasUnsupportedNumericClaim("परियोजना 500,000 टन प्रति वर्ष", "plant capacity 5,00,000 tonnes per annum", true), [], "international and Indian thousands grouping must compare as the same number");
+assert.deepEqual(hasUnsupportedNumericClaim("परियोजना 5,00,000 टन प्रति वर्ष", "plant capacity 400,000 tonnes per annum", true), ["500000"], "different numeric claims must still be rejected");
+assert.match(source, /if \(claimsCause && !sourceExplicitlyStatesCause\) \{[\s\S]{0,180}addRejectedEvidenceDetail\("unsupportedCause"\)/, "unsupported-cause rejections must include bounded diagnostic evidence");
+
 // News JSON repair must preserve exact story-to-source ordering.
 const normalizeNewsSummaryRepairText = (() => {
   const start = source.indexOf("function normalizeNewsSummaryRepairText(");
