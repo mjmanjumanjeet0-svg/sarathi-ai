@@ -799,6 +799,12 @@ assert.ok(source.includes("function isBiharCapitalQuestion(text)"), "Bihar capit
 assert.ok(source.includes("const isEducationNewsQuestion = isCurrentNewsQuestion") &&
   source.includes("India latest education news published today: school education, universities and colleges"),
   "current education-news requests must use a focused India education search instead of the general news digest");
+assert.ok(source.includes("function isEducationNewsQuery(query)") &&
+  source.includes("function isEducationNewsItem(item)"),
+  "education-news requests must have a dedicated final relevance validator");
+assert.ok(source.includes("isEducationNewsQuery(newsQuery) && !isEducationNewsItem(item)") &&
+  source.includes("isEducationNewsQuery(query) && !isEducationNewsItem(item)"),
+  "irrelevant search results must be removed from both model context and final news output for education-news requests");
 assert.ok(source.includes("reply: \"बिहार की राजधानी पटना है।\""), "Bihar capital must return a clean deterministic answer");
 assert.ok(source.includes("refersToPriorContext"), "old chat history must be passed only for explicit follow-ups");
 assert.ok(source.includes("के लिए आज ही प्रकाशित और तारीख-जाँचे गए भरोसेमंद समाचार परिणाम नहीं मिले। बिना पुष्टि वाली खबरें शामिल नहीं की गई हैं।"), "news search failures must not expose provider diagnostics");
