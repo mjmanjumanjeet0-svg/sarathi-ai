@@ -1544,7 +1544,7 @@ assert.equal(headlineMeaningMismatchForTest(
 ), false, "claim language in the source may correctly remain 'दावा' in Hindi");
 assert.ok(source.includes("const translationModels = [...new Set([")),
   "headline translation fallback must attempt both configured models");
-assert.ok(source.includes("if (validCount === translationItems.length) break")),
+assert.ok(source.includes("if (validCount === translationItems.length) break"),
   "translation retry may stop early only when every headline passes validation");
 assert.match(source, /!hasHeadlineTranslationSemanticMismatch\(item\.title, hindiTitle\)/,
   "headline translation semantic guard must run before a generated translation is displayed");
