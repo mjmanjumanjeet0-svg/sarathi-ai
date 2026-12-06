@@ -1074,6 +1074,18 @@ assert.match(source, /अलग अपडेट समय उपलब्ध न
   "final news output must explicitly disclose when publisher update time is unavailable");
 
 
+// Every rendered news story must expose the requested link and confirmation fields.
+assert.match(source, /\\nमूल लेख का सीधा लिंक: "/,
+  "main news output must label the original article URL explicitly");
+assert.match(source, /\\nदूसरे स्वतंत्र स्रोत का सीधा लिंक: "/,
+  "main news output must always include a separate second-source URL field");
+assert.match(source, /उपलब्ध नहीं—दूसरी स्वतंत्र रिपोर्ट नहीं मिली/,
+  "missing second-source URL must be stated explicitly, never fabricated");
+assert.match(source, /\\nपुष्टि की स्थिति: "/,
+  "main news output must state the corroboration status explicitly");
+assert.match(source, /दूसरी संबंधित रिपोर्ट मिली; संपादकीय स्वतंत्रता अप्रमाणित/,
+  "a related second report must not be overstated as proven editorial independence");
+
 // Strict education-news safeguards.
 assert.match(source, /const educationOnlyRequest = isEducationNewsQuery\(userText\)/,
   "education cross-checks must use the education-only candidate gate");
