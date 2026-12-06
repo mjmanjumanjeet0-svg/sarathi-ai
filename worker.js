@@ -4460,6 +4460,9 @@ export default {
             Boolean(cleanText(item?.pageTitle || "")) &&
             !isNewsResultPageTitleMismatch(item)
           );
+          // Apply the primary-page gate even when no secondary search results exist.
+          // Otherwise unfiltered search results could leak mismatched or unreadable headlines.
+          searchResults = baseItems;
           const baseUrls = new Set(baseItems.map(item => canonicalNewsUrl(item.url)).filter(Boolean));
           // Keep the primary records separate while rebuilding event groups. A
           // flattened secondary record has no fetched article evidence and cannot
