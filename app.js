@@ -785,6 +785,7 @@ function shouldShowSearchSources(data) {
   // Hide the extra panel only when the inline digest really contains article URLs.
   // If an inline link is blank or missing, keep the verified source cards visible.
   const replyText = String(data?.reply || "");
+  // Accept both the legacy colon heading and the new two-line original/Hindi heading.
   const isInlineNewsList = /(?:^|\n)खबर\s*1(?:\s*\([^)]*\))?(?::|\n)/i.test(replyText) &&
     replyText.includes("प्रकाशक:") && replyText.includes("प्रकाशित:");
   const hasInlineArticleUrl = /मूल लिंक:\s*https:\/\/[^\s]+/i.test(replyText);
