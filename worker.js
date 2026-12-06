@@ -1294,6 +1294,7 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
       const meta = html.match(/<meta\b[^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']{30,})["'][^>]*>/i) ||
         html.match(/<meta\b[^>]*content=["']([^"']{30,})["'][^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*>/i);
       const description = meta ? cleanText(meta[1]).slice(0, 900) : "";
+      const articleBodyRead = cleanText(body).length >= 180;
       const evidence = cleanText((body || description).slice(0, 5200));
       return {
         ...item,
@@ -1305,6 +1306,7 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
         updateDateSource: pageUpdatedAt ? "publisher_page_metadata" : "missing",
         publicationDateSource: item.feedPublishedAt ? "publisher_rss_pubdate" : pagePublishedAt ? "publisher_page_metadata" : "missing",
         articleFetchStatus: "opened",
+        articleBodyRead,
         articleHttpStatus: response.status,
         articleContentType: contentType,
         articleFinalUrl: response.url || item.url,
@@ -4466,6 +4468,7 @@ export default {
           // could be paired with a different outlet's copy and mislabeled independent.
           const baseItems = (await enrichNewsArticleEvidence(searchResults.slice(0, 5), 5)).filter(item =>
             item?.articleFetchStatus === "opened" &&
+            item?.articleBodyRead === true &&
             cleanText(item?.articleEvidence || "").length >= 180 &&
             Boolean(cleanText(item?.pageTitle || "")) &&
             !isNewsResultPageTitleMismatch(item)
@@ -4552,6 +4555,7 @@ export default {
         if (isCurrentNewsQuestion && !isSpecificCourtNewsQuery(userText)) {
           searchResults = searchResults.filter(item =>
             item?.articleFetchStatus === "opened" &&
+            item?.articleBodyRead === true &&
             cleanText(item?.articleEvidence || "").length >= 180 &&
             Boolean(cleanText(item?.pageTitle || "")) &&
             !isNewsResultPageTitleMismatch(item)
@@ -5564,7 +5568,7 @@ export default {
         publisher: item.publisher || "",
         httpStatus: item.articleHttpStatus ?? null,
         fetchStatus: item.articleFetchStatus || "NOT_FETCHED",
-        articleRead: cleanText(item.articleEvidence || "").length >= 180,
+        articleRead: item.articleBodyRead === true,
         pageTitle: item.pageTitle || null,
         titleMatched: item.pageTitle ? !isNewsResultPageTitleMismatch(item) : null,
         cache: item.articleCacheStatus || "NOT_FETCHED",
@@ -5618,7 +5622,7 @@ export default {
         publisher: item.publisher || "",
         articleHttpStatus: item.articleHttpStatus ?? null,
         articleFetchStatus: item.articleFetchStatus || "NOT_FETCHED",
-        articleRead: cleanText(item.articleEvidence || "").length >= 180,
+        articleRead: item.articleBodyRead === true,
         pageTitle: item.pageTitle || "",
         articleCacheStatus: item.articleCacheStatus || "NOT_FETCHED",
         publishedAt: item.publishedAt || "",
