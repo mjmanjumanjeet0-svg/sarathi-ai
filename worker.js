@@ -2985,7 +2985,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
       "\nप्रकाशक: " + publisher +
       "\nमूल लिंक: " + items[index].url +
       "\nप्रकाशित: " + formatNewsPublishedAt(items[index].publishedAt) +
-      "\nअपडेट: " + (items[index].updatedAt ? formatNewsPublishedAt(items[index].updatedAt) : "अपडेट की तारीख उपलब्ध नहीं") +
+      "\nअपडेट: " + (getVerifiedNewsUpdatedAt(items[index]) ? formatNewsPublishedAt(getVerifiedNewsUpdatedAt(items[index])) : "अलग अपडेट समय उपलब्ध नहीं") +
       corroborationText + "\n" + basisText + (items[index]?.officialRecordStatus === "मिला" ? "\nआधिकारिक अदालत रिकॉर्ड: मिला — " + items[index].officialRecordUrl : (items[index]?.officialRecordStatus === "नहीं मिला" ? "\nआधिकारिक अदालत रिकॉर्ड: आधिकारिक पोर्टल की खोज में इस खबर से मेल खाता आदेश/केस रिकॉर्ड नहीं मिला; इसलिए आधिकारिक रिकॉर्ड से पुष्टि उपलब्ध नहीं है।" : "")));
     if (items[index]?.requestedCategory) acceptedCategories.push(items[index].requestedCategory);
   }
