@@ -951,7 +951,28 @@ assert.equal(
   "",
   "publication metadata must not be mistaken for an update timestamp"
 );
-assert.match(source, /updatedAt: pageUpdatedAt \|\| item\.updatedAt/,
-  "article enrichment must preserve a separate publisher update timestamp");
+assert.match(source, /updatedAt: pageUpdatedAt \|\| ""/,
+  "article enrichment must use only publisher-page modified time, never RSS publication/update fallback");
+assert.match(source, /updateDateSource: pageUpdatedAt \? "publisher_page_metadata" : "missing"/,
+  "update timestamp provenance must be publisher-page based");
+assert.match(source, /function getVerifiedNewsUpdatedAt\(item\)/,
+  "a verified update must be later than the publication timestamp");
 assert.match(source, /अपडेट की तारीख उपलब्ध नहीं/,
   "final news output must explicitly disclose when publisher update time is unavailable");
+
+
+// Strict education-news safeguards.
+assert.match(source, /const educationOnlyRequest = isEducationNewsQuery\(userText\)/,
+  "education cross-checks must use the education-only candidate gate");
+assert.match(source, /!educationOnlyRequest \|\| isEducationNewsItem\(candidate\)/,
+  "non-education articles must never corroborate an education story");
+assert.match(source, /function getNewsPublisherKey\(value\)/,
+  "publisher identity must collapse subdomains and common multi-part domains");
+assert.match(source, /function hasLikelySyndicatedCopy\(primary, candidate\)/,
+  "near-identical cross-domain copy must not count as independent reporting");
+assert.match(source, /if \(currentAgency \|\| primaryAgency\) continue/,
+  "known wire-agency attribution must disqualify a corroborator");
+assert.match(source, /अलग अपडेट समय उपलब्ध नहीं/,
+  "missing update time must not be replaced with publication time");
+assert.match(source, /हिंदी अनुवाद: मॉडल सत्यापन पूरा न होने के कारण उपलब्ध नहीं/,
+  "fallback must not present the original headline as its Hindi translation");
