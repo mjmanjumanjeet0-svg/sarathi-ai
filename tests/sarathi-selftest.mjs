@@ -27,7 +27,7 @@ for (const url of [
   "https://bbc.co.uk/news/example",
   "https://bbc.com/news/canonical-host"
 ]) {
-  const originalHost = new URL(url).hostname.toLowerCase().replace(/^www\\./, "");
+  const originalHost = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
   assert.equal(isSafeNewsArticleRedirectUrl(url, originalHost), true, "same-host HTTPS URL should be allowed: " + url);
 }
 for (const url of [
@@ -656,7 +656,7 @@ const getQualifiedNewsCorroborators = new Function(
   source.slice(qualifiedStart, qualifiedEnd + 2) + "\nreturn getQualifiedNewsCorroborators;"
 )(
   value => {
-    try { return new URL(value).hostname.replace(/^www\\./, ""); } catch { return ""; }
+    try { return new URL(value).hostname.replace(/^www\./, ""); } catch { return ""; }
   },
   () => "",
   () => false,
