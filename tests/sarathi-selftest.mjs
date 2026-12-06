@@ -59,6 +59,8 @@ assert.equal(isSafeNewsArticleRedirectUrl("https://bbc.com/news", ""), false,
 // Primary news pages must be opened, contain readable article evidence, and match the search headline.
 assert.match(source, /const baseItems = \(await enrichNewsArticleEvidence\(searchResults\.slice\(0, 5\), 5\)\)\.filter\(item =>[\s\S]{0,300}articleFetchStatus === "opened"[\s\S]{0,200}articleEvidence[\s\S]{0,180}pageTitle[\s\S]{0,180}!isNewsResultPageTitleMismatch\(item\)/,
   "primary news articles must be opened and have readable evidence and a matching publisher page title before display");
+assert.match(source, /searchResults = baseItems;[\\s\\S]{0,300}if \\(crossCandidates\\.length\\)/,
+  "primary page validation must filter the final list even when no secondary candidates are found");
 const titleMismatchHelpersStart = source.indexOf("function newsTitleTokens(");
 const titleMismatchHelpersEnd = source.indexOf("\nfunction hasHeadlineSummaryTopicConflict(", titleMismatchHelpersStart);
 assert.ok(titleMismatchHelpersStart >= 0 && titleMismatchHelpersEnd > titleMismatchHelpersStart,
