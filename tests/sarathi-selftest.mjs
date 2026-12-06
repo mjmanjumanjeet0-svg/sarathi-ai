@@ -622,6 +622,22 @@ assert.match(source, /केवल भारतीय समय \(Asia\/Kolkata\
 assert.match(source, /requestBody\.startPublishedDate = new Date\(now\.getTime\(\) - 48 \* 60 \* 60 \* 1000\)\.toISOString\(\)/,
   "Exa must receive an exact rolling 48-hour start date for explicit requests");
 assert.match(source, /searchResults = globalNewsDigest[\s\S]{0,140}selectDiverseGlobalNewsResults\(searchResults, 8\)[\s\S]{0,100}:\s*searchResults\.slice\(0, 8\)/, "global news must use publisher diversity while general news retains separate stories");
+const globalCoverageStart = source.indexOf("const globalPublishers = new Set(searchResults");
+const globalCoverageEnd = source.indexOf("const globalCoverageMissing", globalCoverageStart);
+assert.ok(globalCoverageStart >= 0 && globalCoverageEnd > globalCoverageStart, "global coverage publisher check must exist");
+const globalCoverageCode = source.slice(globalCoverageStart, globalCoverageEnd);
+assert.ok(globalCoverageCode.includes('getNewsPublisherKey(item?.url || "")'),
+  "global coverage must count normalized publisher organizations rather than hostnames");
+assert.ok(!globalCoverageCode.includes("new URL(item.url).hostname"),
+  "subdomains of one newsroom must not satisfy the two-publisher minimum");
+const publisherKeyStart = source.indexOf("function getNewsPublisherKey(value) {");
+const publisherKeyEnd = source.indexOf("\nfunction isSafeNewsArticleRedirectUrl", publisherKeyStart);
+assert.ok(publisherKeyStart >= 0 && publisherKeyEnd > publisherKeyStart, "publisher normalization helper must exist");
+const getNewsPublisherKey = new Function(source.slice(publisherKeyStart, publisherKeyEnd) + "\nreturn getNewsPublisherKey;")();
+assert.equal(getNewsPublisherKey("https://hindi.news18.com/news/example"), getNewsPublisherKey("https://news18.com/news/example"),
+  "News18 subdomains must normalize to one publisher organization");
+assert.notEqual(getNewsPublisherKey("https://bbc.com/news/example"), getNewsPublisherKey("https://reuters.com/world/example"),
+  "different news organizations must remain distinct");
 
 const agencyStart = source.indexOf("function detectNewsWireAgency(item) {");
 const groupEnd = source.indexOf("\nfunction dedupeNewsPublishers", agencyStart);
