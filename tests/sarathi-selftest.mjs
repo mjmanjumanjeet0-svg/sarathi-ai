@@ -1022,6 +1022,30 @@ assert.equal(formatNewsPublishedAt("not-a-date"), "प्रकाशित त�
 assert.ok(source.includes("पिछले\\\\s*48") === false,
   "final education relevance check must not contain an over-escaped 48-hour pattern");
 
+// Publisher-page publication metadata must be distinct from modified metadata.
+const publishedDateStart = source.indexOf("function extractNewsPublishedDateFromHtml(html, now = Date.now()) {");
+const publishedDateEnd = source.indexOf("\n}", publishedDateStart);
+assert.ok(publishedDateStart >= 0 && publishedDateEnd > publishedDateStart,
+  "publisher publication-date extractor must exist");
+const extractNewsPublishedDateFromHtml = new Function(
+  source.slice(publishedDateStart, publishedDateEnd + 2) + "\nreturn extractNewsPublishedDateFromHtml;"
+)();
+assert.equal(
+  extractNewsPublishedDateFromHtml('<meta property="article:published_time" content="2026-12-06T08:29:00+05:30"><meta property="article:modified_time" content="2026-12-06T09:15:00+05:30">'),
+  "2026-12-06T02:59:00.000Z",
+  "publication extractor must select published time and ignore later modified time"
+);
+assert.equal(
+  extractNewsPublishedDateFromHtml('<meta property="article:modified_time" content="2026-12-06T09:15:00+05:30">'),
+  "",
+  "modified time alone must never be treated as original publication time"
+);
+assert.equal(
+  extractNewsPublishedDateFromHtml('<meta property="article:published_time" content="2026-12-07T08:29:00+05:30">', Date.parse("2026-12-06T12:00:00Z")),
+  "",
+  "future publication timestamps must be rejected"
+);
+
 // Publisher-page update-date extraction must be separate from original publication date.
 const modifiedDateStart = source.indexOf("function extractNewsModifiedDateFromHtml(html, now = Date.now()) {");
 const modifiedDateEnd = source.indexOf("\n}", modifiedDateStart);
