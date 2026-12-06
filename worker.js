@@ -2707,13 +2707,24 @@ function buildNewsDigestNote(shortfall = "") {
   return "ध्यान दें: " + notes.join(" ");
 }
 
+function isEducationNewsQuery(query) {
+  return /(शिक्षा|शैक्षणिक|स्कूल|विद्यालय|कॉलेज|विश्वविद्यालय|छात्र|विद्यार्थी|परीक्षा|education|school|university|college|student|academic)/i.test(String(query || "")) &&
+    /(खबर|समाचार|न्यूज़|न्यूज|news|ताज़ा|ताजा|latest|today|आज|पिछले\\s*48)/i.test(String(query || ""));
+}
+
+function isEducationNewsItem(item) {
+  const evidence = cleanText([item?.title || "", item?.snippet || ""].join(" "));
+  return /(शिक्षा|शैक्षणिक|स्कूल|विद्यालय|कॉलेज|विश्वविद्यालय|छात्र|विद्यार्थी|परीक्षा|प्रवेश|एडमिट कार्ड|बोर्ड परीक्षा|पाठ्यक्रम|छात्रवृत्ति|शिक्षा मंत्रालय|education|academic|school|university|college|student|exam|entrance|admission|scholarship|curriculum|NTA|UGC|CBSE|NCERT|AISSEE|RIMC|RIMCEE|JEE|NEET|CUET|CAT|IIT|IIM)/i.test(evidence);
+}
+
 function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = false, requireFiveCategories = false, allowGlobalNews = false, requestedScope = "India", singleStoryRequest = false, newsQuery = "") {
   let items = dedupeNewsResults(results).filter(item => {
     const title = cleanText(item?.title || "");
     const publishedAt = Date.parse(item?.publishedAt || "");
     const now = Date.now();
     // Enforce today's India-local calendar date again at the final display boundary.
-    if (!title || isMultiTopicNewsDigestTitle(title) || isNewsResultPageTitleMismatch(item) || !Number.isFinite(publishedAt) ||
+    if (!title || (isEducationNewsQuery(newsQuery) && !isEducationNewsItem(item)) ||
+        isMultiTopicNewsDigestTitle(title) || isNewsResultPageTitleMismatch(item) || !Number.isFinite(publishedAt) ||
         !filterFreshNewsResults([item], now, newsQuery).length ||
         (!allowGlobalNews && !isNewsItemWithinRequestedScope(item, requestedScope))) return false;
     try {
@@ -3017,7 +3028,8 @@ function buildCompactNewsSourceContext(results, requireFiveCategories = false, q
     sourceItems = sourceItems.filter(item => {
       const title = cleanText(item?.title || "");
       const publishedAt = Date.parse(item?.publishedAt || "");
-      if (!title || isMultiTopicNewsDigestTitle(title) || isNewsResultPageTitleMismatch(item) ||
+      if (!title || (isEducationNewsQuery(query) && !isEducationNewsItem(item)) ||
+          isMultiTopicNewsDigestTitle(title) || isNewsResultPageTitleMismatch(item) ||
           !Number.isFinite(publishedAt) || !filterFreshNewsResults([item], now, query).length ||
           (!allowGlobal && !isNewsItemWithinRequestedScope(item, requestedScope))) return false;
       try {
