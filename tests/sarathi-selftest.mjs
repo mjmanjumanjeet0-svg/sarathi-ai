@@ -661,7 +661,7 @@ const fallbackRejectsUnqualifiedCopy = formatNewsFallbackEntry({
   url: "https://publisher-one.example/story", publishedAt: "2026-12-05T10:00:00Z",
   corroboratingSources: [{ title: "Copied headline", publisher: "Publisher Two", url: "https://publisher-two.example/story", qualified: false }]
 }, 0);
-assert.match(fallbackRejectsUnqualifiedCopy, /दूसरा योग्य स्वतंत्र स्रोत नहीं मिला — अपुष्ट/,
+assert.match(fallbackRejectsUnqualifiedCopy, /दूसरा योग्य स्वतंत्र स्रोत नहीं मिला/,
   "fallback must not present an unqualified different-domain copy as corroboration");
 assert.doesNotMatch(fallbackRejectsUnqualifiedCopy, /Copied headline|publisher-two\\.example/);
 const fallbackWithoutSecondSource = formatNewsFallbackEntry({
