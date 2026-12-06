@@ -1682,8 +1682,12 @@ function dedupeNewsResults(results) {
 function detectNewsWireAgency(item) {
   // Only explicit byline/author metadata is attribution evidence. A story that
   // merely mentions Reuters/PTI in its body is not automatically syndicated.
+  const title = cleanText(item?.title || "");
+  const titleAttribution = /^(?:pti|ani|reuters|associated press|ap news|afp|ians)\s*[:|—-]\s*/i.test(title) ||
+    /\s[|—-]\s*(?:pti|ani|reuters|associated press|ap news|afp|ians)$/i.test(title);
   const evidence = cleanText([
-    item?.wireAgency || "", item?.byline || "", item?.author || ""
+    item?.wireAgency || "", item?.byline || "", item?.author || "",
+    titleAttribution ? title : ""
   ].join(" ")).toLowerCase();
   const agencies = [
     { name: "PTI", re: /\b(?:pti|press trust of india)\b/i },
