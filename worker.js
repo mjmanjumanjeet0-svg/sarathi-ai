@@ -4593,14 +4593,50 @@ export default {
           const todayLabel = new Intl.DateTimeFormat("hi-IN", {
             timeZone: INDIA_TIME_ZONE, day: "numeric", month: "long", year: "numeric"
           }).format(new Date());
+          const emptyNewsDiagnostics = {
+            requestStartedAt: newsSearchStartedAt,
+            requestCompletedAt: newsSearchFinishedAt,
+            timeZone: INDIA_TIME_ZONE,
+            searchRequestSent: search.attempted === true,
+            searchApi: search.primaryProvider || search.provider || "Exa",
+            primaryHttpStatus: search.primaryHttpStatus ?? search.httpStatus ?? null,
+            primaryErrorCode: search.primaryErrorCode ?? search.errorCode ?? null,
+            fallbackAttempted: search.fallbackAttempted === true,
+            fallbackApi: search.fallbackProvider ?? null,
+            fallbackHttpStatus: search.fallbackHttpStatus ?? null,
+            fallbackErrorCode: search.fallbackErrorCode ?? null,
+            rawSearchResultCount: search.rawResultCount ?? search.results?.length ?? 0,
+            acceptedArticleCount: 0,
+            searchCache: search.attempted === true ? "MISS" : "NOT_RUN",
+            articlePageLogsAvailable: false,
+            articlePageLogNote: "इस खाली-परिणाम पथ में हर उम्मीदवार URL का fetch परिणाम अभी सुरक्षित नहीं है।"
+          };
+          const emptyNewsReply = todayLabel + " के लिए आज ही प्रकाशित और तारीख-जाँचे गए भरोसेमंद समाचार परिणाम नहीं मिले। बिना पुष्टि वाली खबरें शामिल नहीं की गई हैं।";
+          const emptyNewsAuditText = [
+            "",
+            "तकनीकी खोज लॉग:",
+            "अनुरोध शुरू: " + (emptyNewsDiagnostics.requestStartedAt || "उपलब्ध नहीं"),
+            "अनुरोध पूरा: " + (emptyNewsDiagnostics.requestCompletedAt || "उपलब्ध नहीं"),
+            "सर्च अनुरोध भेजा गया: " + (emptyNewsDiagnostics.searchRequestSent ? "हाँ" : "नहीं"),
+            "API: " + emptyNewsDiagnostics.searchApi,
+            "HTTP Status: " + (emptyNewsDiagnostics.primaryHttpStatus ?? "उपलब्ध नहीं"),
+            "Error Code: " + (emptyNewsDiagnostics.primaryErrorCode || "कोई दर्ज त्रुटि नहीं"),
+            "Fallback: " + (emptyNewsDiagnostics.fallbackAttempted ? emptyNewsDiagnostics.fallbackApi + " (HTTP " + (emptyNewsDiagnostics.fallbackHttpStatus ?? "उपलब्ध नहीं") + ")" : "नहीं चला"),
+            "Fallback Error: " + (emptyNewsDiagnostics.fallbackErrorCode || "कोई दर्ज त्रुटि नहीं"),
+            "खोज परिणाम: " + emptyNewsDiagnostics.rawSearchResultCount,
+            "स्वीकृत मूल लेख: 0",
+            "Search Cache: " + emptyNewsDiagnostics.searchCache,
+            "प्रत्येक URL का लेख-खोलने वाला लॉग: " + emptyNewsDiagnostics.articlePageLogNote
+          ].join("\\n");
           return jsonResponse({
             success: true,
-            reply: todayLabel + " के लिए आज ही प्रकाशित और तारीख-जाँचे गए भरोसेमंद समाचार परिणाम नहीं मिले। बिना पुष्टि वाली खबरें शामिल नहीं की गई हैं।",
+            reply: isNewsExecutionLogQuery(userText) ? emptyNewsReply + emptyNewsAuditText : emptyNewsReply,
             ...dateTime,
             webSearch: true,
             searchAttempted: search.attempted === true,
             searchWarning: "आज की तारीख के अनुरूप कोई सत्यापित खोज परिणाम नहीं मिला।",
             searchUnavailable: true,
+            newsExecutionDiagnostics: emptyNewsDiagnostics,
             providerStatus: search.httpStatus ?? null,
             searchErrorCode: search.errorCode ?? null,
             searchDiagnostics: {
