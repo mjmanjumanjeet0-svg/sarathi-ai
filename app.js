@@ -670,7 +670,8 @@ function renderMessages() {
           const unverifiedNewsTranslation = /हिंदी अनुवाद और सार का सत्यापन पूरा नहीं हुआ|हिंदी शीर्षक\/सार का सत्यापन पूरा नहीं हुआ/i.test(message.content || "");
           meta.textContent = [
             source.publisher || url.hostname,
-            "प्रकाशित: " + formatNewsSourceDate(source.publishedAt)
+            "प्रकाशित: " + formatNewsSourceDate(source.publishedAt),
+            "अपडेट: " + (source.updatedAt ? formatNewsSourceDate(source.updatedAt) : "अलग अपडेट समय उपलब्ध नहीं")
           ].filter(Boolean).join(" · ");
           meta.style.cssText = "display:block;margin:2px 0 7px;color:var(--muted,#777);line-height:1.4";
           if (meta.textContent) item.appendChild(meta);
@@ -698,7 +699,8 @@ function renderMessages() {
               const secondaryMeta = document.createElement("small");
               secondaryMeta.textContent = [
                 secondary.publisher || new URL(secondaryUrl).hostname,
-                "प्रकाशित: " + formatNewsSourceDate(secondary.publishedAt)
+                "प्रकाशित: " + formatNewsSourceDate(secondary.publishedAt),
+                "अपडेट: " + (secondary.updatedAt ? formatNewsSourceDate(secondary.updatedAt) : "अलग अपडेट समय उपलब्ध नहीं")
               ].filter(Boolean).join(" · ");
               secondaryMeta.style.cssText = "display:block;margin:2px 0 5px;color:var(--muted,#777);line-height:1.4";
               if (secondaryMeta.textContent) secondaryItem.appendChild(secondaryMeta);
@@ -831,7 +833,8 @@ function sanitizeSourceRecords(sources, limit = 8) {
         title: secondaryTitle.slice(0, 240),
         url: secondaryUrl,
         publisher: String(secondary.publisher || secondaryParsed.hostname).slice(0, 100),
-        publishedAt: String(secondary.publishedAt || "").slice(0, 80)
+        publishedAt: String(secondary.publishedAt || "").slice(0, 80),
+        updatedAt: String(secondary.updatedAt || "").slice(0, 80)
       });
     }
     accepted.push({
@@ -839,6 +842,7 @@ function sanitizeSourceRecords(sources, limit = 8) {
       url,
       publisher: String(source.publisher || parsed.hostname).slice(0, 100),
       publishedAt: String(source.publishedAt || "").slice(0, 80),
+      updatedAt: String(source.updatedAt || "").slice(0, 80),
       corroboratingSources
     });
     if (accepted.length >= Math.max(1, Math.min(8, Number(limit) || 8))) break;
