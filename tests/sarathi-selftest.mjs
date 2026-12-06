@@ -1542,6 +1542,16 @@ assert.equal(headlineMeaningMismatchForTest(
   "Minister claims economy is growing",
   "मंत्री ने दावा किया कि अर्थव्यवस्था बढ़ रही है"
 ), false, "claim language in the source may correctly remain 'दावा' in Hindi");
+// Rejected news summaries must expose the exact validator reason and a bounded evidence preview.
+assert.ok(source.includes('addRejectedEvidenceDetail("unsupportedSummaryTopic")'),
+  "unsupported summary-topic rejections must be diagnosable");
+assert.ok(source.includes('addRejectedEvidenceDetail("headlineSummaryTopicConflict")'),
+  "headline/summary topic mismatches must be diagnosable");
+assert.ok(source.includes('addRejectedEvidenceDetail("unsupportedLocation")'),
+  "unsupported location claims must be diagnosable");
+assert.ok(source.includes("evidencePreview: cleanText(sourceEvidence).slice(0, 360)"),
+  "news diagnostics must include only a bounded source-evidence preview");
+
 assert.ok(source.includes("const translationModels = [...new Set(["),
   "headline translation fallback must attempt both configured models");
 assert.ok(source.includes("if (validCount === translationItems.length) break"),
