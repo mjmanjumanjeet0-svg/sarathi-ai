@@ -671,6 +671,7 @@ const fallbackWithoutSecondSource = formatNewsFallbackEntry({
   publishedAt: "2026-12-05T10:00:00Z"
 }, 0);
 assert.match(fallbackWithoutSecondSource, /केवल एक प्रकाशक की रिपोर्ट मिली — अपुष्ट/);
+assert.match(fallbackWithoutSecondSource, /दूसरा योग्य स्वतंत्र स्रोत नहीं मिला/);
 assert.match(source, /"\\nमूल अंग्रेज़ी शीर्षक: " \+ cleanText\(items\[index\]\?\.title/,
   "validated Hindi news summaries must also show the exact original publisher headline");
 assert.match(source, /function buildCompactNewsSourceContext\(results, requireFiveCategories = false, query = "", requestedScope = "India", allowGlobal = false\)/, "news prompt context must accept the same geographic scope as final validation");
