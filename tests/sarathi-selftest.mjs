@@ -1111,7 +1111,7 @@ assert.match(source, /const generatedText = entry\.headline \+ \(requireNewsSumm
   "headline-only validation must not include an unrequested summary");
 
 
-assert.match(source, /": हिंदी अनुवाद: " \+ normalizedHeadline/,
+assert.match(source, /मूल अंग्रेज़ी शीर्षक: "[\s\S]{0,180}पूरा हिंदी अनुवाद: " \+ normalizedHeadline/,
   "news results must label the Hindi translation separately from the original headline");
 assert.match(source, /मूल अंग्रेज़ी शीर्षक \(स्रोत की भाषा में\)/,
   "news results must label the original English headline separately");
