@@ -1096,6 +1096,17 @@ assert.equal(
   "future publication timestamps must be rejected"
 );
 
+assert.equal(
+  extractNewsPublishedDateFromHtml('<meta name="date" content="2026-12-06T08:29:00+05:30">'),
+  "",
+  "generic date metadata must not be treated as publisher-confirmed publication time"
+);
+assert.equal(
+  extractNewsPublishedDateFromHtml('<meta property="article:published_time" content="2026-12-06T08:29:00+05:30"><meta name="date" content="2020-01-01T00:00:00Z">'),
+  "2026-12-06T02:59:00.000Z",
+  "ambiguous generic date metadata must not override the article publication timestamp"
+);
+
 // Publisher-page update-date extraction must be separate from original publication date.
 const modifiedDateStart = source.indexOf("function extractNewsModifiedDateFromHtml(html, now = Date.now()) {");
 const modifiedDateEnd = source.indexOf("\n}", modifiedDateStart);
