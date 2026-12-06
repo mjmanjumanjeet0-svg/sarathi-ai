@@ -613,6 +613,7 @@ assert.equal(hasInlineNewsArticleUrl("मूल लिंक: https://example.co
   "legacy original-link labels must remain supported");
 const shouldShowSearchSources = new Function(
   "safeSourceUrl",
+  app.slice(inlineNewsUrlStart, inlineNewsUrlEnd + 3) +
   app.slice(sourceHelperStart, sourceHelperEnd + 3) + "\nreturn shouldShowSearchSources;"
 )(value => {
   try {
