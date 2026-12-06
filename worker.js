@@ -1985,48 +1985,6 @@ function isNewsAuditDiagnosticsQuery(text) {
   return audit && /(?:ऑडिट|audit|तथ्य.?जाँच|फैक्ट.?चेक|मूल लेख|पिछले जवाब|पिछली खबर)/i.test(value);
 }
 
-function collectPriorNewsAuditTargets(messages) {
-  const targets = [];
-  const seen = new Set();
-  for (const message of (Array.isArray(messages) ? messages : []).slice(-24)) {
-    if (message?.role !== "assistant") continue;
-    const content = String(message.content || "");
-    if (!/(?:खबर\s*\d+|मूल लिंक|प्रकाशक:|published:|original link)/i.test(content)) continue;
-    const urls = content.match(/https:\/\/[^\s<>")]+/gi) || [];
-    for (const rawUrl of urls) {
-      const url = rawUrl.replace(/[.,;،؛)]+$/g, "");
-      if (!seen.has(url) && validHttpUrl(url)) {
-        seen.add(url);
-        const index = targets.length + 1;
-        const headlineMatch = content.match(/(?:खबर|story)\s*\d+\s*[:：]\s*([^\n]+)/i);
-        targets.push({
-          number: index,
-          headline: cleanText(headlineMatch?.[1] || ""),
-          url,
-          publisher: (() => { try { return new URL(url).hostname.replace(/^www\./i, ""); } catch { return ""; } })()
-        });
-      }
-    }
-  }
-  return targets.slice(-12);
-}
-
-function newsAuditTitlesMatch(expected, actual) {
-  const normalize = value => cleanText(value).toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
-  const left = normalize(expected);
-  const right = normalize(actual);
-  if (!left || !right) return null;
-  if (left === right || right.includes(left) || left.includes(right)) return true;
-  const stop = new Set(["the","and","for","with","from","में","का","की","के","को","और","पर","है","ने","से"]);
-  const tokens = value => new Set(value.split(" ").filter(token => token.length > 2 && !stop.has(token)));
-  const a = tokens(left), b = tokens(right);
-  if (!a.size || !b.size) return null;
-  let overlap = 0;
-  for (const token of a) if (b.has(token)) overlap++;
-  return overlap / Math.min(a.size, b.size) >= 0.55;
-}
-
 function compareNewsAuditFacts(primary, candidate) {
   const left = cleanText(primary?.articleEvidence || primary?.snippet || "");
   const right = cleanText(candidate?.articleEvidence || candidate?.snippet || "");
@@ -2108,6 +2066,48 @@ async function findNewsAuditCorroboration(primary) {
     candidates: valid,
     error: valid.length ? "वैकल्पिक लेख मिला, लेकिन स्वतंत्रता/घटना/तथ्य-मिलान की शर्तें पूरी नहीं हुईं" : "खुला हुआ, तारीख़-जाँचा वैकल्पिक लेख नहीं मिला"
   };
+}
+
+function collectPriorNewsAuditTargets(messages) {
+  const targets = [];
+  const seen = new Set();
+  for (const message of (Array.isArray(messages) ? messages : []).slice(-24)) {
+    if (message?.role !== "assistant") continue;
+    const content = String(message.content || "");
+    if (!/(?:खबर\s*\d+|मूल लिंक|प्रकाशक:|published:|original link)/i.test(content)) continue;
+    const urls = content.match(/https:\/\/[^\s<>")]+/gi) || [];
+    for (const rawUrl of urls) {
+      const url = rawUrl.replace(/[.,;،؛)]+$/g, "");
+      if (!seen.has(url) && validHttpUrl(url)) {
+        seen.add(url);
+        const index = targets.length + 1;
+        const headlineMatch = content.match(/(?:खबर|story)\s*\d+\s*[:：]\s*([^\n]+)/i);
+        targets.push({
+          number: index,
+          headline: cleanText(headlineMatch?.[1] || ""),
+          url,
+          publisher: (() => { try { return new URL(url).hostname.replace(/^www\./i, ""); } catch { return ""; } })()
+        });
+      }
+    }
+  }
+  return targets.slice(-12);
+}
+
+function newsAuditTitlesMatch(expected, actual) {
+  const normalize = value => cleanText(value).toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  const left = normalize(expected);
+  const right = normalize(actual);
+  if (!left || !right) return null;
+  if (left === right || right.includes(left) || left.includes(right)) return true;
+  const stop = new Set(["the","and","for","with","from","में","का","की","के","को","और","पर","है","ने","से"]);
+  const tokens = value => new Set(value.split(" ").filter(token => token.length > 2 && !stop.has(token)));
+  const a = tokens(left), b = tokens(right);
+  if (!a.size || !b.size) return null;
+  let overlap = 0;
+  for (const token of a) if (b.has(token)) overlap++;
+  return overlap / Math.min(a.size, b.size) >= 0.55;
 }
 
 async function buildNewsAuditContextReply(messages) {
