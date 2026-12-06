@@ -1070,6 +1070,6 @@ const auditReply = await newsAuditHelpers.buildNewsAuditContextReply([
 ]);
 assert.match(auditReply, /पेज स्थिति: opened/, "audit must expose actual page-fetch result");
 assert.match(auditReply, /केवल मूल लिंक\/शीर्षक पुष्ट/, "page-title match alone must never be reported as independent event confirmation");
-assert.match(auditReply, /स्वतंत्र प्रकाशकों की घटना-स्तर पर तुलना नहीं हुई/, "audit must disclose that independent corroboration remains outstanding");
+assert.match(auditReply, /दूसरा स्रोत: स्वतंत्र पुष्टि के योग्य स्रोत नहीं मिला/, "audit must disclose when no independent second publisher is found");
 assert.match(source, /if \(isNewsAuditDiagnosticsQuery\(userText\)\)[\s\S]*?newsAudit: \{[\s\S]*?status: "incomplete"/,
   "general news-audit requests must be routed before generic AI/news handling and expose an explicit incomplete status");
