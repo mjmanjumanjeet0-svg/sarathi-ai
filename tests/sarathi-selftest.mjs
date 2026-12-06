@@ -661,6 +661,16 @@ assert.equal(extractNewsWireAgencyFromHtml('<meta name="author" content="PTI">')
   "publisher HTML author metadata must expose a wire agency attribution");
 assert.equal(extractNewsWireAgencyFromHtml('<meta name="author" content="News Desk">').agency, "",
   "ordinary publisher desk bylines must not be labelled as wire agency copy");
+assert.equal(groupNewsByEvent([
+  { title: "Indian economy on a sustained growth path, says finance minister", url: "https://economy-one.example/story" },
+  { title: "Black ice threat closes tunnel routes, Chandigarh tourists warned", url: "https://local-two.example/story" }
+]).length, 2,
+  "unrelated reports must never be merged as corroborating coverage");
+assert.equal(groupNewsByEvent([
+  { title: "Supreme Court rejects bail plea in Delhi case", url: "https://court-one.example/story" },
+  { title: "Delhi Supreme Court refuses bail in the same case", url: "https://court-two.example/story" }
+]).length, 1,
+  "matching event headlines with two distinctive anchors should still be grouped for corroboration");
 
 
 // A secondary report must have its own recent publication date.
