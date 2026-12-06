@@ -704,6 +704,25 @@ const targetedNewsQuery = buildNewsCrossCheckQuery({
 assert.match(targetedNewsQuery, /delimitation/i, "cross-check query must retain the story's distinctive event term");
 assert.ok(targetedNewsQuery.split(/\s+/).length >= 3, "cross-check query must contain enough distinctive terms");
 
+
+const crossQueriesStart = source.indexOf("function buildNewsCrossCheckQueries(item) {");
+const crossQueriesEnd = source.indexOf("\n}", crossQueriesStart);
+assert.ok(crossQueriesStart >= 0 && crossQueriesEnd > crossQueriesStart, "cross-check query expansion helper must exist");
+const buildNewsCrossCheckQueries = new Function(
+  "cleanText", "buildNewsCrossCheckQuery",
+  source.slice(crossQueriesStart, crossQueriesEnd + 2) + "\nreturn buildNewsCrossCheckQueries;"
+)(value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(), buildNewsCrossCheckQuery);
+const expandedQueries = buildNewsCrossCheckQueries({
+  title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill"
+});
+assert.equal(expandedQueries.length, 2, "cross-check should try a bounded term query and headline phrase query");
+assert.match(expandedQueries[0], /delimitation/i, "expanded term query must preserve the distinctive event term");
+assert.match(expandedQueries[1], /^".+"$/, "second query must use the original headline phrase");
+assert.match(source, /const results = await Promise\.all\(targetQueries\.map\(targetQuery =>/,
+  "cross-check must execute both bounded query variants");
+assert.match(source, /const merged = results\.flatMap\(result => result\.results \|\| \[\]\)/,
+  "cross-check must combine candidates from both query variants");
+
 const egyptStories = groupNewsByEvent([
   {
     title: "Egypt train collision kills four", url: "https://www.example-one.com/world/egypt-train", publisher: "Example One",
