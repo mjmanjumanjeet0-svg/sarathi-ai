@@ -24,16 +24,18 @@ const { isSafeNewsArticleRedirectUrl } = new Function(
 )();
 for (const url of [
   "https://www.bbc.com/news/example",
-  "https://news.bbc.com/news/example",
-  "https://bbc.co.uk/news/example"
+  "https://bbc.co.uk/news/example",
+  "https://bbc.com/news/canonical-host"
 ]) {
-  const publisher = url.includes("bbc.co.uk") ? "bbc.co.uk" : "bbc.com";
-  assert.equal(isSafeNewsArticleRedirectUrl(url, publisher), true, "same-publisher HTTPS URL should be allowed: " + url);
+  const originalHost = new URL(url).hostname.toLowerCase().replace(/^www\\./, "");
+  assert.equal(isSafeNewsArticleRedirectUrl(url, originalHost), true, "same-host HTTPS URL should be allowed: " + url);
 }
 for (const url of [
   "http://bbc.com/news/example",
   "https://evil-example.com/news",
   "https://bbc.com.evil-example.com/news",
+  "https://news.bbc.com/news/example",
+  "https://evil.bbc.com/news/example",
   "https://user:pass@bbc.com/news",
   "https://bbc.com:8443/news",
   "https://127.0.0.1/news",
