@@ -116,7 +116,7 @@ assert.ok(scopeFilterStart >= 0 && scopeFilterEnd > scopeFilterStart, "requested
 const scopeFilterSource = worker.slice(scopeFilterStart, scopeFilterEnd);
 const scopeFilterFns = new Function("cleanText", "isIndiaFocusedNewsItem", scopeFilterSource + "\nreturn { isNewsItemWithinRequestedScope, isWorldNewsItem };")(
   value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
-  item => /भारत|india|बिहार|bihar|पटना|patna|sensex|nifty/i.test(String(item?.title || "") + " " + String(item?.snippet || ""))
+  item => /भारत|india|बिहार|bihar|पटना|patna|दिल्ली|delhi|sensex|nifty/i.test(String(item?.title || "") + " " + String(item?.snippet || ""))
 );
 const isNewsItemWithinRequestedScope = scopeFilterFns.isNewsItemWithinRequestedScope;
 assert.equal(isNewsItemWithinRequestedScope({ title: "Patna metro project update", snippet: "Bihar government reviews work" }, "Bihar"), true);
