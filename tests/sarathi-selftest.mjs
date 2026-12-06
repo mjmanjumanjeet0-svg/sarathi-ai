@@ -802,7 +802,7 @@ assert.ok(source.includes("const isEducationNewsQuestion = isCurrentNewsQuestion
 assert.ok(source.includes("function isEducationNewsQuery(query)") &&
   source.includes("function isEducationNewsItem(item)"),
   "education-news requests must have a dedicated final relevance validator");
-assert.ok(source.includes("isEducationNewsQuery(newsQuery) && !isEducationNewsItem(item)") &&
+assert.ok(source.includes("educationRequest && !/") &&
   source.includes("isEducationNewsQuery(query) && !isEducationNewsItem(item)"),
   "irrelevant search results must be removed from both model context and final news output for education-news requests");
 assert.ok(source.includes("reply: \"बिहार की राजधानी पटना है।\""), "Bihar capital must return a clean deterministic answer");
