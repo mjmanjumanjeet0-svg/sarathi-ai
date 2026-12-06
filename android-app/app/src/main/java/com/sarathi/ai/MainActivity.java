@@ -50,6 +50,8 @@ public class MainActivity extends Activity {
     private Runnable voiceRecognitionRetry;
     private static final String APP_HOST = "mjmanjumanjeet0-svg.github.io";
     private WebView webView;
+    private boolean nativeBridgeAttached = true;
+    private boolean nativeBridgeReloadPending = false;
     private ValueCallback<Uri[]> filePathCallback;
     private static final int REQUEST_FILE_CHOOSER = 1202;
     private SpeechRecognizer speechRecognizer;
@@ -194,32 +196,58 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 Uri uri = Uri.parse(url == null ? "" : url);
-                if (!isTrustedAppUrl(uri)) {
-                    view.stopLoading();
+                if (isTrustedAppUrl(uri)) {
+                    if (!nativeBridgeAttached) {
+                        view.addJavascriptInterface(new SarathiBridge(), "SarathiNative");
+                        nativeBridgeAttached = true;
+                        nativeBridgeReloadPending = true;
+                    }
+                    super.onPageStarted(view, url, favicon);
                     return;
                 }
-                super.onPageStarted(view, url, favicon);
+
+                String scheme = uri.getScheme();
+                if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
+                    if (nativeBridgeAttached) {
+                        view.removeJavascriptInterface("SarathiNative");
+                        nativeBridgeAttached = false;
+                    }
+                    super.onPageStarted(view, url, favicon);
+                    return;
+                }
+                view.stopLoading();
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (isTrustedAppUrl(Uri.parse(url == null ? "" : url)) && nativeBridgeReloadPending) {
+                    nativeBridgeReloadPending = false;
+                    view.reload();
+                }
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri target = request.getUrl();
                 if (isTrustedAppUrl(target)) {
+                    if (!nativeBridgeAttached) {
+                        view.addJavascriptInterface(new SarathiBridge(), "SarathiNative");
+                        nativeBridgeAttached = true;
+                        nativeBridgeReloadPending = false;
+                    }
                     return false;
                 }
 
-                // News and publisher links must leave the restricted app shell
-                // through the user's installed browser. Never load external pages
-                // inside the WebView, where the privileged JavaScript bridge exists.
                 String scheme = target == null ? null : target.getScheme();
                 if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, target));
-                    } catch (Exception error) {
-                        notifyVoice("onError", "यह लिंक खोलने के लिए फ़ोन में ब्राउज़र उपलब्ध नहीं है।");
+                    if (nativeBridgeAttached) {
+                        view.removeJavascriptInterface("SarathiNative");
+                        nativeBridgeAttached = false;
                     }
+                    nativeBridgeReloadPending = false;
+                    return false;
                 }
-                // Block non-web schemes and any URL that is not the trusted app shell.
                 return true;
             }
         });
