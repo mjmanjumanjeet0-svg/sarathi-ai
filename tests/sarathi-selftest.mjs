@@ -1077,3 +1077,17 @@ assert.match(auditReply, /केवल मूल लिंक\/शीर्ष�
 assert.match(auditReply, /दूसरा स्रोत: स्वतंत्र पुष्टि के योग्य स्रोत नहीं मिला/, "audit must disclose when no independent second publisher is found");
 assert.match(source, /if \(isNewsAuditDiagnosticsQuery\(userText\)\)[\s\S]*?newsAudit: \{[\s\S]*?status: "incomplete"/,
   "general news-audit requests must be routed before generic AI/news handling and expose an explicit incomplete status");
+
+
+// Headline-translation-only requests must not fail merely because no summary was requested.
+const headlineOnlyHelperStart = source.indexOf("function isHeadlineTranslationOnlyRequest(query) {");
+const headlineOnlyHelperEnd = source.indexOf("\\n}", headlineOnlyHelperStart);
+assert.ok(headlineOnlyHelperStart >= 0 && headlineOnlyHelperEnd > headlineOnlyHelperStart,
+  "headline-only news request detector must exist");
+const isHeadlineTranslationOnlyRequest = new Function(
+  source.slice(headlineOnlyHelperStart, headlineOnlyHelperEnd + 2) + "\\nreturn isHeadlineTranslationOnlyRequest;"
+)();
+assert.equal(isHeadlineTranslationOnlyRequest("आज भारत की 5 ताज़ा खबरें खोजो। हर खबर का मूल अंग्रेज़ी शीर्षक और उसका पूरा हिंदी अनुवाद अलग-अलग दिखाओ।"), true,
+  "headline translation request without a summary must not require a summary");
+assert.equal(isHeadlineTranslationOnlyRequest("आज की खबरों का हिंदी अनुवाद और सारांश बताओ"), false,
+  "requests that explicitly ask for a summary must keep summary validation enabled");
