@@ -5187,7 +5187,7 @@ export default {
           } catch { return false; }
         }).slice(0, 5);
         if (translationItems.length) {
-          const translationPrompt = 'केवल नीचे दिए गए अंग्रेज़ी समाचार शीर्षकों का अर्थनिष्ठ, पूरा और स्वाभाविक हिंदी अनुवाद करो। कोई सारांश, तथ्य या व्याख्या मत जोड़ो। मूल शीर्षक में आरोप, प्रश्न, संभावना, बढ़त, निर्णय या घटना की स्थिति जैसी है वैसी ही रखो। नामों की सही हिंदी वर्तनी लिखो। सामान्य अंग्रेज़ी शब्दों को अंग्रेज़ी में मत छोड़ो; केवल प्रचलित संक्षिप्त नाम जैसे RBI/ISRO और उचित व्यक्तिनाम जरूरत पर मूल लिपि में रह सकते हैं। कोई संख्या या नाम न बदलो। केवल वैध JSON लौटाओ: {"translations":[{"number":1,"hindiTitle":"..."}]}। हर दिए गए क्रमांक के लिए ठीक एक अनुवाद दो。\n\n' +
+          const translationPrompt = 'केवल नीचे दिए गए अंग्रेज़ी समाचार शीर्षकों का अर्थनिष्ठ, पूरा और स्वाभाविक हिंदी अनुवाद करो। कोई सारांश, तथ्य या व्याख्या मत जोड़ो। मूल शीर्षक में आरोप, प्रश्न, संभावना, बढ़त, निर्णय या घटना की स्थिति जैसी है वैसी ही रखो। नामों की सही हिंदी वर्तनी लिखो। सामान्य अंग्रेज़ी शब्दों को अंग्रेज़ी में मत छोड़ो; केवल प्रचलित संक्षिप्त नाम जैसे RBI/ISRO और उचित व्यक्तिनाम जरूरत पर मूल लिपि में रह सकते हैं। कोई संख्या या नाम न बदलो। केवल वैध JSON लौटाओ: {"translations":[{"number":1,"hindiTitle":"..."}]}। हर दिए गए क्रमांक के लिए ठीक एक अनुवाद दो।\n\n' +
             translationItems.map((item, index) => (index + 1) + ". " + cleanText(item.title).slice(0, 300)).join("\n");
           const translationModel = activeGroqModel === GROQ_FALLBACK_MODEL ? GROQ_MODEL : GROQ_FALLBACK_MODEL;
           const translationResponse = await sendGroqRequest(
@@ -5249,7 +5249,7 @@ export default {
               headlineTranslationReply = "आज " + output.length +
                 " तारीख़-जाँचे समाचार लेख मिले। मूल शीर्षक और हिंदी अनुवाद अलग-अलग दिए गए हैं। जिन खबरों के लिए दूसरा योग्य प्रकाशक नहीं मिला, उन्हें अपुष्ट चिह्नित किया गया है。\n\n" +
                 output.join("\n\n") +
-                "\n\nनोट: अलग प्रकाशक की रिपोर्ट मिलना पूर्ण संपादकीय स्वतंत्रता का निर्णायक प्रमाण नहीं है。";
+                "\n\nनोट: अलग प्रकाशक की रिपोर्ट मिलना पूर्ण संपादकीय स्वतंत्रता का निर्णायक प्रमाण नहीं है।";
             }
           }
         }
@@ -5271,7 +5271,7 @@ export default {
       searchWarning,
       // Distinguish failed Hindi-summary validation from an actual provider outage.
       // The client uses this flag to suppress raw English source headlines.
-      newsSummaryUnverified: isCurrentNewsReply && !formattedNewsReply,
+      newsSummaryUnverified: isCurrentNewsReply && !formattedNewsReply && !headlineTranslationReply,
       sources: searchResults.map(item => ({
         // Preserve the primary article and its event-matched secondary reports.
         // The client renders secondary reports nested under the matching story,
