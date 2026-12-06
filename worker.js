@@ -2029,8 +2029,14 @@ function getQualifiedNewsCorroborators(item) {
   // A second URL is not current corroboration unless its own publication date
   // is available and close to the primary report. Missing dates and stale
   // evergreen/search-index results must never suppress a fresh cross-check.
+  // A search result or snippet is not proof that either original article was
+  // opened. Require readable publisher-page evidence for BOTH sides before
+  // exposing a secondary report as a qualified cross-check.
+  const primaryArticleOpened = item?.articleFetchStatus === "opened" &&
+    cleanText(item?.articleEvidence || "").length >= 180;
   if (!primaryPublisher || !Number.isFinite(primaryPublishedAt) ||
-      primaryPublishedAt > Date.now() + 5 * 60 * 1000 || detectNewsWireAgency(item)) return [];
+      primaryPublishedAt > Date.now() + 5 * 60 * 1000 || detectNewsWireAgency(item) ||
+      !primaryArticleOpened) return [];
   return (Array.isArray(item?.corroboratingSources) ? item.corroboratingSources : [])
     .filter(source => {
       try {
@@ -2041,6 +2047,8 @@ function getQualifiedNewsCorroborators(item) {
           Number.isFinite(sourcePublishedAt) &&
           sourcePublishedAt <= Date.now() + 5 * 60 * 1000 &&
           Math.abs(sourcePublishedAt - primaryPublishedAt) <= 48 * 60 * 60 * 1000 &&
+          source?.articleFetchStatus === "opened" &&
+          cleanText(source?.articleEvidence || "").length >= 180 &&
           !detectNewsWireAgency(source) && !hasLikelySyndicatedCopy(item, source);
       } catch { return false; }
     })
