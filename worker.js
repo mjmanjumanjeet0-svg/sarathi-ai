@@ -4432,7 +4432,7 @@ export default {
           url: item.url,
           publisher: historicalPublisherName(item),
           publishedAt: item.publishedAt || "",
-            updatedAt: getVerifiedNewsUpdatedAt(item),
+      updatedAt: item.updatedAt || "",
         })),
       });
     }
