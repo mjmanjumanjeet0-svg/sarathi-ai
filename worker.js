@@ -2709,7 +2709,7 @@ function buildNewsDigestNote(shortfall = "") {
 
 function isEducationNewsQuery(query) {
   return /(शिक्षा|शैक्षणिक|स्कूल|विद्यालय|कॉलेज|विश्वविद्यालय|छात्र|विद्यार्थी|परीक्षा|education|school|university|college|student|academic)/i.test(String(query || "")) &&
-    /(खबर|समाचार|न्यूज़|न्यूज|news|ताज़ा|ताजा|latest|today|आज|पिछले\\s*48)/i.test(String(query || ""));
+    /(खबर|समाचार|न्यूज़|न्यूज|news|ताज़ा|ताजा|latest|today|आज|पिछले\s*48)/i.test(String(query || ""));
 }
 
 function isEducationNewsItem(item) {
@@ -3598,7 +3598,7 @@ export default {
       const isOfficialEducationQuestion = /(सिलेबस|पाठ्यक्रम|परीक्षा तिथि|एडमिट कार्ड|प्रवेश पत्र|रिजल्ट|(?:परीक्षा|बोर्ड|विश्वविद्यालय|चुनाव)\s*(?:का|के)?\s*परिणाम|परिणाम\s*(?:घोषित|जारी|देखें|चेक)|आवेदन|फॉर्म|फीस|पात्रता|नियम|छात्रवृत्ति|स्कॉलरशिप|scholarship|fellowship|stipend|official syllabus|exam date|admit card|result|eligibility|application form)/i.test(userText);
       const isEducationNewsQuestion = isCurrentNewsQuestion &&
         /(शिक्षा|शैक्षणिक|स्कूल|विद्यालय|कॉलेज|विश्वविद्यालय|छात्र|विद्यार्थी|परीक्षा|education|school|university|college|student|academic)/i.test(userText) &&
-        /(खबर|समाचार|न्यूज़|न्यूज|news|ताज़ा|ताजा|latest|today|आज|पिछले\\s*48)/i.test(userText);
+        /(खबर|समाचार|न्यूज़|न्यूज|news|ताज़ा|ताजा|latest|today|आज|पिछले\s*48)/i.test(userText);
       const globalNewsDigest = isCurrentNewsQuestion && isGlobalNewsQuery(userText) && !isSpecificCourtNewsQuery(userText);
       requestedNewsScope = isCurrentNewsQuestion ? getRequestedNewsGeographicScope(userText) : "";
       const searchQuery = isSpecificCourtNewsQuery(userText)
