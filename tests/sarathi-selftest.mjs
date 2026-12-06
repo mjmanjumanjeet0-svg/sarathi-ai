@@ -236,7 +236,17 @@ const hasUnsupportedNumericClaimGroupingTest = new Function(source.slice(numeric
 assert.deepEqual(hasUnsupportedNumericClaimGroupingTest("परियोजना 5,00,000 टन प्रति वर्ष", "plant capacity 500,000 tonnes per annum", true), [], "Indian and international thousands grouping must compare as the same number");
 assert.deepEqual(hasUnsupportedNumericClaimGroupingTest("परियोजना 500,000 टन प्रति वर्ष", "plant capacity 5,00,000 tonnes per annum", true), [], "international and Indian thousands grouping must compare as the same number");
 assert.deepEqual(hasUnsupportedNumericClaimGroupingTest("परियोजना 5,00,000 टन प्रति वर्ष", "plant capacity 400,000 tonnes per annum", true), ["500000"], "different numeric claims must still be rejected");
+assert.deepEqual(hasUnsupportedNumericClaimGroupingTest("परियोजना 5 लाख टन प्रति वर्ष", "plant capacity 500,000 tonnes per annum", true), [], "Hindi lakh quantities must normalize to the equivalent international numeric value");
+assert.deepEqual(hasUnsupportedNumericClaimGroupingTest("परियोजना 500,000 tonnes", "plant capacity 5 lakh tonnes", true), [], "source-side lakh quantities must normalize to the same numeric value");
+assert.deepEqual(hasUnsupportedNumericClaimGroupingTest("परियोजना 10,071 करोड़ रुपये", "project cost ₹10,071 crore", true), [], "crore amounts must normalize consistently across Hindi and English");
 assert.match(source, /if \(claimsCause && !sourceExplicitlyStatesCause\) \{[\s\S]{0,180}addRejectedEvidenceDetail\("unsupportedCause"\)/, "unsupported-cause rejections must include bounded diagnostic evidence");
+
+// News JSON parser may recover a valid object wrapped in non-JSON model preamble,
+// but must not loosen validation for malformed JSON or reorder stories.
+assert.match(source, /const firstObject = jsonText\.indexOf\("\{"\);[\s\S]{0,450}const embeddedObject = jsonText\.slice\(firstObject, lastObject \+ 1\)/,
+  "news parser must recover valid JSON surrounded by harmless preamble/trailing text");
+assert.match(source, /for \(const candidate of jsonCandidates\)[\s\S]{0,250}structured = JSON\.parse\(candidate\)/,
+  "news parser must try the strict full response first and only then the embedded JSON object");
 
 // News JSON repair must preserve exact story-to-source ordering.
 const normalizeNewsSummaryRepairText = (() => {
