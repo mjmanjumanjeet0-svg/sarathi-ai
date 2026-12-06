@@ -1257,6 +1257,21 @@ assert.equal(
   "",
   "publication metadata must not be mistaken for an update timestamp"
 );
+assert.equal(
+  extractNewsModifiedDateFromHtml('<meta property="article:modified_time" content="2026-12-06T14:02:04+05:30"><script type="application/ld+json">{"dateModified":"2026-12-06T17:13:00+05:30"}</script>'),
+  "2026-12-06T08:32:04.000Z",
+  "article-level modified metadata must take priority over unrelated JSON-LD article cards"
+);
+assert.equal(
+  extractNewsModifiedDateFromHtml('<script type="application/ld+json">{"dateModified":"2026-12-06T14:02:04+05:30"}</script><script type="application/ld+json">{"dateModified":"2026-12-06T17:13:00+05:30"}</script>'),
+  "",
+  "multiple unrelated JSON-LD modified times must be treated as ambiguous"
+);
+assert.equal(
+  extractNewsModifiedDateFromHtml('<meta property="article:modified_time" content="2026-12-06T14:02:04+05:30"><meta property="article:modified_time" content="2026-12-06T17:13:00+05:30">'),
+  "",
+  "conflicting article-level modified metadata must fail closed"
+);
 assert.match(source, /updatedAt: pageUpdatedAt \|\| ""/,
   "article enrichment must use only publisher-page modified time, never RSS publication/update fallback");
 assert.match(source, /updateDateSource: pageUpdatedAt \? "publisher_page_metadata" : "missing"/,
