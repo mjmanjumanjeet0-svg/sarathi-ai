@@ -654,7 +654,7 @@ const fallbackWithSecondSource = formatNewsFallbackEntry({
 assert.match(fallbackWithSecondSource, /मूल शीर्षक \(स्रोत की भाषा में\): Original source headline/);
 assert.match(fallbackWithSecondSource, /दूसरे प्रकाशक की रिपोर्ट: Publisher Two/);
 assert.match(fallbackWithSecondSource, /https:\/\/publisher-two\.example\/story/);
-assert.match(fallbackWithSecondSource, /स्वतंत्र संपादकीय पुष्टि प्रमाणित नहीं/);
+assert.match(fallbackWithSecondSource, /स्वतंत्रता अप्रमाणित/);
 assert.equal(corroboratorHelperCalls, 1, "fallback formatter must delegate corroboration to the shared qualified-source filter");
 const fallbackRejectsUnqualifiedCopy = formatNewsFallbackEntry({
   title: "Original source headline", publisher: "Publisher One",
@@ -682,7 +682,7 @@ assert.match(source, /const newsCorroboration = isNewsQuery\s*\? getQualifiedNew
 assert.match(source, /corroboratingSources: getQualifiedNewsCorroborators\(item\)/, "API response must expose only qualified corroborating sources");
 assert.match(source, /अलग डोमेन, अलग प्रकाशक नाम या अलग शीर्षक अपने-आप स्वतंत्र संपादकीय रिपोर्टिंग साबित नहीं करते/, "news output must not equate different domains with independent editorial confirmation");
 assert.match(source, /स्वतंत्रता अप्रमाणित/, "secondary coverage without verified newsroom independence must be labelled unverified");
-assert.match(source, /संपादकीय स्वतंत्रता सत्यापित नहीं है; इसे स्वतंत्र पुष्टि न मानें/, "validated news output must not overclaim editorial independence");
+assert.match(source, /इसे स्वतंत्र संपादकीय पुष्टि नहीं माना जा सकता — स्वतंत्रता अप्रमाणित/, "validated news output must not overclaim editorial independence");
 
 assert.match(source, /zero-cost mode/);
 assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,220}searchResults\.length/);
