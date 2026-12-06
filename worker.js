@@ -1950,6 +1950,10 @@ function groupNewsByEvent(results) {
     if (currentAgency || primaryAgency) continue;
     // Reject near-identical cross-domain copy even when the wire byline is absent.
     if (hasLikelySyndicatedCopy(group, item)) continue;
+    // A different publisher/domain is not enough: require the opened article
+    // text to match on key facts before retaining it as corroborating coverage.
+    const factMatch = compareNewsAuditFacts(group, item);
+    if (factMatch.status !== "aligned") continue;
     const existing = Array.isArray(group.corroboratingSources) ? group.corroboratingSources : [];
     if (existing.some(source => publisherFor(source) === publisher)) continue;
     group.corroboratingSources = [...existing, {
