@@ -1768,16 +1768,36 @@ function extractNewsWireAgencyFromHtml(html) {
   const source = String(html || "").slice(0, 180000);
   const values = [];
   const patterns = [
-    /<meta\b[^>]*(?:name|property)=["'](?:author|article:author|parsely-author|byl)["'][^>]*content=["']([^"']{2,160})["'][^>]*>/gi,
-    /<meta\b[^>]*content=["']([^"']{2,160})["'][^>]*(?:name|property)=["'](?:author|article:author|parsely-author|byl)["'][^>]*>/gi,
-    /["']author["']\s*:\s*(?:\{\s*["']name["']\s*:\s*)?["']([^"']{2,160})["']/gi
+    /<meta\\b[^>]*(?:name|property)=["'](?:author|article:author|parsely-author|byl)["'][^>]*content=["']([^"']{2,160})["'][^>]*>/gi,
+    /<meta\\b[^>]*content=["']([^"']{2,160})["'][^>]*(?:name|property)=["'](?:author|article:author|parsely-author|byl)["'][^>]*>/gi,
+    /["']author["']\\s*:\\s*(?:\\{\\s*["']name["']\\s*:\\s*)?["']([^"']{2,160})["']/gi
   ];
   for (const pattern of patterns) {
     for (const match of source.matchAll(pattern)) values.push(cleanText(match[1]));
   }
+
+  // Some publishers expose an agency credit as visible text beside the
+  // publication timestamp instead of author metadata. Inspect only the short
+  // article-header window so later mentions in the story do not count.
+  const headingIndex = source.search(/<h1\\b/i);
+  const headerHtml = headingIndex >= 0 ? source.slice(headingIndex, headingIndex + 10000) : source.slice(0, 10000);
+  const headerText = cleanText(headerHtml
+    .replace(/<(script|style|noscript)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
+    .replace(/<[^>]+>/g, " "));
+  const publicationBlock = headerText.match(/(?:Published on|Published|Updated on)\\s*:?\\s*.{0,220}/i)?.[0] || "";
+  const visibleByline = publicationBlock.match(/\\b(?:PTI|Press Trust of India|ANI|Asian News International|Reuters|Associated Press|AP News|AFP|Agence France-Presse|IANS)\\b/i)?.[0] || "";
+  if (visibleByline) values.push(visibleByline);
+
   const byline = values.join(" | ");
   const agency = detectNewsWireAgency({ byline, author: byline });
   return agency ? { agency, byline: byline.slice(0, 240) } : { agency: "", byline: byline.slice(0, 240) };
+}
+function hasHeadlineTranslationSemanticMismatch(sourceTitle, hindiTitle) {
+  const source = cleanText(sourceTitle || "");
+  const translated = cleanText(hindiTitle || "");
+  // "says/said" is neutral attribution; "दावा" adds skepticism absent
+  // from the original headline and must not pass as a faithful translation.
+  return /\\b(?:says|said)\\b/i.test(source) && /दावा(?:\\s+किया|\\s+है)?/.test(translated);
 }
 
 function getNewsPublisherKey(value) {
@@ -5407,7 +5427,8 @@ export default {
                 /[\u0900-\u097F]/.test(hindiTitle) &&
                 !hasUntranslatedEnglishHeadline(hindiTitle, sourceEvidence) &&
                 !hasMixedScriptToken(hindiTitle) &&
-                !hasUnsupportedNumericClaim(hindiTitle, sourceEvidence));
+                !hasUnsupportedNumericClaim(hindiTitle, sourceEvidence) &&
+                !hasHeadlineTranslationSemanticMismatch(item.title, hindiTitle));
               let publisher = cleanText(item.publisher || "");
               try { publisher = new URL(item.url).hostname.replace(/^www\./i, ""); } catch {}
               const corroborators = getQualifiedNewsCorroborators(item);
