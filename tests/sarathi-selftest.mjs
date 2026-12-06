@@ -1411,47 +1411,47 @@ assert.match(source, /const normalizedSummary = requireNewsSummary \? cleanText\
 
 // Visible agency bylines and neutral-attribution translation regressions.
 const wireDetectorStart = source.indexOf("function detectNewsWireAgency(item) {");
-const wireDetectorEnd = source.indexOf("\\n}", wireDetectorStart);
+const wireDetectorEnd = source.indexOf("\n}", wireDetectorStart);
 const wireExtractorStart = source.indexOf("function extractNewsWireAgencyFromHtml(html) {");
-const wireExtractorEnd = source.indexOf("\\n}", wireExtractorStart);
+const wireExtractorEnd = source.indexOf("\n}", wireExtractorStart);
 assert.ok(wireDetectorStart >= 0 && wireDetectorEnd > wireDetectorStart &&
   wireExtractorStart > wireDetectorStart && wireExtractorEnd > wireExtractorStart,
   "wire agency detector and publisher-page extractor must exist");
-const cleanWireText = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\\s+/g, " ").trim();
-const detectNewsWireAgency = new Function("cleanText",
-  source.slice(wireDetectorStart, wireDetectorEnd + 2) + "\\nreturn detectNewsWireAgency;"
+const cleanWireText = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+const wireDetectorForHeaderTest = new Function("cleanText",
+  source.slice(wireDetectorStart, wireDetectorEnd + 2) + "\nreturn detectNewsWireAgency;"
 )(cleanWireText);
-const extractNewsWireAgencyFromHtml = new Function("cleanText", "detectNewsWireAgency",
-  source.slice(wireExtractorStart, wireExtractorEnd + 2) + "\\nreturn extractNewsWireAgencyFromHtml;"
-)(cleanWireText, detectNewsWireAgency);
-assert.equal(extractNewsWireAgencyFromHtml(
+const wireExtractorForHeaderTest = new Function("cleanText", "detectNewsWireAgency",
+  source.slice(wireExtractorStart, wireExtractorEnd + 2) + "\nreturn extractNewsWireAgencyFromHtml;"
+)(cleanWireText, wireDetectorForHeaderTest);
+assert.equal(wireExtractorForHeaderTest(
   '<h1>Rain relief announced</h1><p>Published on: Dec 6, 2026, 19:17:40 IST</p><span>PTI</span><button>Share via</button>'
 ).agency, "PTI",
   "visible PTI byline beside the publication timestamp must disqualify a syndicated article");
-assert.equal(extractNewsWireAgencyFromHtml(
+assert.equal(wireExtractorForHeaderTest(
   '<h1>Economy update</h1><p>Published on: Dec 6, 2026, 06:42:24 IST</p><button>Share via</button><article>PTI reported a separate statistic in the body.</article>'
 ).agency, "",
   "a later PTI mention in article body must not be mistaken for a wire byline");
 
 const translationMismatchStart = source.indexOf("function hasHeadlineTranslationSemanticMismatch(sourceTitle, hindiTitle) {");
-const translationMismatchEnd = source.indexOf("\\n}", translationMismatchStart);
+const translationMismatchEnd = source.indexOf("\n}", translationMismatchStart);
 assert.ok(translationMismatchStart >= 0 && translationMismatchEnd > translationMismatchStart,
   "headline semantic mismatch validator must exist");
-const hasHeadlineTranslationSemanticMismatch = new Function(
+const headlineMeaningMismatchForTest = new Function(
   source.slice(translationMismatchStart, translationMismatchEnd + 2) +
-  "\\nreturn hasHeadlineTranslationSemanticMismatch;"
+  "\nreturn hasHeadlineTranslationSemanticMismatch;"
 )();
-assert.equal(hasHeadlineTranslationSemanticMismatch(
+assert.equal(headlineMeaningMismatchForTest(
   "Indian economy on a sustained growth path, says finance minister",
   "वित्त मंत्री का दावा: भारतीय अर्थव्यवस्था निरंतर विकास के पथ पर"
 ), true, "neutral 'says' must not be translated as the skeptical 'दावा'");
-assert.equal(hasHeadlineTranslationSemanticMismatch(
+assert.equal(headlineMeaningMismatchForTest(
   "Indian economy on a sustained growth path, says finance minister",
   "वित्त मंत्री ने कहा कि भारतीय अर्थव्यवस्था निरंतर विकास के पथ पर है"
 ), false, "neutral 'says' translated as 'कहा' must pass");
-assert.equal(hasHeadlineTranslationSemanticMismatch(
+assert.equal(headlineMeaningMismatchForTest(
   "Minister claims economy is growing",
   "मंत्री ने दावा किया कि अर्थव्यवस्था बढ़ रही है"
 ), false, "claim language in the source may correctly remain 'दावा' in Hindi");
-assert.match(source, /!hasHeadlineTranslationSemanticMismatch\\(item\\.title, hindiTitle\\)/,
+assert.match(source, /!hasHeadlineTranslationSemanticMismatch\(item\.title, hindiTitle\)/,
   "headline translation semantic guard must run before a generated translation is displayed");
