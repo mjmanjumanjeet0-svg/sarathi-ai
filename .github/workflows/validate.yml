@@ -12,7 +12,6 @@ on:
       - "tests/android-webview-security-selftest.mjs"
       - "tests/android-voice-lifecycle-selftest.mjs"
       - "tests/worker-url-security-selftest.mjs"
-      - "android-app/app/src/main/java/com/sarathi/ai/WakeWordService.java"
       - "voice.js"
       - "worker.js"
       - "index.html"
