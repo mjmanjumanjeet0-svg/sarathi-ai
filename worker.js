@@ -1909,10 +1909,15 @@ function groupNewsByEvent(results) {
         "reports", "cricket", "sports", "economy", "market", "stock",
         "sensex", "nifty", "isro", "satellite", "court", "rally"
       ]);
-      const hasDistinctiveAnchor = sharedTokens.some(token =>
+      const distinctiveAnchors = sharedTokens.filter(token =>
         token.length >= 5 && !genericEventTerms.has(token)
       );
-      return smaller > 0 && shared >= 3 && shared / smaller >= 0.45 && hasDistinctiveAnchor;
+      // One shared entity/topic word is not enough to establish that two
+      // headlines describe the same event. Require two independent anchors
+      // (for example, the place plus the subject of a court case) as well as
+      // substantial token overlap before attaching a second article.
+      return smaller > 0 && shared >= 3 && shared / smaller >= 0.6 &&
+        new Set(distinctiveAnchors).size >= 2;
     });
     if (duplicateIndex < 0) {
       groups.push({ ...item, corroboratingSources: [] });
