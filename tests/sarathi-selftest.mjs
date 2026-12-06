@@ -1313,6 +1313,9 @@ assert.equal(newsAuditHelpers.isNewsAuditDiagnosticsQuery(
 assert.equal(newsAuditHelpers.isNewsAuditDiagnosticsQuery(
   "आज की ताज़ा खबरें इंटरनेट पर खोजकर बताओ।"
 ), false, "ordinary current-news requests must not be mistaken for audit requests");
+assert.equal(newsAuditHelpers.isNewsAuditDiagnosticsQuery(
+  "आज भारत की 5 ताज़ा खबरें खोजो। हर खबर के लिए दो स्वतंत्र समाचार संस्थानों के मूल लेख खोलकर तथ्यों का मिलान करो। केवल दूसरा लिंक मिलने पर खबर को पुष्ट मत बताना।"
+), false, "live current-news searches with explicit two-source fact-check requirements must not be routed to prior-run audit");
 const auditTargets = newsAuditHelpers.collectPriorNewsAuditTargets([
   { role: "assistant", content: "खबर 1: असम कैबिनेट\nमूल लिंक: https://example.com/assam-story" },
   { role: "assistant", content: "खबर 2: ओडिशा मामला\nमूल लिंक: https://example.org/odisha-story" },
