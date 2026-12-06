@@ -727,10 +727,12 @@ const getQualifiedNewsCorroborators = new Function(
 const currentPrimary = {
   url: "https://publisher-one.example/current",
   publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+  articleFetchStatus: "opened",
+  articleEvidence: "A".repeat(220),
   corroboratingSources: [
-    { url: "https://publisher-two.example/old", publishedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString() },
+    { url: "https://publisher-two.example/old", publishedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleEvidence: "B".repeat(220) },
     { url: "https://publisher-three.example/undated" },
-    { url: "https://publisher-four.example/current", publishedAt: new Date(Date.now() - 90 * 60 * 1000).toISOString() }
+    { url: "https://publisher-four.example/current", publishedAt: new Date(Date.now() - 90 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleEvidence: "C".repeat(220) }
   ]
 };
 const qualifiedCurrent = getQualifiedNewsCorroborators(currentPrimary);
@@ -741,6 +743,22 @@ assert.equal(getQualifiedNewsCorroborators({
   publishedAt: "",
   corroboratingSources: currentPrimary.corroboratingSources
 }).length, 0, "primary report without a publication timestamp cannot claim current corroboration");
+assert.equal(getQualifiedNewsCorroborators({
+  ...currentPrimary,
+  articleFetchStatus: "fetch_failed"
+}).length, 0, "primary URL that was not successfully opened must not count as a verified article");
+assert.equal(getQualifiedNewsCorroborators({
+  ...currentPrimary,
+  corroboratingSources: currentPrimary.corroboratingSources.map(source =>
+    source.url.includes("publisher-four") ? { ...source, articleFetchStatus: "timeout" } : source
+  )
+}).length, 0, "secondary URL that was not successfully opened must not count as corroboration");
+assert.equal(getQualifiedNewsCorroborators({
+  ...currentPrimary,
+  corroboratingSources: currentPrimary.corroboratingSources.map(source =>
+    source.url.includes("publisher-four") ? { ...source, articleEvidence: "short snippet" } : source
+  )
+}).length, 0, "a short search snippet is not sufficient evidence that the secondary original article was read");
 assert.ok(source.includes("Math.abs(sourcePublishedAt - primaryPublishedAt) <= 48 * 60 * 60 * 1000"),
   "secondary report must be published within 48 hours of the primary report");
 
