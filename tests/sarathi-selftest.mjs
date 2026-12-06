@@ -1437,10 +1437,10 @@ const translationMismatchStart = source.indexOf("function hasHeadlineTranslation
 const translationMismatchEnd = source.indexOf("\n}", translationMismatchStart);
 assert.ok(translationMismatchStart >= 0 && translationMismatchEnd > translationMismatchStart,
   "headline semantic mismatch validator must exist");
-const headlineMeaningMismatchForTest = new Function(
+const headlineMeaningMismatchForTest = new Function("cleanText",
   source.slice(translationMismatchStart, translationMismatchEnd + 2) +
   "\nreturn hasHeadlineTranslationSemanticMismatch;"
-)();
+)(cleanWireText);
 assert.equal(headlineMeaningMismatchForTest(
   "Indian economy on a sustained growth path, says finance minister",
   "वित्त मंत्री का दावा: भारतीय अर्थव्यवस्था निरंतर विकास के पथ पर"
