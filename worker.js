@@ -1907,8 +1907,15 @@ function groupNewsByEvent(results) {
       url: item.url,
       publisher: item.publisher || publisher,
       publishedAt: item.publishedAt || "",
-            updatedAt: item.updatedAt || "",
-      snippet: cleanText(item.snippet || "").slice(0, 900)
+      updatedAt: item.updatedAt || "",
+      snippet: cleanText(item.snippet || "").slice(0, 900),
+      // Preserve the evidence used to qualify this report. Later passes must
+      // not trust a bare URL after the fetched page/byline evidence is lost.
+      articleFetchStatus: item.articleFetchStatus,
+      articleEvidence: cleanText(item.articleEvidence || "").slice(0, 1800),
+      byline: cleanText(item.byline || "").slice(0, 160),
+      wireAgency: cleanText(item.wireAgency || "").slice(0, 80),
+      pageTitle: cleanText(item.pageTitle || "").slice(0, 240)
     }].slice(0, 3);
   }
   return groups;
@@ -1916,13 +1923,21 @@ function groupNewsByEvent(results) {
 
 function getQualifiedNewsCorroborators(item) {
   const primaryPublisher = getNewsPublisherKey(item?.url || "");
-  if (!primaryPublisher || detectNewsWireAgency(item)) return [];
+  // Both the primary and secondary publisher pages must have opened and
+  // supplied enough article text for agency/syndication checks. A domain and
+  // headline alone are not evidence of a qualified second report.
+  if (!primaryPublisher || item?.articleFetchStatus !== "opened" ||
+      cleanText(item?.articleEvidence || "").length < 180 ||
+      detectNewsWireAgency(item)) return [];
   return (Array.isArray(item?.corroboratingSources) ? item.corroboratingSources : [])
     .filter(source => {
       try {
         const url = new URL(source?.url || "");
         const publisher = getNewsPublisherKey(source.url);
         return url.protocol === "https:" && publisher && publisher !== primaryPublisher &&
+          source?.articleFetchStatus === "opened" &&
+          cleanText(source?.articleEvidence || "").length >= 180 &&
+          Number.isFinite(Date.parse(source?.publishedAt || "")) &&
           !detectNewsWireAgency(source) && !hasLikelySyndicatedCopy(item, source);
       } catch { return false; }
     })

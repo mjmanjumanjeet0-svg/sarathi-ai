@@ -609,6 +609,43 @@ assert.match(source, /const rawBaseItems = baseItems\.map\(item => \(\{ \.\.\.it
   "event regrouping must not treat flattened secondary links as fully fetched articles");
 assert.match(source, /const existing = existingQualifiedSources\.get\(key\) \|\| \[\];[\s\S]{0,500}const discovered = getQualifiedNewsCorroborators\(item\)/,
   "regrouping must preserve prior qualified secondary reports and merge newly discovered ones");
+assert.match(source, /articleFetchStatus: item\.articleFetchStatus,[\s\S]{0,260}articleEvidence: cleanText\(item\.articleEvidence \|\| ""\)/,
+  "stored corroborators must retain the fetched-page status and evidence used during qualification");
+assert.match(source, /source\?\.articleFetchStatus === "opened"[\s\S]{0,220}cleanText\(source\?\.articleEvidence \|\| ""\)\.length >= 180/,
+  "a secondary report must retain an opened page and substantive article evidence before it remains qualified");
+assert.match(source, /item\?\.articleFetchStatus !== "opened"[\s\S]{0,140}cleanText\(item\?\.articleEvidence \|\| ""\)\.length < 180/,
+  "the primary report must also retain an opened page and substantive evidence");
+const qualifiedStart = source.indexOf("function getQualifiedNewsCorroborators(item) {");
+const qualifiedEnd = source.indexOf("\n}", qualifiedStart);
+assert.ok(qualifiedStart >= 0 && qualifiedEnd > qualifiedStart, "qualified corroborator helper must exist");
+const getQualifiedNewsCorroborators = new Function(
+  "URL", "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "cleanText",
+  source.slice(qualifiedStart, qualifiedEnd + 2) + "\nreturn getQualifiedNewsCorroborators;"
+)(URL, value => new URL(value).hostname.replace(/^www\./, ""), () => "", () => false,
+  value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
+const substantiveEvidence = "Officials and residents described the announcement and its impact in detail. The report included statements from named authorities and explained the next steps. It also provided additional context about the decision and its expected implementation.";
+const qualifiedPrimary = {
+  url: "https://publisher-one.example/story",
+  articleFetchStatus: "opened",
+  articleEvidence: substantiveEvidence,
+  corroboratingSources: [{
+    title: "Related report", url: "https://publisher-two.example/story",
+    publishedAt: "2026-12-06T08:00:00Z", articleFetchStatus: "opened",
+    articleEvidence: substantiveEvidence
+  }]
+};
+assert.equal(getQualifiedNewsCorroborators(qualifiedPrimary).length, 1,
+  "two opened, substantive, dated publisher articles may remain qualified related coverage");
+assert.equal(getQualifiedNewsCorroborators({
+  ...qualifiedPrimary, corroboratingSources: [{ ...qualifiedPrimary.corroboratingSources[0], articleEvidence: "" }]
+}).length, 0, "a secondary URL without retained article evidence must not remain qualified");
+assert.equal(getQualifiedNewsCorroborators({
+  ...qualifiedPrimary, articleFetchStatus: "fetch_failed"
+}).length, 0, "a primary page that did not open must not qualify secondary corroboration");
+assert.equal(getQualifiedNewsCorroborators({
+  ...qualifiedPrimary, corroboratingSources: [{ ...qualifiedPrimary.corroboratingSources[0], publishedAt: "" }]
+}).length, 0, "an undated secondary report must not remain qualified");
+
 
 const confirmationStart = source.indexOf("function requestsIndependentNewsConfirmation(query) {");
 const confirmationEnd = source.indexOf("\n}", confirmationStart);
