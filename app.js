@@ -2323,27 +2323,9 @@ function bindEvents() {
 ======================================== */
 
 async function initApp() {
-  // ऐप का मुख्य इंटरफ़ेस लॉगिन सफल होने के बाद ही दिखेगा।
+  // लोकल चैट इंटरफ़ेस सर्वर/नेटवर्क लॉगिन से स्वतंत्र खुलेगा।
+  // लॉगिन की जाँच संदेश भेजने से पहले getAuthToken(true) में बनी रहती है।
   document.documentElement.style.visibility = "hidden";
-  try {
-    await getAuthToken();
-  } catch (error) {
-    document.documentElement.style.visibility = "visible";
-    document.body.innerHTML = "";
-    const gate = document.createElement("main");
-    gate.style.cssText = "min-height:100vh;display:grid;place-content:center;text-align:center;padding:24px;font-family:system-ui;background:#07152e;color:white";
-    const title = document.createElement("h2");
-    title.textContent = "🔒 सारथी AI सुरक्षित लॉगिन";
-    const message = document.createElement("p");
-    message.textContent = error?.message || "लॉगिन जरूरी है।";
-    const retry = document.createElement("button");
-    retry.textContent = "दोबारा लॉगिन करें";
-    retry.style.cssText = "padding:12px 20px;border:0;border-radius:10px;font-size:16px";
-    retry.addEventListener("click", () => location.reload());
-    gate.append(title, message, retry);
-    document.body.appendChild(gate);
-    return;
-  }
 
   loadChats();
   bindEvents();
