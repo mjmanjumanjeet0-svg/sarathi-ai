@@ -2022,8 +2022,18 @@ function groupNewsByEvent(results) {
       url: item.url,
       publisher: item.publisher || publisher,
       publishedAt: item.publishedAt || "",
-            updatedAt: item.updatedAt || "",
-      snippet: cleanText(item.snippet || "").slice(0, 900)
+      updatedAt: item.updatedAt || "",
+      snippet: cleanText(item.snippet || "").slice(0, 900),
+      // Preserve the evidence that was required to admit this secondary page.
+      // getQualifiedNewsCorroborators re-checks these fields after grouping;
+      // dropping them here made every discovered second article fail closed.
+      articleFetchStatus: item.articleFetchStatus || "",
+      articleBodyRead: item.articleBodyRead === true,
+      articleEvidence: cleanText(item.articleEvidence || "").slice(0, 4200),
+      pageTitle: cleanText(item.pageTitle || "").slice(0, 240),
+      author: cleanText(item.author || "").slice(0, 180),
+      byline: cleanText(item.byline || "").slice(0, 180),
+      wireAgency: cleanText(item.wireAgency || "").slice(0, 80)
     }].slice(0, 3);
   }
   return groups;
