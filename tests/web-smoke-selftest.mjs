@@ -545,7 +545,7 @@ const preservedTentativeDraft = fiveNewsDraft.replace(
   "खबर 1: अलग समाचार घटना 1",
   "खबर 1: दिल्ली सरकार कृत्रिम बारिश कराने पर विचार कर रही है"
 );
-assert.match(formatCurrentNewsSummaryReply(preservedTentativeDraft, tentativeSources, true), /खबर 1(?: \([^)]*\))?: हिंदी अनुवाद: दिल्ली सरकार कृत्रिम बारिश कराने पर विचार कर रही है/, "a summary that preserves tentative status should pass");
+assert.match(formatCurrentNewsSummaryReply(preservedTentativeDraft, tentativeSources, true), /खबर 1(?: \([^)]*\))?\nमूल अंग्रेज़ी शीर्षक: Delhi government considers artificial rain after Diwali\nपूरा हिंदी अनुवाद: दिल्ली सरकार कृत्रिम बारिश कराने पर विचार कर रही है/, "a summary that preserves tentative status should pass");
 
 const unsupportedGeopoliticsDraft = fiveNewsDraft.replace(
   "सार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।",
