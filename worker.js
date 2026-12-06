@@ -3245,13 +3245,11 @@ function isHeadlineTranslationOnlyRequest(query) {
 }
 
 function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = false, requireFiveCategories = false, allowGlobalNews = false, requestedScope = "India", singleStoryRequest = false, newsQuery = "", requireNewsSummary = true) {
-  // The model numbers stories in the original search-result order. Dedupe,
-  // freshness and category selection may reorder or remove articles, so stamp
-  // each article before those operations and never attach another story's Hindi text.
-  const originalResults = (Array.isArray(results) ? results : []).map((item, index) => ({
-    ...item,
-    _newsReplySourceIndex: index
-  }));
+  // The compact model context and this formatter both number the same
+  // post-deduplication, post-filter source list from 1. Do not retain pre-dedupe
+  // indices here: removing an earlier duplicate otherwise shifts every later
+  // model entry onto the wrong article.
+  const originalResults = (Array.isArray(results) ? results : []).map(item => ({ ...item }));
   let items = dedupeNewsResults(originalResults).filter(item => {
     const title = cleanText(item?.title || "");
     const publishedAt = Date.parse(item?.publishedAt || "");
@@ -3387,10 +3385,9 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     unsupportedCertainty: 0, westAsia: 0, missingEvidence: 0, unsupportedCause: 0, unsupportedCourtOutcome: 0
   };
   for (let index = 0; index < items.length; index++) {
-    const sourceReplyIndex = Number.isInteger(items[index]?._newsReplySourceIndex) && items[index]._newsReplySourceIndex >= 0
-      ? items[index]._newsReplySourceIndex
-      : index;
-    const entry = entries.get(sourceReplyIndex + 1);
+    // buildCompactNewsSourceContext numbers this exact filtered list
+    // sequentially; bind by that final position, never the raw search index.
+    const entry = entries.get(index + 1);
     // Validate each story independently. One malformed or weak summary must
     // not erase other stories whose Hindi summaries pass every source check.
     if (!entry?.headline || (requireNewsSummary && !entry?.summary)) { rejectCounts.missingEntry++; continue; }
@@ -4539,7 +4536,7 @@ export default {
                 query: userText,
                 geographicScope: requestedNewsScope || "India",
                 targetQuery,
-                maxRecords: 12
+                maxRecords: 20
               })
             ));
             const merged = results.flatMap(result => result.results || []);
