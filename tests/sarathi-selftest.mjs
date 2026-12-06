@@ -171,6 +171,18 @@ assert.match(source, /const shortfall = !singleStoryRequest && count < 5/,
 assert.equal((source.split('isGlobalNewsQuery(userText), requestedNewsScope || "India", isSingleRequestedNewsStory(userText), userText, !isHeadlineTranslationOnlyRequest(userText))').length - 1), 2,
   "both first-pass and repair summaries must receive headline-only intent");
 
+// News summaries must bind model entry 1..N to the same post-deduped
+// source order supplied by buildCompactNewsSourceContext. Pre-dedupe indices
+// are unsafe because a removed duplicate would shift all subsequent stories.
+assert.doesNotMatch(source, /_newsReplySourceIndex/,
+  "news formatter must not reuse raw search-result indices after deduplication");
+assert.match(source, /const entry = entries\.get\(index \+ 1\);/,
+  "each generated story must map to its final displayed source position");
+assert.match(source, /targetQuery,\s*maxRecords: 20/,
+  "independent-source recovery must inspect a broader bounded GDELT candidate set");
+assert.match(source, /दूसरे प्रकाशक की योग्य संबंधित रिपोर्ट नहीं मिली[\s\S]{0,100}खबर अपुष्ट/,
+  "a missing qualified second publisher must remain explicitly unconfirmed");
+
 // Numeric evidence validation must normalize both international and Indian digit grouping.
 const numericHelperStart = source.indexOf("function hasUnsupportedNumericClaim(");
 const numericHelperEnd = source.indexOf("\nfunction hasUntranslatedEnglishHeadline(", numericHelperStart);
