@@ -622,10 +622,14 @@ assert.ok(updateHelperStart >= 0 && updateHelperEnd > updateHelperStart, "verifi
 const getVerifiedNewsUpdatedAt = new Function(
   source.slice(updateHelperStart, updateHelperEnd + 2) + "\nreturn getVerifiedNewsUpdatedAt;"
 )();
+let corroboratorHelperCalls = 0;
 const formatNewsFallbackEntry = new Function(
-  "cleanText", "URL", "formatNewsPublishedAt", "getVerifiedNewsUpdatedAt",
+  "cleanText", "URL", "formatNewsPublishedAt", "getVerifiedNewsUpdatedAt", "getQualifiedNewsCorroborators",
   source.slice(fallbackStart, fallbackEnd) + "\nreturn formatNewsFallbackEntry;"
-)(value => String(value || "").trim(), URL, value => value || "तारीख़ उपलब्ध नहीं", getVerifiedNewsUpdatedAt);
+)(value => String(value || "").trim(), URL, value => value || "तारीख़ उपलब्ध नहीं", getVerifiedNewsUpdatedAt, item => {
+  corroboratorHelperCalls++;
+  return Array.isArray(item?.corroboratingSources) ? item.corroboratingSources.filter(source => source.qualified === true) : [];
+});
 assert.equal(getVerifiedNewsUpdatedAt({
   publishedAt: "2026-12-06T01:00:00Z",
   updatedAt: "2026-12-06T01:00:00Z"
@@ -643,13 +647,23 @@ const fallbackWithSecondSource = formatNewsFallbackEntry({
     title: "Second publisher headline",
     publisher: "Publisher Two",
     url: "https://publisher-two.example/story",
-    publishedAt: "2026-12-05T10:30:00Z"
+    publishedAt: "2026-12-05T10:30:00Z",
+    qualified: true
   }]
 }, 0);
 assert.match(fallbackWithSecondSource, /मूल शीर्षक \(स्रोत की भाषा में\): Original source headline/);
 assert.match(fallbackWithSecondSource, /दूसरे प्रकाशक की रिपोर्ट: Publisher Two/);
 assert.match(fallbackWithSecondSource, /https:\/\/publisher-two\.example\/story/);
 assert.match(fallbackWithSecondSource, /स्वतंत्र संपादकीय पुष्टि प्रमाणित नहीं/);
+assert.equal(corroboratorHelperCalls, 1, "fallback formatter must delegate corroboration to the shared qualified-source filter");
+const fallbackRejectsUnqualifiedCopy = formatNewsFallbackEntry({
+  title: "Original source headline", publisher: "Publisher One",
+  url: "https://publisher-one.example/story", publishedAt: "2026-12-05T10:00:00Z",
+  corroboratingSources: [{ title: "Copied headline", publisher: "Publisher Two", url: "https://publisher-two.example/story", qualified: false }]
+}, 0);
+assert.match(fallbackRejectsUnqualifiedCopy, /दूसरा योग्य स्वतंत्र स्रोत नहीं मिला — अपुष्ट/,
+  "fallback must not present an unqualified different-domain copy as corroboration");
+assert.doesNotMatch(fallbackRejectsUnqualifiedCopy, /Copied headline|publisher-two\\.example/);
 const fallbackWithoutSecondSource = formatNewsFallbackEntry({
   title: "Only source headline",
   publisher: "Publisher One",
