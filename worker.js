@@ -1246,11 +1246,11 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
         ...item,
         // Publisher RSS pubDate is publisher-supplied publication evidence; never let
         // stale page metadata (for example a reused template date) overwrite it.
-        publishedAt: item.feedPublishedAt || pagePublishedAt || item.publishedAt || "",
+        publishedAt: item.feedPublishedAt || pagePublishedAt || "",
         pagePublishedAt: pagePublishedAt || item.pagePublishedAt || "",
         updatedAt: pageUpdatedAt || "",
         updateDateSource: pageUpdatedAt ? "publisher_page_metadata" : "missing",
-        publicationDateSource: item.feedPublishedAt ? "publisher_rss_pubdate" : pagePublishedAt ? "publisher_page_metadata" : item.publishedAt ? "search_provider_date" : "missing",
+        publicationDateSource: item.feedPublishedAt ? "publisher_rss_pubdate" : pagePublishedAt ? "publisher_page_metadata" : "missing",
         articleFetchStatus: "opened",
         articleHttpStatus: response.status,
         articleContentType: contentType,
