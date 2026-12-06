@@ -1144,8 +1144,12 @@ async function enrichGoldRateResults(results) {
         snippet: (item.snippet ? item.snippet + " | " : "") +
           "पेज से मिला मूल्य-संदर्भ: " + [...new Set(contexts)].join(" || ").slice(0, 2400)
       };
-    } catch {
-      return item;
+    } catch (error) {
+      return {
+        ...item,
+        articleFetchStatus: error?.name === "AbortError" ? "timeout" : "fetch_failed",
+        articleFetchError: error?.name === "AbortError" ? "timeout" : "network_or_fetch_error"
+      };
     } finally {
       clearTimeout(timeout);
     }
@@ -1203,7 +1207,20 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
         signal: controller.signal,
         redirect: "manual"
       });
-      if (!response.ok || !/^(text\/html|application\/xhtml\+xml)/i.test(response.headers.get("content-type") || "")) return item;
+      const contentType = response.headers.get("content-type") || "";
+      if (!response.ok) return {
+        ...item,
+        articleFetchStatus: "http_error",
+        articleHttpStatus: response.status,
+        articleFinalUrl: response.url || item.url
+      };
+      if (!/^(text\/html|application\/xhtml\+xml)/i.test(contentType)) return {
+        ...item,
+        articleFetchStatus: "non_html_response",
+        articleHttpStatus: response.status,
+        articleContentType: contentType,
+        articleFinalUrl: response.url || item.url
+      };
       const html = (await response.text()).slice(0, 900000);
       const pageTitle = extractNewsPageTitle(html);
       const pagePublishedAt = extractNewsPublishedDateFromHtml(html);
@@ -1231,6 +1248,10 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
         updatedAt: pageUpdatedAt || "",
         updateDateSource: pageUpdatedAt ? "publisher_page_metadata" : "missing",
         publicationDateSource: item.feedPublishedAt ? "publisher_rss_pubdate" : pagePublishedAt ? "publisher_page_metadata" : item.publishedAt ? "search_provider_date" : "missing",
+        articleFetchStatus: "opened",
+        articleHttpStatus: response.status,
+        articleContentType: contentType,
+        articleFinalUrl: response.url || item.url,
         ...(pageTitle ? { pageTitle } : {}),
         ...(evidence.length >= 180 ? { articleEvidence: evidence } : description ? { articleEvidence: description } : {})
       };
