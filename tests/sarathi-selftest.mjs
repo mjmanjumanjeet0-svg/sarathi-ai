@@ -863,6 +863,43 @@ assert.equal(groupNewsByEvent([
 ]).length, 1,
   "matching event headlines with two distinctive anchors should still be grouped for corroboration");
 
+const groupingStats = {};
+const instrumentedPair = groupNewsByEvent([
+  {
+    title: "Supreme Court orders release in Delhi detention case",
+    url: "https://court-one.example/story", publishedAt: new Date().toISOString(),
+    articleFetchStatus: "opened",
+    articleEvidence: "The Supreme Court considered a detention petition in Delhi and ordered release after reviewing the case record. The bench directed the authorities to comply with the order and provide the required documentation. The judgment discusses the petitioner's detention and the legal basis for continued custody."
+  },
+  {
+    title: "Delhi court orders release in detention case",
+    url: "https://court-two.example/story", publishedAt: new Date().toISOString(),
+    articleFetchStatus: "opened",
+    articleEvidence: "A Delhi court issued a separate report about the detention proceedings and the release order. The article describes the hearing, the court's reasoning and the directions issued to officials. It also records the case background and the legal submissions made before the bench."
+  }
+], groupingStats);
+assert.equal(instrumentedPair[0].corroboratingSources.length, 1,
+  "opened, independent and event-matched publisher pages should attach as corroborators");
+assert.equal(groupingStats.eventMatchedCandidates, 1);
+assert.equal(groupingStats.crossPublisherMatches, 1);
+assert.equal(groupingStats.attachedCorroborators, 1);
+const unopenedStats = {};
+groupNewsByEvent([
+  {
+    title: "Supreme Court orders release in Delhi detention case",
+    url: "https://court-one.example/story", articleFetchStatus: "opened",
+    articleEvidence: "A".repeat(240)
+  },
+  {
+    title: "Delhi court orders release in detention case",
+    url: "https://court-two.example/story", articleFetchStatus: "timeout",
+    articleEvidence: "B".repeat(240)
+  }
+], unopenedStats);
+assert.equal(unopenedStats.candidatePagesNotOpened, 1,
+  "diagnostics must identify event-matched candidates whose original page did not open");
+
+
 
 // A secondary report must have its own recent publication date.
 const qualifiedStart = source.indexOf("function getQualifiedNewsCorroborators(item) {");
