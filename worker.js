@@ -1371,7 +1371,9 @@ function hasHeadlineSummaryTopicConflict(headline, summary, sourceTitle) {
   // A summary may contain secondary context (for example, a Supreme Court
   // ruling mentioned inside a finance story). Reject only when none of its
   // detected topics overlaps the headline or the publisher title.
-  return !summaryTopics.some(topic =>\n    headlineNames.has(topic.name) || topic.re.test(title)\n  );
+  return !summaryTopics.some(topic =>
+    headlineNames.has(topic.name) || topic.re.test(title)
+  );
 }
 
 function hasUnsupportedNewsLocationClaim(generatedText, sourceEvidence) {
