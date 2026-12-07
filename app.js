@@ -1468,6 +1468,39 @@ async function sendMessage(text) {
       }
     }
 
+    // Empty current-news searches return a separate execution-diagnostics object.
+    // Render it explicitly; otherwise the UI shows only the generic Exa warning.
+    if (
+      data.newsExecutionDiagnostics &&
+      typeof data.newsExecutionDiagnostics === "object" &&
+      !data.newsCrossCheckDiagnostics
+    ) {
+      const diagnostics = data.newsExecutionDiagnostics;
+      const searchDiagnostics = data.searchDiagnostics && typeof data.searchDiagnostics === "object"
+        ? data.searchDiagnostics
+        : {};
+      const auditLines = [
+        "तकनीकी खोज लॉग:",
+        "अनुरोध शुरू: " + (diagnostics.requestStartedAt || "उपलब्ध नहीं"),
+        "अनुरोध पूरा: " + (diagnostics.requestCompletedAt || "उपलब्ध नहीं"),
+        "समय क्षेत्र: " + (diagnostics.timeZone || "उपलब्ध नहीं"),
+        "सर्च अनुरोध भेजा गया: " + (diagnostics.searchRequestSent === true ? "हाँ" : "नहीं"),
+        "मुख्य API: " + (diagnostics.searchApi || searchDiagnostics.primaryProvider || "उपलब्ध नहीं"),
+        "HTTP Status: " + (diagnostics.primaryHttpStatus ?? searchDiagnostics.primaryHttpStatus ?? "उपलब्ध नहीं"),
+        "Error Code: " + (diagnostics.primaryErrorCode || searchDiagnostics.errorCode || "कोई दर्ज त्रुटि नहीं"),
+        "Fallback चला: " + (diagnostics.fallbackAttempted === true ? "हाँ" : "नहीं"),
+        "Fallback API: " + (diagnostics.fallbackApi || searchDiagnostics.fallbackProvider || "नहीं"),
+        "Fallback HTTP: " + (diagnostics.fallbackHttpStatus ?? searchDiagnostics.fallbackHttpStatus ?? "उपलब्ध नहीं"),
+        "Fallback Error: " + (diagnostics.fallbackErrorCode || searchDiagnostics.fallbackErrorCode || "कोई दर्ज त्रुटि नहीं"),
+        "कच्चे खोज परिणाम: " + (diagnostics.rawSearchResultCount ?? searchDiagnostics.rawResultCount ?? "—"),
+        "तारीख-जाँच के बाद लेख: " + (searchDiagnostics.acceptedAfterDateFilter ?? diagnostics.acceptedArticleCount ?? "—"),
+        "स्वीकृत मूल लेख: " + (diagnostics.acceptedArticleCount ?? "—"),
+        "Search Cache: " + (diagnostics.searchCache || "उपलब्ध नहीं"),
+        "हर उम्मीदवार पेज का लॉग: " + (diagnostics.articlePageLogNote || (diagnostics.articlePageLogsAvailable ? "उपलब्ध" : "इस चरण में उपलब्ध नहीं"))
+      ];
+      cleanAnswer = cleanAnswer.trim() + "\n\n" + auditLines.join("\n");
+    }
+
     // Structured court-search diagnostics must be rendered in the visible chat;
     // the browser otherwise ignores extra JSON fields returned by the Worker.
     if (data.courtSearchDiagnostics?.currentRun) {
