@@ -1873,7 +1873,7 @@ function hasLikelySyndicatedCopy(primary, candidate) {
   return similarity >= 0.72 || containment >= 0.88;
 }
 
-function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8) {
+function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8, diagnostics = null) {
   const stopWords = new Set([
     "आज", "कल", "अब", "यह", "इस", "की", "का", "के", "से", "को", "पर", "में",
     "और", "एक", "लिए", "बाद", "साथ", "द्वारा", "बारे", "भारत", "भारतीय",
@@ -1936,14 +1936,34 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   const remaining = ranked.filter(entry => !independentFirst.includes(entry));
   const selected = [];
   const publisherCounts = new Map();
+  const selectionLimit = Math.max(1, Math.min(24, maxCandidates));
+  let rejectedByPublisherCap = 0;
+  let rejectedByFetchLimit = 0;
   for (const entry of [...independentFirst, ...remaining]) {
     const publisher = getNewsPublisherKey(entry.item?.url || "");
     const count = publisherCounts.get(publisher) || 0;
-    if (publisher && count >= 2) continue;
+    if (publisher && count >= 2) {
+      rejectedByPublisherCap++;
+      continue;
+    }
+    if (selected.length >= selectionLimit) {
+      rejectedByFetchLimit++;
+      continue;
+    }
     selected.push(entry.item);
     if (publisher) publisherCounts.set(publisher, count + 1);
-    if (selected.length >= Math.max(1, Math.min(24, maxCandidates))) break;
   }
+  if (diagnostics && typeof diagnostics === "object") Object.assign(diagnostics, {
+    eligibleCandidates: ranked.length,
+    independentPublisherCandidates: independentFirst.length,
+    selectedCandidates: selected.length,
+    rejectedByPublisherCap,
+    rejectedByFetchLimit,
+    selectedArticles: selected.map(item => ({
+      publisher: getNewsPublisherKey(item?.url || "") || "अज्ञात",
+      title: cleanText(item?.title || "").slice(0, 140)
+    }))
+  });
   return selected;
 }
 
@@ -4946,7 +4966,10 @@ export default {
           });
           crossCandidateStageCounts.eligibleBeforeRanking = crossCandidates.length;
           const eligibleCrossCandidates = [...crossCandidates];
-          const rankedCrossCandidates = rankNewsCrossCheckCandidates(crossCandidates, baseItems, 12);
+          const rankingDiagnostics = {};
+          const rankedCrossCandidates = rankNewsCrossCheckCandidates(
+            crossCandidates, baseItems, 12, rankingDiagnostics
+          );
           crossCandidateStageCounts.rankedCandidates = rankedCrossCandidates.length;
           crossCandidates.splice(0, crossCandidates.length, ...rankedCrossCandidates);
           let enrichedCrossCandidates = [];
@@ -5027,6 +5050,7 @@ export default {
             }, {}),
             crossCandidateStageCounts: {
               ...crossCandidateStageCounts,
+              ranking: rankingDiagnostics,
               secondaryFetchAttempted: rankedCrossCandidates.length,
               secondaryPageOpened: enrichedCrossCandidates.filter(item =>
                 item.articleFetchStatus === "opened" && item.articleBodyRead === true
