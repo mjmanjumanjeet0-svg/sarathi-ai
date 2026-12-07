@@ -863,6 +863,12 @@ assert.equal(groupNewsByEvent([
 ]).length, 1,
   "matching event headlines with two distinctive anchors should still be grouped for corroboration");
 
+assert.equal(groupNewsByEvent([
+  { title: "Delhi court reviews major railway safety report after deadly collision investigation", url: "https://rail-one.example/story" },
+  { title: "Delhi authorities examine collision findings after railway inquiry into safety failures", url: "https://rail-two.example/story" }
+]).length, 1,
+  "same-event headlines with three shared terms and two distinctive anchors should match below 60% overlap");
+
 const groupingStats = {};
 const instrumentedPair = groupNewsByEvent([
   {
