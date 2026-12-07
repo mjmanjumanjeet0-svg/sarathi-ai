@@ -1760,8 +1760,8 @@ assert.match(source, /newsCrossCheckDiagnostics,\s*$/m,
 
 assert.ok(source.includes("const rssPrimaryDiscovery = await searchPublisherRssFallback();") &&
   source.includes("rssCrossCheck.results || []") &&
-  source.includes("const gdeltResponses = [];"),
-  "strict independent-news cross-check must use publisher RSS without further rate-limited GDELT calls");
+  source.includes("const gdeltResponses = (await Promise.all(gdeltTargets.map(async target =>"),
+  "strict independent-news cross-check must combine publisher RSS with bounded concurrent GDELT lookups");
 assert.ok(source.includes("News cross-check diagnostics") &&
   source.includes("qualifiedPairs:") &&
   source.includes("gdeltHttpStatuses:") &&
