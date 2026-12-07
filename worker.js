@@ -4731,7 +4731,7 @@ export default {
           // GDELT applies request-rate limits. The previous fan-out sent two
           // queries for every primary story simultaneously (six requests for
           // three stories), which triggered HTTP 429. Use one focused query per
-          // primary article and serialize requests with a short spacing.
+          // primary article and serialize requests with at least five seconds between calls, matching GDELT's documented rate limit.
           // Overlap RSS discovery with rate-limited GDELT checks to reduce latency.
           const rssCrossCheckPromise = searchPublisherRssFallback();
           const crossCheckBatches = [];
@@ -4742,7 +4742,7 @@ export default {
               continue;
             }
             if (crossCheckBatches.some(batch => batch.length)) {
-              await new Promise(resolve => setTimeout(resolve, 1200));
+              await new Promise(resolve => setTimeout(resolve, 5200));
             }
             const result = await searchGdeltNewsFallback({
               query: userText,
