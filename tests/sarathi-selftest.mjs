@@ -1747,7 +1747,7 @@ assert.match(source, /खोज जाँच: मुख्य लेख /,
 assert.match(source, /newsCrossCheckDiagnostics,\s*$/m,
   "strict no-corroboration API responses must include structured cross-check diagnostics");
 
-assert.ok(source.includes("const rssCrossCheck = await searchPublisherRssFallback();") &&
+assert.ok(source.includes("const rssPrimaryDiscovery = await searchPublisherRssFallback();") &&
   source.includes("rssCrossCheck.results || []") &&
   source.includes("const gdeltResponses = [];"),
   "strict independent-news cross-check must use publisher RSS without further rate-limited GDELT calls");
