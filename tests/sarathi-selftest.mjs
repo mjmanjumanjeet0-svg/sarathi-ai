@@ -1614,6 +1614,16 @@ assert.ok(source.includes("if (isCurrentNewsQuestion &&") &&
 assert.match(source, /Strict news request stopped: no qualified corroborators/,
   "empty strict corroboration must be recorded as an informational early-stop diagnostic");
 
+assert.ok(source.includes("searchPublisherRssFallback()") &&
+  source.includes("const [crossCheckBatches, rssCrossCheck]") &&
+  source.includes("rssCrossCheck.results || []"),
+  "strict independent-news cross-check must search publisher RSS as well as GDELT");
+assert.ok(source.includes("News cross-check diagnostics") &&
+  source.includes("qualifiedPairs:"),
+  "cross-check diagnostics must expose candidate and qualified-pair counts");
+assert.ok(source.includes("filterRelevantSearchResults(\n            userText, uniqueCrossCandidates, true"),
+  "alternate headlines must not be discarded solely for omitting India in the title");
+
 // Headline-translation-only requests must not fail merely because no summary was requested.
 const headlineOnlyHelperStart = source.indexOf("function isHeadlineTranslationOnlyRequest(query) {");
 const headlineOnlyHelperEnd = source.indexOf("\n}", headlineOnlyHelperStart);
