@@ -403,8 +403,8 @@ assert.match(navadurgaBlock, /पहली देवी माँ शैलप�
 
 assert.ok(appSource.includes('const isInlineNewsList = /(?:^|\\n)खबर\\s*1') && appSource.includes('replyText.includes("प्रकाशक:")') && appSource.includes('replyText.includes("प्रकाशित:")'), "inline Hindi news summaries must not render a duplicate source panel");
 assert.match(appSource, /मूल लेख का सीधा लिंक\|मूल समाचार लिंक\|मूल लिंक\|सीधा लिंक/, "structured translation replies must preserve inline URLs labelled सीधा लिंक instead of stripping them");
-const busyFallbackStart = appSource.indexOf("if ((data.providerBusy === true || data.newsSummaryUnverified === true) &&");
-const busyFallbackEnd = appSource.indexOf("\n    }", busyFallbackStart);
+const busyFallbackStart = appSource.indexOf("const hasNewsCrossCheckDiagnostics = Boolean(");
+const busyFallbackEnd = appSource.indexOf("    // Recover a known truncated news-fallback prefix", busyFallbackStart);
 assert.ok(busyFallbackStart >= 0 && busyFallbackEnd > busyFallbackStart, "provider-busy fallback must exist");
 const busyFallback = appSource.slice(busyFallbackStart, busyFallbackEnd);
 assert.match(busyFallback, /source\.title/, "news fallback must preserve the original publisher headline");
