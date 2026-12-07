@@ -1178,6 +1178,21 @@ assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimit
   "cross-check should prioritize RSS candidates sharing distinctive primary headline terms");
 assert.equal(rankedCandidates.length, 2,
   "candidate ranking must retain the configured bounded enrichment count");
+const publisherDiversified = rankNewsCrossCheckCandidates([
+  { title: "Same event AAP Delimitation Bill report", url: "https://thehindu.com/story/a" },
+  { title: "Same event AAP Delimitation Bill report", url: "https://thehindu.com/story/b" },
+  { title: "Same event AAP Delimitation Bill report", url: "https://indianexpress.com/story/c" },
+  { title: "Same event AAP Delimitation Bill report", url: "https://bbc.co.uk/story/d" }
+], [
+  { title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill",
+    url: "https://thehindu.com/story/primary" }
+], 3);
+assert.ok(publisherDiversified.some(item => item.url === "https://indianexpress.com/story/c" ||
+  item.url === "https://bbc.co.uk/story/d"),
+  "cross-check ranking must prioritize publishers absent from primary coverage");
+assert.ok(!publisherDiversified.slice(0, 2).every(item => item.url.startsWith("https://thehindu.com/")),
+  "primary publisher duplicates must not consume the initial cross-check fetch slots");
+
 assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 6\)/,
   "RSS cross-check candidates must be ranked against primary headlines before the bounded page-fetch stage");
 
