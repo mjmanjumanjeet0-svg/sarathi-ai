@@ -4969,7 +4969,14 @@ export default {
           }
           newsCrossCheckDiagnostics = {
             primaryArticles: baseItems.length,
-            targetQueries: gdeltResponses.length,\n            gdeltQueryDetails: gdeltResponses.map(result => ({\n              primaryTitle: result.targetTitle,\n              query: result.targetQuery,\n              httpStatus: result.httpStatus ?? null,\n              errorCode: result.errorCode || null,\n              candidates: (result.results || []).length\n            })),
+            targetQueries: gdeltResponses.length,
+            gdeltQueryDetails: gdeltResponses.map(result => ({
+              primaryTitle: result.targetTitle,
+              query: result.targetQuery,
+              httpStatus: result.httpStatus ?? null,
+              errorCode: result.errorCode || null,
+              candidates: (result.results || []).length
+            })),
             gdeltRequests: gdeltResponses.length,
             gdeltHttpStatuses: [...new Set(gdeltResponses.map(result => result.httpStatus ?? "unknown"))],
             gdeltErrors: [...new Set(gdeltResponses.map(result => result.errorCode).filter(Boolean))],
