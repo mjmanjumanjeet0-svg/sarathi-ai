@@ -1922,12 +1922,24 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     b.sharedTitle - a.sharedTitle ||
     a.index - b.index
   );
+  // Prefer publishers not already represented by the primary articles.
+  // Previously, the highest-scoring RSS items could all come from the same
+  // primary outlets, consuming the six-page fetch budget without any chance
+  // of finding an independent corroborator.
+  const primaryPublishers = new Set((Array.isArray(primaryItems) ? primaryItems : [])
+    .map(item => getNewsPublisherKey(item?.url || ""))
+    .filter(Boolean));
+  const independentFirst = ranked.filter(entry => {
+    const publisher = getNewsPublisherKey(entry.item?.url || "");
+    return publisher && !primaryPublishers.has(publisher);
+  });
+  const remaining = ranked.filter(entry => !independentFirst.includes(entry));
   const selected = [];
   const publisherCounts = new Map();
-  for (const entry of ranked) {
+  for (const entry of [...independentFirst, ...remaining]) {
     const publisher = getNewsPublisherKey(entry.item?.url || "");
     const count = publisherCounts.get(publisher) || 0;
-    if (publisher && count >= 3) continue;
+    if (publisher && count >= 2) continue;
     selected.push(entry.item);
     if (publisher) publisherCounts.set(publisher, count + 1);
     if (selected.length >= Math.max(1, Math.min(24, maxCandidates))) break;
