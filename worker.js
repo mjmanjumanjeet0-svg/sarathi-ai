@@ -5255,8 +5255,20 @@ export default {
             rawSearchResultCount: search.rawResultCount ?? search.results?.length ?? 0,
             acceptedArticleCount: 0,
             searchCache: search.attempted === true ? "MISS" : "NOT_RUN",
+            // Preserve the provider's raw candidate URLs even when strict filters
+            // reject every story. These entries are discovery records, not claims
+            // that the publisher pages were opened or verified.
+            candidateDiscoveryLog: (Array.isArray(search.results) ? search.results : []).slice(0, 12).map((item, index) => ({
+              index: index + 1,
+              title: cleanText(item?.title || "").slice(0, 180),
+              url: typeof item?.url === "string" ? item.url : "",
+              publisher: item?.publisher || getNewsPublisherKey(item?.url || "") || "",
+              publishedAt: item?.publishedAt || item?.published_at || item?.feedPublishedAt || null,
+              pageFetchStatus: "NOT_FETCHED_IN_EMPTY_RESULT_PATH",
+              verified: false
+            })),
             articlePageLogsAvailable: false,
-            articlePageLogNote: "इस खाली-परिणाम पथ में हर उम्मीदवार URL का fetch परिणाम अभी सुरक्षित नहीं है।"
+            articlePageLogNote: "नीचे खोज प्रदाता के उम्मीदवार URL दिए हैं। खाली-परिणाम पथ में इनके मूल पेज नहीं खोले गए; इन्हें सत्यापित लेख न मानें।"
           };
           const emptyNewsReply = todayLabel + " के लिए आज ही प्रकाशित और तारीख-जाँचे गए भरोसेमंद समाचार परिणाम नहीं मिले। बिना पुष्टि वाली खबरें शामिल नहीं की गई हैं।";
           const emptyNewsAuditText = [
@@ -5273,6 +5285,15 @@ export default {
             "खोज परिणाम: " + emptyNewsDiagnostics.rawSearchResultCount,
             "स्वीकृत मूल लेख: 0",
             "Search Cache: " + emptyNewsDiagnostics.searchCache,
+            "मूल पेज fetch: नहीं किया गया — खाली-परिणाम पथ",
+            "उम्मीदवार URL लॉग:",
+            ...(emptyNewsDiagnostics.candidateDiscoveryLog.length
+              ? emptyNewsDiagnostics.candidateDiscoveryLog.flatMap(item => [
+                  "उम्मीदवार " + item.index + ": " + (item.title || "शीर्षक उपलब्ध नहीं"),
+                  "प्रकाशक: " + (item.publisher || "उपलब्ध नहीं") + " | तारीख: " + (item.publishedAt || "उपलब्ध नहीं"),
+                  "URL: " + (item.url || "उपलब्ध नहीं") + " | मूल पेज: नहीं खोला गया | सत्यापित: नहीं"
+                ])
+              : ["कोई उम्मीदवार URL प्राप्त नहीं हुआ।"]),
             "प्रत्येक URL का लेख-खोलने वाला लॉग: " + emptyNewsDiagnostics.articlePageLogNote
           ].join("\\n");
           return jsonResponse({
