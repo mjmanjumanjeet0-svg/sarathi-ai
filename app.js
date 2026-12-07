@@ -1373,7 +1373,7 @@ async function sendMessage(text) {
             : "";
           const rssStatuses = Object.entries(diagnostics.rssFeedStatusCounts || {})
             .map(([status, count]) => status + "×" + count).join(", ") || "स्थिति उपलब्ध नहीं";
-          cleanAnswer += "\\n\\nखोज जाँच: मुख्य लेख " + (diagnostics.primaryArticles ?? "—") +
+          cleanAnswer += "\n\nखोज जाँच: मुख्य लेख " + (diagnostics.primaryArticles ?? "—") +
             " | GDELT अनुरोध " + (diagnostics.gdeltRequests ?? "—") +
             " (HTTP " + gdeltStatuses + gdeltErrors + ") परिणाम " + (diagnostics.gdeltCandidates ?? "—") +
             " | RSS फीड " + (diagnostics.rssFeedCount ?? "—") + " (" + rssStatuses +
