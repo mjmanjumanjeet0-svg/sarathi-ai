@@ -4767,13 +4767,27 @@ export default {
           // Open each primary article too; otherwise a syndicated primary story
           // could be paired with a different outlet's copy and mislabeled independent.
           requestStage = "news-primary-evidence";
-        const baseItems = (await enrichNewsArticleEvidence(searchResults.slice(0, 5), 5)).filter(item =>
-            item?.articleFetchStatus === "opened" &&
-            item?.articleBodyRead === true &&
-            cleanText(item?.articleEvidence || "").length >= 180 &&
-            Boolean(cleanText(item?.pageTitle || "")) &&
-            !isNewsResultPageTitleMismatch(item)
-          );
+        // Inspect up to eight already-selected primary candidates before choosing
+        // the five verification targets. Wire-service copies (PTI/ANI/etc.) must
+        // not occupy the primary slots when original publisher-written articles
+        // are available later in the same result set.
+        const enrichedPrimaryCandidates = await enrichNewsArticleEvidence(searchResults.slice(0, 8), 8);
+        const readablePrimaryCandidates = enrichedPrimaryCandidates.filter(item =>
+          item?.articleFetchStatus === "opened" &&
+          item?.articleBodyRead === true &&
+          cleanText(item?.articleEvidence || "").length >= 180 &&
+          Boolean(cleanText(item?.pageTitle || "")) &&
+          !isNewsResultPageTitleMismatch(item)
+        );
+        const originalPublisherCandidates = readablePrimaryCandidates.filter(item =>
+          !detectNewsWireAgency(item)
+        );
+        // If every readable candidate is explicitly agency-attributed, retain
+        // them only so the strict final gate can explain why nothing was shown.
+        const baseItems = (originalPublisherCandidates.length
+          ? originalPublisherCandidates
+          : readablePrimaryCandidates
+        ).slice(0, 5);
           // Apply the primary-page gate even when no secondary search results exist.
           // Otherwise unfiltered search results could leak mismatched or unreadable headlines.
           searchResults = baseItems;
