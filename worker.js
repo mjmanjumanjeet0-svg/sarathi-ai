@@ -4674,13 +4674,6 @@ export default {
               (!educationOnlyRequest || isEducationNewsItem(candidate)) &&
               !detectNewsWireAgency(candidate);
           }).slice(0, 24);
-          const seenCrossUrls = new Set(baseUrls);
-          const crossCandidates = crossCheckBatches.flat().filter(item => {
-            const key = canonicalNewsUrl(item.url);
-            if (!key || seenCrossUrls.has(key)) return false;
-            seenCrossUrls.add(key);
-            return true;
-          }).slice(0, 16);
           let enrichedCrossCandidates = [];
           let validCrossCandidates = [];
           if (crossCandidates.length) {
