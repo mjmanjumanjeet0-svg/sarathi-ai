@@ -4881,13 +4881,13 @@ export default {
             needsNewsCrossCheck(item) && (!educationOnlyRequest || isEducationNewsItem(item))
           );
           // General RSS feeds are useful for primary discovery but do not
-          // Search up to two primary events sequentially. This gives a second event a chance
-          // when the first query is irrelevant or times out, without parallel bursts;
+          // Search up to three primary events sequentially. This gives more primary
+          // stories a chance when an earlier query is irrelevant or times out, without parallel bursts;
           // the RSS publishers provide the wider independent discovery pool.
           // GDELT results are discovery leads only: original-page, publication-date,
           // publisher-independence, agency and syndication gates remain mandatory.
           const rssCrossCheck = rssPrimaryDiscovery;
-          const gdeltTargets = crossCheckTargets.slice(0, 2);
+          const gdeltTargets = crossCheckTargets.slice(0, 3);
           const gdeltResponses = [];
           for (const target of gdeltTargets) {
             const targetQuery = buildNewsCrossCheckQuery(target);
@@ -4992,6 +4992,10 @@ export default {
           newsCrossCheckDiagnostics = {
             primaryArticles: baseItems.length,
             targetQueries: gdeltResponses.length,
+            crossCheckTargetCount: crossCheckTargets.length,
+            crossCheckTargetTitles: crossCheckTargets.slice(0, 3).map(item =>
+              cleanText(item.title || "").slice(0, 120)
+            ),
             gdeltQueryDetails: gdeltResponses.map(result => ({
               primaryTitle: result.targetTitle,
               query: result.targetQuery,
