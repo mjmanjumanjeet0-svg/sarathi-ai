@@ -1959,6 +1959,7 @@ function groupNewsByEvent(results, diagnostics = null) {
   const stats = diagnostics && typeof diagnostics === "object" ? diagnostics : null;
   if (stats) Object.assign(stats, {
     eventMatchedCandidates: 0, comparedPairs: 0, maxSharedTitleTokens: 0, maxTitleOverlapPercent: 0,
+    bestPair: null,
     samePublisherMatches: 0, crossPublisherMatches: 0,
     candidatePagesNotOpened: 0, candidateEvidenceTooShort: 0,
     agencyAttributionRejected: 0, syndicatedCopyRejected: 0, attachedCorroborators: 0
@@ -1999,11 +2000,22 @@ function groupNewsByEvent(results, diagnostics = null) {
       }
       const smaller = Math.min(titleTokens.size, previousTokens.size);
       if (stats && smaller > 0) {
+        const overlapPercent = Math.round((shared / smaller) * 100);
         stats.maxSharedTitleTokens = Math.max(stats.maxSharedTitleTokens, shared);
-        stats.maxTitleOverlapPercent = Math.max(
-          stats.maxTitleOverlapPercent,
-          Math.round((shared / smaller) * 100)
-        );
+        stats.maxTitleOverlapPercent = Math.max(stats.maxTitleOverlapPercent, overlapPercent);
+        const currentBest = stats.bestPair;
+        if (!currentBest || overlapPercent > currentBest.overlapPercent ||
+            (overlapPercent === currentBest.overlapPercent && shared > currentBest.sharedTokenCount)) {
+          stats.bestPair = {
+            primaryTitle: cleanText(group.title || "").slice(0, 150),
+            candidateTitle: cleanText(item.title || "").slice(0, 150),
+            primaryPublisher: publisherFor(group) || "अज्ञात",
+            candidatePublisher: publisherFor(item) || "अज्ञात",
+            sharedTokenCount: shared,
+            sharedTokens: sharedTokens.slice(0, 8),
+            overlapPercent
+          };
+        }
       }
       // Normalize common headline synonyms so "train collision" and "train crash"
       // can be recognized as the same event even when only two core terms match.
@@ -4805,6 +4817,7 @@ export default {
             comparedPairs: groupingDiagnostics.comparedPairs || 0,
             maxSharedTitleTokens: groupingDiagnostics.maxSharedTitleTokens || 0,
             maxTitleOverlapPercent: groupingDiagnostics.maxTitleOverlapPercent || 0,
+            bestPair: groupingDiagnostics.bestPair || null,
             samePublisherMatches: groupingDiagnostics.samePublisherMatches || 0,
             crossPublisherMatches: groupingDiagnostics.crossPublisherMatches || 0,
             candidatePagesNotOpened: groupingDiagnostics.candidatePagesNotOpened || 0,
@@ -4891,6 +4904,13 @@ export default {
                 " (शीर्षक तुलना " + newsCrossCheckDiagnostics.comparedPairs +
                 ", अधिकतम समान शब्द " + newsCrossCheckDiagnostics.maxSharedTitleTokens +
                 ", अधिकतम शीर्षक-मिलान " + newsCrossCheckDiagnostics.maxTitleOverlapPercent + "%" +
+                (newsCrossCheckDiagnostics.bestPair
+                  ? ", सबसे अच्छा शीर्षक-मिलान [" + newsCrossCheckDiagnostics.bestPair.overlapPercent + "%; " +
+                    newsCrossCheckDiagnostics.bestPair.primaryPublisher + ": " + newsCrossCheckDiagnostics.bestPair.primaryTitle +
+                    " ↔ " + newsCrossCheckDiagnostics.bestPair.candidatePublisher + ": " +
+                    newsCrossCheckDiagnostics.bestPair.candidateTitle +
+                    "; समान शब्द: " + newsCrossCheckDiagnostics.bestPair.sharedTokens.join(", ") + "]"
+                  : ", सबसे अच्छा शीर्षक-मिलान उपलब्ध नहीं") +
                 ", अलग प्रकाशक " + newsCrossCheckDiagnostics.crossPublisherMatches +
                 ", उसी प्रकाशक " + newsCrossCheckDiagnostics.samePublisherMatches +
                 ", पेज नहीं खुले " + newsCrossCheckDiagnostics.candidatePagesNotOpened +
