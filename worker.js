@@ -3924,6 +3924,7 @@ function buildSearchContext(results, query = "") {
 
 export default {
   async fetch(request, env) {
+    try {
     const url = new URL(request.url);
 
     // Edge receipt log: deliberately excludes Authorization, request body and user content.
@@ -5946,5 +5947,23 @@ export default {
           }))
       })),
     });
+    } catch (error) {
+      // Convert unexpected handler failures into a CORS-enabled JSON response.
+      // This prevents browser fetch() from masking a Worker exception as a generic
+      // TypeError: Failed to fetch. Never log request bodies or authorization data.
+      let failedPath = "unknown";
+      try { failedPath = new URL(request.url).pathname; } catch {}
+      console.error("Sarathi request failed", {
+        path: failedPath,
+        errorName: error?.name || "Error",
+        cfRay: request.headers.get("CF-Ray") || "none"
+      });
+      return jsonResponse({
+        success: false,
+        error: "सर्वर के अंदर अप्रत्याशित त्रुटि हुई।",
+        code: "WORKER_UNHANDLED_ERROR",
+        detail: error?.name || "Error"
+      }, 500);
+    }
   },
 };
