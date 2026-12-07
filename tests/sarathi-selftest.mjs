@@ -1112,12 +1112,12 @@ assert.ok(targetedNewsQuery.split(/\s+/).length >= 3, "cross-check query must co
 
 
 const candidateRankStart = source.indexOf("function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8) {");
-const candidateRankEnd = source.indexOf("\\nfunction buildNewsCrossCheckQueries", candidateRankStart);
+const candidateRankEnd = source.indexOf("\nfunction buildNewsCrossCheckQueries", candidateRankStart);
 assert.ok(candidateRankStart >= 0 && candidateRankEnd > candidateRankStart,
   "cross-check candidate ranking helper must exist");
 const rankNewsCrossCheckCandidates = new Function(
   "cleanText", "getNewsPublisherKey",
-  source.slice(candidateRankStart, candidateRankEnd) + "\\nreturn rankNewsCrossCheckCandidates;"
+  source.slice(candidateRankStart, candidateRankEnd) + "\nreturn rankNewsCrossCheckCandidates;"
 )(
   value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim(),
   value => { try { return new URL(value).hostname.replace(/^www\\./, "").split(".").slice(-2).join("."); } catch { return ""; } }
