@@ -564,12 +564,21 @@ async function searchPublisherRssFallback() {
   const feeds = [
     { url: "https://indianexpress.com/section/india/feed/", publisher: "indianexpress.com", coverage: "india" },
     { url: "https://www.thehindu.com/news/national/feeder/default.rss", publisher: "thehindu.com", coverage: "india" },
+    { url: "https://feeds.bbci.co.uk/news/world/rss.xml", publisher: "bbc.co.uk", coverage: "world" },
     { url: "https://feeds.bbci.co.uk/news/world/asia/rss.xml", publisher: "bbc.co.uk", coverage: "world" },
     { url: "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=1", publisher: "pib.gov.in", coverage: "india" },
     { url: "https://api.livehindustan.com/feeds/rss/bihar/rssfeed.xml", publisher: "livehindustan.com", coverage: "india" },
+    { url: "https://api.livehindustan.com/feeds/rss/bihar/patna/rssfeed.xml", publisher: "livehindustan.com", coverage: "india" },
+    { url: "https://api.livehindustan.com/feeds/rss/bihar/siwan/rssfeed.xml", publisher: "livehindustan.com", coverage: "india" },
+    { url: "https://www.prabhatkhabar.com/state/feed", publisher: "prabhatkhabar.com", coverage: "india" },
+    { url: "https://www.prabhatkhabar.com/feed/", publisher: "prabhatkhabar.com", coverage: "india" },
+    { url: "https://www.bhaskar.com/rss-feed/1061/", publisher: "bhaskar.com", coverage: "india" },
     { url: "https://www.amarujala.com/rss/bihar.xml", publisher: "amarujala.com", coverage: "india" }
   ];
-  const settled = await Promise.all(feeds.map(async feed => {
+  const settled = [];
+  // Fetch at most six feeds concurrently to avoid overwhelming slow publishers.
+  for (let offset = 0; offset < feeds.length; offset += 6) {
+    const batch = await Promise.all(feeds.slice(offset, offset + 6).map(async feed => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
     try {
@@ -607,7 +616,9 @@ async function searchPublisherRssFallback() {
     } finally {
       clearTimeout(timeout);
     }
-  }));
+    }));
+    settled.push(...batch);
+  }
   // Interleave feeds instead of concatenating them. A long national feed must
   // not consume the first enrichment window before world/science/sports feeds
   // are considered, especially when Exa is unavailable.
