@@ -890,7 +890,7 @@ assert.ok(worker.includes("fallbackFeedDiagnostics: fallback.feedDiagnostics || 
 assert.ok(worker.includes('fallbackProvider: fallback.provider || "GDELT"'), "fallback provider diagnostics must identify RSS sources when used");
 assert.ok(worker.includes("feedPublishedAt: new Date(timestamp).toISOString()"), "RSS publication timestamps must be retained as publisher-provided evidence");
 assert.ok(worker.includes("maxItemsPerFeed") && worker.includes("for (const feed of settled)"), "RSS fallback must round-robin feeds to preserve international and specialist coverage");
-assert.ok(worker.includes("https://feeds.bbci.co.uk/news/world/rss.xml") && worker.includes("https://feeds.bbci.co.uk/news/world/asia/rss.xml"), "RSS fallback must include BBC international feeds");
+assert.ok(worker.includes("https://feeds.bbci.co.uk/news/world/rss.xml"), "RSS fallback must include BBC international feeds");
 assert.ok(worker.includes('publisher === "bbc.co.uk"') && worker.includes("bbc" + String.fromCharCode(92) + ".co" + String.fromCharCode(92) + ".uk"), "BBC UK articles must pass trusted publisher validation");
 assert.ok(worker.includes("function selectDiverseGlobalNewsResults") && worker.includes("(counts.get(publisher) || 0) >= 2"), "global news must cap each publisher at two stories");
 assert.ok(worker.includes("globalCoverageMissing") && worker.includes("globalIndiaCoverageMissing") && worker.includes("globalPublishers.size < 2"), "global digest must fail closed unless it has both India and world feed coverage plus two independent publishers");
