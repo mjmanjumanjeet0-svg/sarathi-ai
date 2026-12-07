@@ -1419,6 +1419,34 @@ async function sendMessage(text) {
                 " | त्रुटि: " + (item.errorCode || "कोई दर्ज त्रुटि नहीं");
             }
           }
+          if (diagnostics.bestPair && typeof diagnostics.bestPair === "object") {
+            const pair = diagnostics.bestPair;
+            cleanAnswer += "\\n\\nसबसे नज़दीकी घटना-मिलान (यह पुष्टि नहीं है):" +
+              "\\nमुख्य शीर्षक: " + (pair.primaryTitle || "उपलब्ध नहीं") +
+              "\\nदूसरा शीर्षक: " + (pair.candidateTitle || "उपलब्ध नहीं") +
+              "\\nप्रकाशक: " + (pair.primaryPublisher || "अज्ञात") + " बनाम " +
+              (pair.candidatePublisher || "अज्ञात") +
+              "\\nसाझा शब्द: " + (pair.sharedTokens || []).join(", ") +
+              " | संख्या: " + (pair.sharedTokenCount ?? 0) +
+              " | समानता: " + (pair.overlapPercent ?? 0) + "%";
+          } else {
+            cleanAnswer += "\\n\\nसबसे नज़दीकी घटना-मिलान: कोई शीर्षक-जोड़ी दर्ज नहीं हुई।";
+          }
+          if (Array.isArray(diagnostics.crossCheckTargetTitles) && diagnostics.crossCheckTargetTitles.length) {
+            cleanAnswer += "\\nमुख्य खबरों के जाँच लक्ष्य: " + diagnostics.crossCheckTargetTitles.join(" || ");
+          }
+          if (diagnostics.crossCandidateStageCounts && typeof diagnostics.crossCandidateStageCounts === "object") {
+            const stages = diagnostics.crossCandidateStageCounts;
+            cleanAnswer += "\\nदूसरे स्रोतों का चरणवार हिसाब: RSS परिणाम " + (stages.rssResults ?? "—") +
+              ", यूनिक URL " + (stages.uniqueUrls ?? "—") +
+              ", भरोसेमंद प्रकाशक " + (stages.trustedPublisher ?? "—") +
+              ", मुख्य URL से अलग " + (stages.distinctFromPrimary ?? "—") +
+              ", एजेंसी कॉपी हटाई " + (stages.rejectedAsWireCopy ?? "—") +
+              ", रैंकिंग के बाद चुने " + (stages.rankedCandidates ?? "—") +
+              ", दूसरे पेज खुले " + (stages.secondaryPageOpened ?? "—") +
+              ", तारीख पास " + (stages.secondaryDatePassed ?? "—") +
+              ", शीर्षक जाँचे " + (stages.secondaryTitleMatched ?? "—");
+          }
         }
         data.sources = [];
       } else {
