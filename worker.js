@@ -4712,6 +4712,9 @@ export default {
           }).slice(0, 24);
           let enrichedCrossCandidates = [];
           let validCrossCandidates = [];
+          // Diagnostics are also read when no secondary candidates are available.
+          // Keep this object in the enclosing scope so an empty result cannot throw.
+          const groupingDiagnostics = {};
           if (crossCandidates.length) {
             enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 24);
             // The primary article already establishes the requested geography.
@@ -4721,7 +4724,6 @@ export default {
               !isNewsResultPageTitleMismatch(item) &&
               filterFreshNewsResults([item], Date.now(), userText).length > 0
             );
-            const groupingDiagnostics = {};
             const regrouped = groupNewsByEvent([...rawBaseItems, ...validCrossCandidates], groupingDiagnostics);
             searchResults = regrouped
               .filter(item => baseUrls.has(canonicalNewsUrl(item.url)))
