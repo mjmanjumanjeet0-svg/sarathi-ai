@@ -1607,6 +1607,11 @@ assert.match(source, /if \(isNewsAuditDiagnosticsQuery\(userText\)\)[\s\S]*?news
   "general news-audit requests must be routed before generic AI/news handling and expose an explicit incomplete status");
 
 
+assert.match(source, /if \(isCurrentNewsQuestion &&[\\s\\S]{0,220}requestsIndependentNewsConfirmation\\(userText\\)[\\s\\S]{0,180}!strictNewsHasQualifiedCorroboration\)/,
+  "strict independent-confirmation requests with no qualified secondary publisher must return before AI formatting and repair");
+assert.match(source, /Strict news request stopped: no qualified corroborators/,
+  "empty strict corroboration must be recorded as an informational early-stop diagnostic");
+
 // Headline-translation-only requests must not fail merely because no summary was requested.
 const headlineOnlyHelperStart = source.indexOf("function isHeadlineTranslationOnlyRequest(query) {");
 const headlineOnlyHelperEnd = source.indexOf("\n}", headlineOnlyHelperStart);
