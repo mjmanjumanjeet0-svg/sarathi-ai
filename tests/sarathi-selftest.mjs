@@ -57,8 +57,10 @@ assert.equal(isSafeNewsArticleRedirectUrl("https://bbc.com/news", ""), false,
   "redirect validation must fail closed when the original publisher is unknown");
 
 // Primary news pages must be opened, contain readable article evidence, and match the search headline.
-assert.match(source, /const enrichedPrimaryCandidates = await enrichNewsArticleEvidence\(searchResults\.slice\(0, 8\), 8\)/,
-  "strict news checks must inspect up to eight primary candidates before selecting verification targets");
+assert.match(source, /const enrichedPrimaryCandidates = await enrichNewsArticleEvidence\(searchResults\.slice\(0, 16\), 16\)/,
+  "strict news checks must inspect up to sixteen primary candidates before selecting verification targets");
+assert.match(source, /if \(requestsIndependentNewsConfirmation\(userText\)\)[\s\S]{0,500}seenPrimaryCandidateUrls[\s\S]{0,250}slice\(0, 20\)[\s\S]{0,180}else \{[\s\S]{0,100}groupNewsByEvent\(freshNewsCandidates\)/,
+  "strict confirmation requests must preserve distinct publisher URLs before event grouping");
 assert.match(source, /const readablePrimaryCandidates = enrichedPrimaryCandidates\.filter\(item =>[\s\S]{0,420}articleFetchStatus === "opened"[\s\S]{0,220}articleEvidence[\s\S]{0,180}pageTitle[\s\S]{0,180}!isNewsResultPageTitleMismatch\(item\)/,
   "primary news articles must be opened and have readable evidence and a matching publisher page title before display");
 assert.match(source, /const originalPublisherCandidates = readablePrimaryCandidates\.filter\(item =>\s*!detectNewsWireAgency\(item\)\s*\)/,
