@@ -4868,14 +4868,29 @@ export default {
           const crossCheckTargets = baseItems.filter(item =>
             needsNewsCrossCheck(item) && (!educationOnlyRequest || isEducationNewsItem(item))
           );
-          // Use publisher-operated RSS for independent cross-check discovery.
-          // GDELT is already used for broad discovery where available, but repeated
-          // per-story DOC requests are being rate-limited (HTTP 429). Avoid adding
-          // more requests to that provider here; strict article verification below
-          // remains unchanged.
+          // General RSS feeds are useful for primary discovery but do not
+          // search for alternate coverage of a specific event. Run a strictly
+          // bounded event-specific GDELT lookup for at most two primary stories.
+          // The returned index entries are discovery leads only: original-page,
+          // publication-date, publisher-independence, agency and syndication
+          // gates below remain mandatory before anything can be published.
           const rssCrossCheck = rssPrimaryDiscovery;
+          const gdeltTargets = crossCheckTargets.slice(0, 2);
           const gdeltResponses = [];
+          for (const target of gdeltTargets) {
+            const targetQuery = buildNewsCrossCheckQuery(target);
+            if (!targetQuery) continue;
+            const result = await searchGdeltNewsFallback({
+              targetQuery,
+              maxRecords: 10,
+              geographicScope: requestedNewsScope || "India",
+              globalNews: requestedNewsScope === "world",
+              query: userText
+            });
+            gdeltResponses.push(result);
+          }
           const mergedCrossCandidates = [
+            ...gdeltResponses.flatMap(result => result.results || []),
             ...(rssCrossCheck.results || [])
           ];
           const uniqueCrossCandidates = [...new Map(mergedCrossCandidates.map(candidate =>
