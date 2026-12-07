@@ -4887,7 +4887,7 @@ export default {
               globalNews: requestedNewsScope === "world",
               query: userText
             });
-            gdeltResponses.push(result);
+            gdeltResponses.push({ ...result, targetTitle: cleanText(target.title || "").slice(0, 120), targetQuery });
           }
           const mergedCrossCandidates = [
             ...gdeltResponses.flatMap(result => result.results || []),
@@ -4969,7 +4969,7 @@ export default {
           }
           newsCrossCheckDiagnostics = {
             primaryArticles: baseItems.length,
-            targetQueries: crossCheckTargets.length * 2,
+            targetQueries: gdeltResponses.length,\n            gdeltQueryDetails: gdeltResponses.map(result => ({\n              primaryTitle: result.targetTitle,\n              query: result.targetQuery,\n              httpStatus: result.httpStatus ?? null,\n              errorCode: result.errorCode || null,\n              candidates: (result.results || []).length\n            })),
             gdeltRequests: gdeltResponses.length,
             gdeltHttpStatuses: [...new Set(gdeltResponses.map(result => result.httpStatus ?? "unknown"))],
             gdeltErrors: [...new Set(gdeltResponses.map(result => result.errorCode).filter(Boolean))],
@@ -5066,6 +5066,12 @@ export default {
                 " (HTTP " + newsCrossCheckDiagnostics.gdeltHttpStatuses.join("/") +
                 (newsCrossCheckDiagnostics.gdeltErrors.length ? ", त्रुटि " + newsCrossCheckDiagnostics.gdeltErrors.join("/") : "") +
                 ") परिणाम " + newsCrossCheckDiagnostics.gdeltCandidates +
+                (newsCrossCheckDiagnostics.gdeltQueryDetails?.length
+                  ? " | GDELT अलग खोज " + newsCrossCheckDiagnostics.gdeltQueryDetails.map((entry, index) =>
+                    (index + 1) + "[" + entry.httpStatus + (entry.errorCode ? "/" + entry.errorCode : "") +
+                    "; परिणाम " + entry.candidates + "; " + entry.query + "]"
+                  ).join(" ")
+                  : "") +
                 " | RSS फीड " + newsCrossCheckDiagnostics.rssFeedCount +
                 " (" + Object.entries(newsCrossCheckDiagnostics.rssFeedStatusCounts).map(([status, count]) => status + "×" + count).join(", ") +
                 ") परिणाम " + newsCrossCheckDiagnostics.rssCandidates +
