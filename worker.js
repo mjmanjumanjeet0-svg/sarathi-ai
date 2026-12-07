@@ -4655,7 +4655,7 @@ export default {
           // Open each primary article too; otherwise a syndicated primary story
           // could be paired with a different outlet's copy and mislabeled independent.
           requestStage = "news-primary-evidence";
-        const baseItems = (await enrichNewsArticleEvidence(searchResults.slice(0, 5), 5)).filter(item =>
+        const baseItems = (await enrichNewsArticleEvidence(searchResults.slice(0, 3), 3)).filter(item =>
             item?.articleFetchStatus === "opened" &&
             item?.articleBodyRead === true &&
             cleanText(item?.articleEvidence || "").length >= 180 &&
@@ -4685,8 +4685,10 @@ export default {
           // queries for every primary story simultaneously (six requests for
           // three stories), which triggered HTTP 429. Use one focused query per
           // primary article and serialize requests with a short spacing.
+          // Overlap RSS discovery with rate-limited GDELT checks to reduce latency.
+          const rssCrossCheckPromise = searchPublisherRssFallback();
           const crossCheckBatches = [];
-          for (const item of crossCheckTargets.slice(0, 6)) {
+          for (const item of crossCheckTargets.slice(0, 2)) {
             const targetQuery = buildNewsCrossCheckQueries(item)[0];
             if (!targetQuery) {
               crossCheckBatches.push([]);
@@ -4705,7 +4707,7 @@ export default {
           }
           // RSS is independent of GDELT and can run while the bounded index
           // checks complete; its feed count is deliberately capped above.
-          const rssCrossCheck = await searchPublisherRssFallback();
+          const rssCrossCheck = await rssCrossCheckPromise;
           const gdeltResponses = crossCheckBatches.flat();
           const mergedCrossCandidates = [
             ...gdeltResponses.flatMap(result => result.results || []),
@@ -4726,14 +4728,14 @@ export default {
             return key && !baseUrls.has(key) &&
               (!educationOnlyRequest || isEducationNewsItem(candidate)) &&
               !detectNewsWireAgency(candidate);
-          }).slice(0, 24);
+          }).slice(0, 8);
           let enrichedCrossCandidates = [];
           let validCrossCandidates = [];
           // Diagnostics are also read when no secondary candidates are available.
           // Keep this object in the enclosing scope so an empty result cannot throw.
           const groupingDiagnostics = {};
           if (crossCandidates.length) {
-            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 24);
+            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 8);
             // The primary article already establishes the requested geography.
             // An alternate headline need not repeat "India" to report the same
             // event; event grouping below is the cross-check relevance gate.
