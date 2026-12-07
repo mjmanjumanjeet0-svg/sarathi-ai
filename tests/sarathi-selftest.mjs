@@ -1200,8 +1200,8 @@ assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 
   "RSS cross-check must rank six candidates before article verification");
 assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 6\)/,
   "RSS cross-check must open up to six original articles");
-assert.match(source, /const gdeltResponses = \[\]/,
-  "independent-news cross-check must avoid additional rate-limited GDELT requests");
+assert.match(source, /const gdeltResponses = \(await Promise\.all\(gdeltTargets\.map\(async target =>/,
+  "event-specific GDELT cross-check responses must be collected concurrently");
 
 const egyptStories = groupNewsByEvent([
   {
