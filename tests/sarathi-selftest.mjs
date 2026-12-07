@@ -1124,8 +1124,8 @@ const expandedQueries = buildNewsCrossCheckQueries({
 assert.equal(expandedQueries.length, 2, "cross-check should try a bounded term query and headline phrase query");
 assert.match(expandedQueries[0], /delimitation/i, "expanded term query must preserve the distinctive event term");
 assert.match(expandedQueries[1], /^".+"$/, "second query must use the original headline phrase");
-assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 6\)\)/,
-  "cross-check must cap the number of primary stories queried");
+assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 2\)\)/,
+  "cross-check must cap GDELT latency to two primary stories");
 assert.match(source, /buildNewsCrossCheckQueries\(item\)\[0\]/,
   "cross-check must use one focused query per primary story");
 assert.match(source, /setTimeout\(resolve, 1200\)/,
@@ -1205,7 +1205,7 @@ assert.match(rssFallbackSource, /const timeout = setTimeout\(\(\) => controller\
 assert.match(rssFallbackSource, /indianexpress\.com[\s\S]*thehindu\.com[\s\S]*bbc\.co\.uk[\s\S]*pib\.gov\.in[\s\S]*livehindustan\.com[\s\S]*amarujala\.com/, "RSS fallback must retain independent national, international, official and Hindi publishers");
 assert.equal((rssFallbackSource.match(/url: "https:\/\//g) || []).length, 12, "RSS fallback must retain twelve useful feeds rather than thirty");
 assert.match(rssFallbackSource, /for \(let offset = 0; offset < feeds\.length; offset \+= 6\)[\s\S]*feeds\.slice\(offset, offset \+ 6\)/, "RSS requests must run in batches of at most six");
-assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 6\)\)/, "GDELT cross-check must cap primary-story fan-out");
+assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 2\)\)/, "GDELT cross-check must cap primary-story fan-out to two");
 assert.match(source, /buildNewsCrossCheckQueries\(item\)\[0\]/, "GDELT must use one focused query per primary story");
 assert.match(source, /setTimeout\(resolve, 1200\)/, "GDELT cross-check requests must be spaced to reduce HTTP 429 rate limiting");
 
