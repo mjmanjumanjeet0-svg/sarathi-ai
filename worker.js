@@ -1879,34 +1879,49 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     "और", "एक", "लिए", "बाद", "साथ", "द्वारा", "बारे", "भारत", "भारतीय",
     "latest", "news", "live", "update", "updates", "breaking", "india", "indian",
     "today", "says", "said", "after", "over", "for", "the", "a", "an", "to",
-    "of", "in", "on", "at", "as", "with", "from", "by", "report", "reports"
+    "of", "in", "on", "at", "as", "with", "from", "by", "report", "reports",
+    "government", "official", "state", "minister", "ministry", "देश", "सरकार",
+    "कहा", "बताया", "बुधवार", "मंगलवार", "सोमवार", "गुरुवार", "शुक्रवार"
   ]);
   const tokensFor = value => new Set(cleanText(value || "")
     .toLocaleLowerCase("hi-IN")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .split(/\s+/)
     .filter(token => token.length > 2 && !stopWords.has(token) && !/^20\d{2}$/.test(token)));
-  const primaryTokenSets = (Array.isArray(primaryItems) ? primaryItems : [])
-    .map(item => tokensFor(item?.title || "")).filter(tokens => tokens.size);
+  const primaryProfiles = (Array.isArray(primaryItems) ? primaryItems : []).map(item => ({
+    title: tokensFor(item?.title || ""),
+    evidence: tokensFor([item?.articleEvidence || "", item?.snippet || ""].join(" "))
+  })).filter(profile => profile.title.size || profile.evidence.size);
   const ranked = (Array.isArray(candidates) ? candidates : []).map((item, index) => {
-    const candidateTokens = tokensFor(item?.title || "");
-    let bestShared = 0;
-    let bestOverlap = 0;
-    for (const primaryTokens of primaryTokenSets) {
-      let shared = 0;
-      for (const token of candidateTokens) if (primaryTokens.has(token)) shared++;
-      const smaller = Math.min(candidateTokens.size, primaryTokens.size);
-      const overlap = smaller ? shared / smaller : 0;
-      if (shared > bestShared || (shared === bestShared && overlap > bestOverlap)) {
-        bestShared = shared;
-        bestOverlap = overlap;
+    const candidateTitle = tokensFor(item?.title || "");
+    const candidateEvidence = tokensFor(item?.snippet || "");
+    let bestScore = 0;
+    let bestSharedTitle = 0;
+    let bestSharedEvidence = 0;
+    for (const primary of primaryProfiles) {
+      const titleShared = [...candidateTitle].filter(token => primary.title.has(token));
+      const evidenceShared = [...candidateEvidence].filter(token => primary.evidence.has(token));
+      const distinctiveEvidence = evidenceShared.filter(token => token.length >= 4);
+      // RSS descriptions frequently identify the event more clearly than a
+      // short alternate headline. Rank using both, but never treat this score
+      // as proof: the fetched original pages still pass all final gates.
+      const score = titleShared.length * 3 +
+        distinctiveEvidence.length * 2 +
+        Math.min(1, evidenceShared.length / Math.max(1, candidateEvidence.size)) * 5;
+      if (score > bestScore) {
+        bestScore = score;
+        bestSharedTitle = titleShared.length;
+        bestSharedEvidence = distinctiveEvidence.length;
       }
     }
-    return { item, index, shared: bestShared, overlap: bestOverlap };
+    return { item, index, score: bestScore, sharedTitle: bestSharedTitle, sharedEvidence: bestSharedEvidence };
   });
-  // This is discovery prioritization only. It does not qualify a story:
-  // original-page, date, event, publisher-independence and evidence gates still run.
-  ranked.sort((a, b) => b.shared - a.shared || b.overlap - a.overlap || a.index - b.index);
+  ranked.sort((a, b) =>
+    b.score - a.score ||
+    b.sharedEvidence - a.sharedEvidence ||
+    b.sharedTitle - a.sharedTitle ||
+    a.index - b.index
+  );
   const selected = [];
   const publisherCounts = new Map();
   for (const entry of ranked) {
