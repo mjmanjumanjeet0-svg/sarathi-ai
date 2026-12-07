@@ -1011,7 +1011,7 @@ async function postChatWithRetry(url, token, payload) {
   let lastError = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 55000);
+    const timeout = setTimeout(() => controller.abort(), 85000);
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -1033,7 +1033,9 @@ async function postChatWithRetry(url, token, payload) {
         lastError.sarathiEndpoint = new URL(url).origin + new URL(url).pathname;
         lastError.sarathiAttempt = attempt + 1;
       }
-      if (attempt === 1) throw lastError;
+      // Do not replay a full news verification after it already timed out.
+      // A retry of the same slow pipeline doubles load without improving evidence.
+      if (attempt === 1 || error?.name === "AbortError") throw lastError;
     } finally {
       clearTimeout(timeout);
     }
