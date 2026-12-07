@@ -1293,7 +1293,7 @@ assert.match(source, /publishedAt: getTrustedNewsPublishedAt\(item\.feedPublishe
 assert.doesNotMatch(source, /publicationDateSource:[^\n]*search_provider_date/, "search-provider timestamps must never be labeled as publisher publication time");
 assert.match(source, /publicationDateSource: item\.feedPublishedAt \? "publisher_rss_pubdate"/, "news diagnostics must identify publisher RSS as the publication-date source");
 assert.ok(source.includes("const datedFeedResults = searchResults.filter(item =>") && source.includes("item?.feedPublishedAt && Number.isFinite(Date.parse(item.feedPublishedAt))"), "all publisher-RSS dated candidates must be retained before HTML enrichment");
-assert.ok(source.includes("const undatedCandidates = searchResults.filter(item =>") && source.includes(".slice(0, globalNewsDigest ? 8 : 6)"), "only a bounded number of undated candidates should require slow page enrichment");
+assert.ok(source.includes("const undatedCandidates = searchResults.filter(item =>") && source.includes(".slice(0, globalNewsDigest ? 6 : 4)"), "only a bounded number of undated candidates should require slow page enrichment");
 assert.match(source, /async function enrichNewsArticleEvidence\(results, maxCandidates = 12\)[\s\S]*?\.slice\(0, Math\.max\(1, Math\.min\(24, maxCandidates\)\)\)/, "selected publisher-RSS and undated articles must both undergo bounded article-page title verification");
 
 assert.ok(source.includes("const originalHost = originalUrl.hostname.toLowerCase()") && source.includes("host === originalHost"),
