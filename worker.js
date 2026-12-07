@@ -558,43 +558,20 @@ function rssTagValue(block, tagNames) {
 async function searchPublisherRssFallback() {
   // Publisher-operated RSS feeds provide an independent free fallback.
   // Original-page date enrichment and the strict India-day filter still apply.
+  // Keep the fallback bounded: thirty simultaneous RSS requests repeatedly
+  // timed out in production. Prefer a small cross-publisher set over a wide
+  // fan-out; the strict original-page and independence checks remain unchanged.
   const feeds = [
     { url: "https://indianexpress.com/section/india/feed/", publisher: "indianexpress.com", coverage: "india" },
-    { url: "https://indianexpress.com/section/world/feed/", publisher: "indianexpress.com", coverage: "world" },
-    { url: "https://indianexpress.com/section/business/feed/", publisher: "indianexpress.com", coverage: "india" },
-    { url: "https://indianexpress.com/section/technology/science/feed/", publisher: "indianexpress.com", coverage: "india" },
-    { url: "https://indianexpress.com/section/sports/feed/", publisher: "indianexpress.com", coverage: "india" },
     { url: "https://www.thehindu.com/news/national/feeder/default.rss", publisher: "thehindu.com", coverage: "india" },
-    { url: "https://www.thehindu.com/news/international/feeder/default.rss", publisher: "thehindu.com", coverage: "world" },
-    { url: "https://www.thehindu.com/business/feeder/default.rss", publisher: "thehindu.com", coverage: "india" },
-    { url: "https://www.thehindu.com/sci-tech/feeder/default.rss", publisher: "thehindu.com", coverage: "india" },
-    { url: "https://www.thehindu.com/sport/feeder/default.rss", publisher: "thehindu.com", coverage: "india" },
-    { url: "https://feeds.bbci.co.uk/news/world/rss.xml", publisher: "bbc.co.uk", coverage: "world" },
     { url: "https://feeds.bbci.co.uk/news/world/asia/rss.xml", publisher: "bbc.co.uk", coverage: "world" },
-    { url: "https://feeds.bbci.co.uk/news/business/rss.xml", publisher: "bbc.co.uk", coverage: "world" },
-    { url: "https://feeds.bbci.co.uk/news/technology/rss.xml", publisher: "bbc.co.uk", coverage: "world" },
     { url: "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=1", publisher: "pib.gov.in", coverage: "india" },
-    // Regional Hindi publishers: use their documented Bihar and city RSS feeds.
     { url: "https://api.livehindustan.com/feeds/rss/bihar/rssfeed.xml", publisher: "livehindustan.com", coverage: "india" },
-    { url: "https://api.livehindustan.com/feeds/rss/bihar/patna/rssfeed.xml", publisher: "livehindustan.com", coverage: "india" },
-    { url: "https://api.livehindustan.com/feeds/rss/bihar/siwan/rssfeed.xml", publisher: "livehindustan.com", coverage: "india" },
-    { url: "https://api.livehindustan.com/feeds/rss/bihar/gopalganj/rssfeed.xml", publisher: "livehindustan.com", coverage: "india" },
-    { url: "https://www.prabhatkhabar.com/state/feed", publisher: "prabhatkhabar.com", coverage: "india" },
-    { url: "https://www.prabhatkhabar.com/feed/", publisher: "prabhatkhabar.com", coverage: "india" },
-    { url: "https://www.bhaskar.com/rss-feed/1061/", publisher: "bhaskar.com", coverage: "india" },
-    // Amar Ujala publishes official Bihar and city feeds; add independent regional coverage.
-    { url: "https://www.amarujala.com/rss/bihar.xml", publisher: "amarujala.com", coverage: "india" },
-    { url: "https://www.amarujala.com/rss/patna.xml", publisher: "amarujala.com", coverage: "india" },
-    { url: "https://www.amarujala.com/rss/muzaffarpur.xml", publisher: "amarujala.com", coverage: "india" },
-    { url: "https://www.amarujala.com/rss/darbhanga.xml", publisher: "amarujala.com", coverage: "india" },
-    { url: "https://www.amarujala.com/rss/purnea.xml", publisher: "amarujala.com", coverage: "india" },
-    { url: "https://www.amarujala.com/rss/bhagalpur.xml", publisher: "amarujala.com", coverage: "india" },
-    { url: "https://www.amarujala.com/rss/gaya.xml", publisher: "amarujala.com", coverage: "india" },
-    { url: "https://www.amarujala.com/rss/saran.xml", publisher: "amarujala.com", coverage: "india" }
+    { url: "https://www.amarujala.com/rss/bihar.xml", publisher: "amarujala.com", coverage: "india" }
   ];
   const settled = await Promise.all(feeds.map(async feed => {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 6500);
+    const timeout = setTimeout(() => controller.abort(), 10000);
     try {
       const response = await fetch(feed.url, {
         headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5" },
@@ -4641,24 +4618,31 @@ export default {
           // Search both the free GDELT index and publisher-operated RSS feeds.
           // RSS is especially useful when GDELT misses alternate headlines or
           // indexes only the original publisher. This adds no paid search calls.
-          const [crossCheckBatches, rssCrossCheck] = await Promise.all([
-            Promise.all(crossCheckTargets.map(async item => {
-              const targetQueries = buildNewsCrossCheckQueries(item);
-              if (!targetQueries.length) return [];
-              const results = await Promise.all(targetQueries.map(targetQuery =>
-                searchGdeltNewsFallback({
-                  query: userText,
-                  geographicScope: requestedNewsScope || "India",
-                  targetQuery,
-                  maxRecords: 25
-                })
-              ));
-              // Preserve each provider response so zero candidates can be
-              // distinguished from HTTP, timeout, and network failures.
-              return results;
-            })),
-            searchPublisherRssFallback()
-          ]);
+          // GDELT applies request-rate limits. The previous fan-out sent two
+          // queries for every primary story simultaneously (six requests for
+          // three stories), which triggered HTTP 429. Use one focused query per
+          // primary article and serialize requests with a short spacing.
+          const crossCheckBatches = [];
+          for (const item of crossCheckTargets.slice(0, 6)) {
+            const targetQuery = buildNewsCrossCheckQueries(item)[0];
+            if (!targetQuery) {
+              crossCheckBatches.push([]);
+              continue;
+            }
+            if (crossCheckBatches.some(batch => batch.length)) {
+              await new Promise(resolve => setTimeout(resolve, 1200));
+            }
+            const result = await searchGdeltNewsFallback({
+              query: userText,
+              geographicScope: requestedNewsScope || "India",
+              targetQuery,
+              maxRecords: 25
+            });
+            crossCheckBatches.push([result]);
+          }
+          // RSS is independent of GDELT and can run while the bounded index
+          // checks complete; its feed count is deliberately capped above.
+          const rssCrossCheck = await searchPublisherRssFallback();
           const gdeltResponses = crossCheckBatches.flat();
           const mergedCrossCandidates = [
             ...gdeltResponses.flatMap(result => result.results || []),
