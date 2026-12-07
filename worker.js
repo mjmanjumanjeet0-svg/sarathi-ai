@@ -1889,9 +1889,9 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   ]);
   const tokensFor = value => new Set(cleanText(value || "")
     .toLocaleLowerCase("hi-IN")
-    .replace(/[^\\p{L}\\p{N}]+/gu, " ")
-    .split(/\\s+/)
-    .filter(token => token.length > 2 && !stopWords.has(token) && !/^20\\d{2}$/.test(token)));
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .split(/\s+/)
+    .filter(token => token.length > 2 && !stopWords.has(token) && !/^20\d{2}$/.test(token)));
   const primaryTokenSets = (Array.isArray(primaryItems) ? primaryItems : [])
     .map(item => tokensFor(item?.title || "")).filter(tokens => tokens.size);
   const ranked = (Array.isArray(candidates) ? candidates : []).map((item, index) => {
