@@ -1348,20 +1348,33 @@ async function sendMessage(text) {
     // fallback message while keeping the real retrieved links in the source panel.
     if ((data.providerBusy === true || data.newsSummaryUnverified === true) &&
         Array.isArray(data.sources) && data.sources.length > 0) {
-      // Preserve each publisher's original headline in the clickable source list.
-      // A failed Hindi digest must not hide the headline or imply verification.
-      const fallbackSources = sanitizeSourceRecords(data.sources, 5).map(source => ({
-        ...source,
-        title: "मूल शीर्षक (स्रोत की भाषा में): " + source.title
-      }));
-      cleanAnswer = data.newsSummaryUnverified === true
-        ? "इंटरनेट खोज में " + fallbackSources.length +
-          " लेख-परिणाम मिले। ये जरूरी नहीं कि उतनी ही अलग खबरें हों। हिंदी अनुवाद और सार का सत्यापन पूरा नहीं हुआ, इसलिए मूल शीर्षक स्रोत की भाषा में ही रखे गए हैं। " +
-          "हर मुख्य खबर और उससे घटना-मिलान वाली दूसरी रिपोर्ट के सीधे लिंक नीचे स्रोत सूची में साथ दिखेंगे। दूसरी रिपोर्ट मिलना अपने-आप स्वतंत्र संपादकीय पुष्टि साबित नहीं करता।"
-        : "इंटरनेट खोज में " + fallbackSources.length +
-          " लेख-परिणाम मिले, लेकिन AI सेवा व्यस्त होने के कारण हिंदी शीर्षक और सार सत्यापित नहीं हो सके। " +
-          "मूल शीर्षक और उपलब्ध स्रोतों के सीधे लिंक नीचे दिए गए हैं। इन्हें पाँच अलग खबरों की पुष्ट सूची न मानें।";
-      data.sources = fallbackSources;
+      // Strict independent-confirmation requests must fail closed at the final
+      // display boundary too. The Worker may reject every story while returning
+      // raw search records for a generic fallback; never let those records leak
+      // into chat text or the clickable source panel.
+      const requiresIndependentConfirmation =
+        /(?:दो|2|two)\\s+(?:अलग|स्वतंत्र|independent)\\s+(?:स्रोत(?:ों)?|sources?|reports?)/i.test(prompt) ||
+        /(?:independent|स्वतंत्र).{0,35}(?:confirmation|पुष्टि|sources?|स्रोत)/i.test(prompt) ||
+        /प्रमाण.{0,35}पर्याप्त.{0,65}(?:खबर|समाचार).{0,30}(?:मत|नहीं).{0,24}(?:दिखाओ|दिखाना|जोड़ो|बताओ)/i.test(prompt);
+      if (requiresIndependentConfirmation) {
+        cleanAnswer = "आपकी शर्त के अनुसार मूल लेखों से पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।";
+        data.sources = [];
+      } else {
+        // Preserve real source links for ordinary searches, but label them as
+        // unverified whenever the Hindi digest could not be validated.
+        const fallbackSources = sanitizeSourceRecords(data.sources, 5).map(source => ({
+          ...source,
+          title: "मूल शीर्षक (स्रोत की भाषा में): " + source.title
+        }));
+        cleanAnswer = data.newsSummaryUnverified === true
+          ? "इंटरनेट खोज में " + fallbackSources.length +
+            " लेख-परिणाम मिले। ये जरूरी नहीं कि उतनी ही अलग खबरें हों। हिंदी अनुवाद और सार का सत्यापन पूरा नहीं हुआ, इसलिए मूल शीर्षक स्रोत की भाषा में ही रखे गए हैं। " +
+            "हर मुख्य खबर और उससे घटना-मिलान वाली दूसरी रिपोर्ट के सीधे लिंक नीचे स्रोत सूची में साथ दिखेंगे। दूसरी रिपोर्ट मिलना अपने-आप स्वतंत्र संपादकीय पुष्टि साबित नहीं करता।"
+          : "इंटरनेट खोज में " + fallbackSources.length +
+            " लेख-परिणाम मिले, लेकिन AI सेवा व्यस्त होने के कारण हिंदी शीर्षक और सार सत्यापित नहीं हो सके। " +
+            "मूल शीर्षक और उपलब्ध स्रोतों के सीधे लिंक नीचे दिए गए हैं। इन्हें पाँच अलग खबरों की पुष्ट सूची न मानें।";
+        data.sources = fallbackSources;
+      }
     }
 
     // Recover a known truncated news-fallback prefix when source metadata survived.
