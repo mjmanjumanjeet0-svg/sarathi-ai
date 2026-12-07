@@ -565,15 +565,9 @@ async function searchPublisherRssFallback() {
     { url: "https://indianexpress.com/section/india/feed/", publisher: "indianexpress.com", coverage: "india" },
     { url: "https://www.thehindu.com/news/national/feeder/default.rss", publisher: "thehindu.com", coverage: "india" },
     { url: "https://feeds.bbci.co.uk/news/world/rss.xml", publisher: "bbc.co.uk", coverage: "world" },
-    { url: "https://feeds.bbci.co.uk/news/world/asia/rss.xml", publisher: "bbc.co.uk", coverage: "world" },
     { url: "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=1", publisher: "pib.gov.in", coverage: "india" },
     { url: "https://api.livehindustan.com/feeds/rss/bihar/rssfeed.xml", publisher: "livehindustan.com", coverage: "india" },
-    { url: "https://api.livehindustan.com/feeds/rss/bihar/patna/rssfeed.xml", publisher: "livehindustan.com", coverage: "india" },
-    { url: "https://api.livehindustan.com/feeds/rss/bihar/siwan/rssfeed.xml", publisher: "livehindustan.com", coverage: "india" },
-    { url: "https://www.prabhatkhabar.com/state/feed", publisher: "prabhatkhabar.com", coverage: "india" },
-    { url: "https://www.prabhatkhabar.com/feed/", publisher: "prabhatkhabar.com", coverage: "india" },
-    { url: "https://www.bhaskar.com/rss-feed/1061/", publisher: "bhaskar.com", coverage: "india" },
-    { url: "https://www.amarujala.com/rss/bihar.xml", publisher: "amarujala.com", coverage: "india" }
+    { url: "https://www.bhaskar.com/rss-feed/1061/", publisher: "bhaskar.com", coverage: "india" }
   ];
   const settled = [];
   // Fetch at most six feeds concurrently to avoid overwhelming slow publishers.
@@ -1236,7 +1230,7 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
         });
         const location = response.headers.get("location");
         if (response.status < 300 || response.status >= 400 || !location) break;
-        if (redirectCount >= 4) return {
+        if (redirectCount >= 2) return {
           ...item, articleFetchStatus: "redirect_limit", articleHttpStatus: response.status,
           articleRedirectCount: redirectCount, articleFinalUrl: currentUrl
         };
@@ -4593,11 +4587,11 @@ export default {
         // Limit network enrichment to a small bounded pool to avoid request timeouts.
         const undatedCandidates = searchResults.filter(item =>
           !datedFeedUrls.has(canonicalNewsUrl(item.url)) && !item?.feedPublishedAt
-        ).slice(0, globalNewsDigest ? 8 : 6);
+        ).slice(0, globalNewsDigest ? 6 : 4);
         requestStage = "news-article-enrichment";
         const enrichedCandidates = await enrichNewsArticleEvidence(
           undatedCandidates,
-          globalNewsDigest ? 8 : 6
+          globalNewsDigest ? 6 : 4
         );
         const mergedNewsCandidates = [...datedFeedResults, ...enrichedCandidates];
         const mergedSeenUrls = new Set();
@@ -4823,11 +4817,10 @@ export default {
           if (!key || seenPrimaryDiscoveryUrls.has(key)) return false;
           seenPrimaryDiscoveryUrls.add(key);
           return true;
-        }).slice(0, 20);
-        // Inspect up to sixteen distinct primary candidates before choosing
-        // the five verification targets. Wire-service copies (PTI/ANI/etc.)
-        // must not occupy the primary slots when original articles are available.
-        const enrichedPrimaryCandidates = await enrichNewsArticleEvidence(searchResults.slice(0, 16), 16);
+        }).slice(0, 12);
+        // Inspect a bounded primary pool. Original-page evidence and the strict
+        // publisher-independence gate remain mandatory; only excess fetch fan-out is reduced.
+        const enrichedPrimaryCandidates = await enrichNewsArticleEvidence(searchResults.slice(0, 6), 6);
         const readablePrimaryCandidates = enrichedPrimaryCandidates.filter(item =>
           item?.articleFetchStatus === "opened" &&
           item?.articleBodyRead === true &&
@@ -4906,7 +4899,7 @@ export default {
               !detectNewsWireAgency(candidate);
           });
           crossCandidateStageCounts.eligibleBeforeRanking = crossCandidates.length;
-          const rankedCrossCandidates = rankNewsCrossCheckCandidates(crossCandidates, baseItems, 16);
+          const rankedCrossCandidates = rankNewsCrossCheckCandidates(crossCandidates, baseItems, 6);
           crossCandidates.splice(0, crossCandidates.length, ...rankedCrossCandidates);
           let enrichedCrossCandidates = [];
           let validCrossCandidates = [];
@@ -4914,7 +4907,7 @@ export default {
           // Keep this object in the enclosing scope so an empty result cannot throw.
           const groupingDiagnostics = {};
           if (crossCandidates.length) {
-            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 16);
+            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 6);
             // The primary article already establishes the requested geography.
             // An alternate headline need not repeat "India" to report the same
             // event; event grouping below is the cross-check relevance gate.
