@@ -57,8 +57,8 @@ assert.equal(isSafeNewsArticleRedirectUrl("https://bbc.com/news", ""), false,
   "redirect validation must fail closed when the original publisher is unknown");
 
 // Primary news pages must be opened, contain readable article evidence, and match the search headline.
-assert.match(source, /const enrichedPrimaryCandidates = await enrichNewsArticleEvidence\(searchResults\.slice\(0, 16\), 16\)/,
-  "strict news checks must inspect up to sixteen primary candidates before selecting verification targets");
+assert.match(source, /const enrichedPrimaryCandidates = await enrichNewsArticleEvidence\(searchResults\.slice\(0, 6\), 6\)/,
+  "strict news checks must inspect up to six primary candidates before selecting verification targets");
 assert.match(source, /if \(requestsIndependentNewsConfirmation\(userText\)\)[\s\S]{0,500}seenPrimaryCandidateUrls[\s\S]{0,250}slice\(0, 20\)[\s\S]{0,180}else \{[\s\S]{0,100}groupNewsByEvent\(freshNewsCandidates\)/,
   "strict confirmation requests must preserve distinct publisher URLs before event grouping");
 assert.match(source, /const readablePrimaryCandidates = enrichedPrimaryCandidates\.filter\(item =>[\s\S]{0,420}articleFetchStatus === "opened"[\s\S]{0,220}articleEvidence[\s\S]{0,180}pageTitle[\s\S]{0,180}!isNewsResultPageTitleMismatch\(item\)/,
@@ -186,7 +186,7 @@ assert.doesNotMatch(source, /_newsReplySourceIndex/,
   "news formatter must not reuse raw search-result indices after deduplication");
 assert.match(source, /const entry = entries\.get\(index \+ 1\);/,
   "each generated story must map to its final displayed source position");
-assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 16\)/,
+assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 6\)/,
   "independent-source recovery must inspect a broader bounded RSS candidate set");
 assert.ok(source.includes("हर प्रविष्टि का number उसी क्रमांक वाले स्रोत से ही जुड़ा है") &&
   source.includes("क्रम बदलना, दो स्रोतों की सामग्री मिलाना या किसी दूसरी खबर का शीर्षक यहाँ लगाना निषिद्ध है"),
@@ -1172,7 +1172,7 @@ assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimit
   "cross-check should prioritize RSS candidates sharing distinctive primary headline terms");
 assert.equal(rankedCandidates.length, 2,
   "candidate ranking must retain the configured bounded enrichment count");
-assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 16\)/,
+assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 6\)/,
   "RSS cross-check candidates must be ranked against primary headlines before the bounded page-fetch stage");
 
 const crossQueriesStart = source.indexOf("function buildNewsCrossCheckQueries(item) {");
@@ -1190,10 +1190,10 @@ assert.match(expandedQueries[0], /delimitation/i, "expanded term query must pres
 assert.match(expandedQueries[1], /^".+"$/, "second query must use the original headline phrase");
 assert.match(source, /const rssPrimaryDiscovery = await searchPublisherRssFallback\(\)/,
   "independent-news cross-check must use publisher-operated RSS");
-assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 16\)/,
-  "RSS cross-check must rank sixteen candidates before article verification");
-assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 16\)/,
-  "RSS cross-check must open up to sixteen original articles");
+assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 6\)/,
+  "RSS cross-check must rank six candidates before article verification");
+assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 6\)/,
+  "RSS cross-check must open up to six original articles");
 assert.match(source, /const gdeltResponses = \[\]/,
   "independent-news cross-check must avoid additional rate-limited GDELT requests");
 
@@ -1269,8 +1269,8 @@ assert.match(rssFallbackSource, /const timeout = setTimeout\(\(\) => controller\
 assert.match(rssFallbackSource, /indianexpress\.com[\s\S]*thehindu\.com[\s\S]*bbc\.co\.uk[\s\S]*pib\.gov\.in[\s\S]*livehindustan\.com[\s\S]*amarujala\.com/, "RSS fallback must retain independent national, international, official and Hindi publishers");
 assert.equal((rssFallbackSource.match(/url: "https:\/\//g) || []).length, 12, "RSS fallback must retain twelve useful feeds rather than thirty");
 assert.match(rssFallbackSource, /for \(let offset = 0; offset < feeds\.length; offset \+= 6\)[\s\S]*feeds\.slice\(offset, offset \+ 6\)/, "RSS requests must run in batches of at most six");
-assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 16\)/, "RSS cross-check must prioritize up to sixteen relevant candidates");
-assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 16\)/, "RSS cross-check must verify up to sixteen original article pages");
+assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 6\)/, "RSS cross-check must prioritize up to six relevant candidates");
+assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 6\)/, "RSS cross-check must verify up to six original article pages");
 assert.doesNotMatch(source.slice(source.indexOf("if (isCurrentNewsQuestion && requestsIndependentNewsConfirmation"), source.indexOf("const qualifiedNewsCount")),
   /searchGdeltNewsFallback\(/, "independent cross-check must not add more GDELT requests while the provider is rate-limiting");
 
