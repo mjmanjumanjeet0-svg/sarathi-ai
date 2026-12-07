@@ -1904,7 +1904,8 @@ function buildNewsCrossCheckQuery(item) {
 function groupNewsByEvent(results, diagnostics = null) {
   const stats = diagnostics && typeof diagnostics === "object" ? diagnostics : null;
   if (stats) Object.assign(stats, {
-    eventMatchedCandidates: 0, samePublisherMatches: 0, crossPublisherMatches: 0,
+    eventMatchedCandidates: 0, comparedPairs: 0, maxSharedTitleTokens: 0, maxTitleOverlapPercent: 0,
+    samePublisherMatches: 0, crossPublisherMatches: 0,
     candidatePagesNotOpened: 0, candidateEvidenceTooShort: 0,
     agencyAttributionRejected: 0, syndicatedCopyRejected: 0, attachedCorroborators: 0
   });
@@ -1935,6 +1936,7 @@ function groupNewsByEvent(results, diagnostics = null) {
       const previousTokens = tokensFor(group.title);
       let shared = 0;
       const sharedTokens = [];
+      if (stats) stats.comparedPairs++;
       for (const token of titleTokens) {
         if (previousTokens.has(token)) {
           shared++;
@@ -1942,6 +1944,13 @@ function groupNewsByEvent(results, diagnostics = null) {
         }
       }
       const smaller = Math.min(titleTokens.size, previousTokens.size);
+      if (stats && smaller > 0) {
+        stats.maxSharedTitleTokens = Math.max(stats.maxSharedTitleTokens, shared);
+        stats.maxTitleOverlapPercent = Math.max(
+          stats.maxTitleOverlapPercent,
+          Math.round((shared / smaller) * 100)
+        );
+      }
       // Normalize common headline synonyms so "train collision" and "train crash"
       // can be recognized as the same event even when only two core terms match.
       const eventTypeFor = value => {
@@ -4759,6 +4768,9 @@ export default {
             rssCandidates: rssCrossCheck.results?.length || 0,
             uniqueCandidates: uniqueCrossCandidates.length,
             eventMatchedCandidates: groupingDiagnostics.eventMatchedCandidates || 0,
+            comparedPairs: groupingDiagnostics.comparedPairs || 0,
+            maxSharedTitleTokens: groupingDiagnostics.maxSharedTitleTokens || 0,
+            maxTitleOverlapPercent: groupingDiagnostics.maxTitleOverlapPercent || 0,
             samePublisherMatches: groupingDiagnostics.samePublisherMatches || 0,
             crossPublisherMatches: groupingDiagnostics.crossPublisherMatches || 0,
             candidatePagesNotOpened: groupingDiagnostics.candidatePagesNotOpened || 0,
@@ -4842,7 +4854,10 @@ export default {
                 " (" + Object.entries(newsCrossCheckDiagnostics.rssFeedStatusCounts).map(([status, count]) => status + "×" + count).join(", ") +
                 ") परिणाम " + newsCrossCheckDiagnostics.rssCandidates +
                 " | घटना-मिलान " + newsCrossCheckDiagnostics.eventMatchedCandidates +
-                " (अलग प्रकाशक " + newsCrossCheckDiagnostics.crossPublisherMatches +
+                " (शीर्षक तुलना " + newsCrossCheckDiagnostics.comparedPairs +
+                ", अधिकतम समान शब्द " + newsCrossCheckDiagnostics.maxSharedTitleTokens +
+                ", अधिकतम शीर्षक-मिलान " + newsCrossCheckDiagnostics.maxTitleOverlapPercent + "%" +
+                ", अलग प्रकाशक " + newsCrossCheckDiagnostics.crossPublisherMatches +
                 ", उसी प्रकाशक " + newsCrossCheckDiagnostics.samePublisherMatches +
                 ", पेज नहीं खुले " + newsCrossCheckDiagnostics.candidatePagesNotOpened +
                 ", लेख-पाठ कम " + newsCrossCheckDiagnostics.candidateEvidenceTooShort +
