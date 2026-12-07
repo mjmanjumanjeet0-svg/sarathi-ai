@@ -5040,8 +5040,8 @@ export default {
           newsCrossCheckDiagnostics = {
             primarySearchRawResultCount,
             primarySearchRelevantResultCount,
-            primaryArticleCandidatesFetched: enrichedPrimaryCandidates.length,
-            primaryArticlePages: enrichedPrimaryCandidates.map(item => ({
+            primaryArticleCandidatesFetched: baseItems.length,
+            primaryArticlePages: baseItems.map(item => ({
               title: cleanText(item.title || "").slice(0, 180),
               url: item.url || "",
               publisher: item.publisher || getNewsPublisherKey(item.url || ""),
