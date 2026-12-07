@@ -4589,7 +4589,23 @@ export default {
         // Keep the newest same-day report for a repeated event, then deduplicate
         // event headlines and publishers. Exa relevance order is not chronological.
         requestStage = "news-event-grouping";
-        searchResults = groupNewsByEvent(sortNewsByPublicationTime(filterFreshNewsResults(searchResults, Date.now(), userText)));
+        const freshNewsCandidates = sortNewsByPublicationTime(
+          filterFreshNewsResults(searchResults, Date.now(), userText)
+        );
+        if (requestsIndependentNewsConfirmation(userText)) {
+          // Preserve distinct publisher article URLs until primary-page evidence
+          // is fetched. Event grouping here can collapse separate developments
+          // that merely share broad terms such as "Bihar" or "reservation".
+          const seenPrimaryCandidateUrls = new Set();
+          searchResults = freshNewsCandidates.filter(item => {
+            const key = canonicalNewsUrl(item.url);
+            if (!key || seenPrimaryCandidateUrls.has(key)) return false;
+            seenPrimaryCandidateUrls.add(key);
+            return true;
+          }).slice(0, 20);
+        } else {
+          searchResults = groupNewsByEvent(freshNewsCandidates);
+        }
         // Apply the user's exact geography before summaries are generated.
         // Regional requests must never be widened to India-wide coverage, and
         // world-only requests must never fall back to India-focused headlines.
@@ -4771,7 +4787,7 @@ export default {
         // the five verification targets. Wire-service copies (PTI/ANI/etc.) must
         // not occupy the primary slots when original publisher-written articles
         // are available later in the same result set.
-        const enrichedPrimaryCandidates = await enrichNewsArticleEvidence(searchResults.slice(0, 8), 8);
+        const enrichedPrimaryCandidates = await enrichNewsArticleEvidence(searchResults.slice(0, 16), 16);
         const readablePrimaryCandidates = enrichedPrimaryCandidates.filter(item =>
           item?.articleFetchStatus === "opened" &&
           item?.articleBodyRead === true &&
