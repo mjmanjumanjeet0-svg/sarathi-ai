@@ -1148,6 +1148,20 @@ const rssTagValue = new Function(source.slice(rssTagStart, rssTagEnd) + "\nretur
 assert.equal(rssTagValue("<item><title>India announces new policy</title><pubDate>Tue, 24 Nov 2026 08:00:00 GMT</pubDate></item>", ["title"]), "India announces new policy", "RSS parser must capture normal text, not only whitespace or literal S characters");
 assert.equal(rssTagValue("<item><description><![CDATA[Useful news summary]]></description></item>", ["description"]), "<![CDATA[Useful news summary]]>", "RSS parser must preserve CDATA for the XML decoder");
 
+// Provider fan-out regressions: avoid GDELT 429 bursts and thirty concurrent
+// RSS timeouts while preserving multiple independent publisher organizations.
+const rssFallbackStart = source.indexOf("async function searchPublisherRssFallback() {");
+const rssFallbackEnd = source.indexOf("\nfunction getGdeltNewsQuery", rssFallbackStart);
+assert.ok(rssFallbackStart >= 0 && rssFallbackEnd > rssFallbackStart, "RSS fallback implementation must exist");
+const rssFallbackSource = source.slice(rssFallbackStart, rssFallbackEnd);
+assert.match(rssFallbackSource, /const timeout = setTimeout\(\(\) => controller\.abort\(\), 10000\)/, "RSS feed timeout must allow a bounded ten-second response window");
+assert.match(rssFallbackSource, /indianexpress\.com[\s\S]*thehindu\.com[\s\S]*bbc\.co\.uk[\s\S]*pib\.gov\.in[\s\S]*livehindustan\.com[\s\S]*amarujala\.com/, "RSS fallback must retain independent national, international, official and Hindi publishers");
+assert.doesNotMatch(rssFallbackSource, /Promise\.all\(feeds\.map/, "RSS fallback must not fan out all feeds without a bounded publisher set");
+assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 6\)\)/, "GDELT cross-check must cap primary-story fan-out");
+assert.match(source, /buildNewsCrossCheckQueries\(item\)\[0\]/, "GDELT must use one focused query per primary story");
+assert.match(source, /setTimeout\(resolve, 1200\)/, "GDELT cross-check requests must be spaced to reduce HTTP 429 rate limiting");
+
+
 // News fallback must search the requested geography and interleave publisher RSS
 // with GDELT so a large un-enrichable index batch cannot crowd it out.
 const gdeltQueryStart = source.indexOf("function getGdeltNewsQuery(scope) {");
