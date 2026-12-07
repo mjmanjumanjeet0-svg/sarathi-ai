@@ -263,7 +263,7 @@ const formatCurrentNewsSummaryReply = new Function(
   "dedupeNewsResults", "cleanText", "formatNewsPublishedAt",
   "hasMixedScriptToken", "hasUnsupportedNumericClaim", "hasUnsupportedCertaintyClaim",
   "hasUnsupportedNewsHeadlineMix", "hasNewsHeadlineAnchorMismatch", "hasUntranslatedEnglishHeadline", "hasIncorrectOverallAqiCategory", "isIndiaFocusedNewsItem", "isNewsItemWithinRequestedScope", "hasKnownContradictedNewsFact", "hasUnsupportedCourtDisposition",
-  "classifyRequestedNewsCategory", "getIndiaDayStartTimestamp", "getNewsFreshnessStartTimestamp", "filterFreshNewsResults", "isNewsResultPageTitleMismatch", "hasUnsupportedNewsSummaryTopic", "hasHeadlineSummaryTopicConflict", "hasUnsupportedNewsLocationClaim", "isMultiTopicNewsDigestTitle", "getVerifiedNewsUpdatedAt", "getQualifiedNewsCorroborators", "canonicalNewsUrl",
+  "classifyRequestedNewsCategory", "getIndiaDayStartTimestamp", "getNewsFreshnessStartTimestamp", "filterFreshNewsResults", "isNewsResultPageTitleMismatch", "hasUnsupportedNewsSummaryTopic", "hasHeadlineSummaryTopicConflict", "hasUnsupportedNewsLocationClaim", "isMultiTopicNewsDigestTitle", "getVerifiedNewsUpdatedAt", "getQualifiedNewsCorroborators", "canonicalNewsUrl", "requestsIndependentNewsConfirmation",
   worker.slice(newsFormatterStart, newsFormatterEnd + 3) + "\nreturn formatCurrentNewsSummaryReply;"
 )(
   newsFormatHelpers.formatHindiNewsCount,
@@ -297,7 +297,8 @@ const formatCurrentNewsSummaryReply = new Function(
   isMultiTopicNewsDigestTitle,
   new Function(worker.slice(worker.indexOf("function getVerifiedNewsUpdatedAt(item) {"), worker.indexOf("\n}", worker.indexOf("function getVerifiedNewsUpdatedAt(item) {")) + 2) + "\nreturn getVerifiedNewsUpdatedAt;")(),
   item => Array.isArray(item?.corroboratingSources) ? item.corroboratingSources : [],
-  new Function(worker.slice(worker.indexOf("function canonicalNewsUrl(value) {"), worker.indexOf("\nfunction previouslyUsedAssistantNewsUrls", worker.indexOf("function canonicalNewsUrl(value) {"))) + "\nreturn canonicalNewsUrl;")()
+  new Function(worker.slice(worker.indexOf("function canonicalNewsUrl(value) {"), worker.indexOf("\nfunction previouslyUsedAssistantNewsUrls", worker.indexOf("function canonicalNewsUrl(value) {"))) + "\nreturn canonicalNewsUrl;")(),
+  new Function(worker.slice(worker.indexOf("function requestsIndependentNewsConfirmation(query) {"), worker.indexOf("\n}", worker.indexOf("function requestsIndependentNewsConfirmation(query) {")) + 2) + "\nreturn requestsIndependentNewsConfirmation;")()
 );
 const groupNewsStart = worker.indexOf("function groupNewsByEvent(results) {");
 const groupNewsEnd = worker.indexOf("\n}\n", groupNewsStart);
@@ -387,6 +388,17 @@ const fiveNewsDraft = fiveNewsSources.map((_, index) =>
   "\nसार: यह पहली पुष्ट जानकारी है। यह दूसरी पुष्ट जानकारी है।"
 ).join("\n");
 const completeFiveNewsReply = formatCurrentNewsSummaryReply(fiveNewsDraft, fiveNewsSources, true, true, false, "India", false, "पिछले 48 घंटों की खबरें");
+const requestsIndependentNewsConfirmation = new Function(
+  worker.slice(worker.indexOf("function requestsIndependentNewsConfirmation(query) {"), worker.indexOf("\n}", worker.indexOf("function requestsIndependentNewsConfirmation(query) {")) + 2) +
+  "\nreturn requestsIndependentNewsConfirmation;"
+)();
+const strictEvidenceQuery = "आज भारत की 2 ताज़ा खबरें खोजो। प्रत्येक खबर के मूल स्रोत से तथ्यों का सत्यापन करो। यदि प्रमाण पर्याप्त न हो तो खबर मत दिखाना।";
+assert.equal(requestsIndependentNewsConfirmation(strictEvidenceQuery), true,
+  "a request to hide news when evidence is insufficient must require independent corroboration");
+assert.equal(requestsIndependentNewsConfirmation("आज की ताज़ा खबरें दिखाओ"), false,
+  "ordinary current-news requests must not be silently changed into two-source requests");
+assert.equal(formatCurrentNewsSummaryReply(fiveNewsDraft, fiveNewsSources, true, false, false, "India", false, strictEvidenceQuery), "",
+  "strict evidence requests must suppress a story when no qualified second publisher article is available");
 const normalizeNewsSummaryRepairText = new Function(
   "cleanText",
   worker.slice(worker.indexOf("function normalizeNewsSummaryRepairText("), worker.indexOf("\n}\n", worker.indexOf("function normalizeNewsSummaryRepairText(")) + 3) + "\nreturn normalizeNewsSummaryRepairText;"
