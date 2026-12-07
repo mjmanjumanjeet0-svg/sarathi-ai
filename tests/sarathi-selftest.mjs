@@ -1156,7 +1156,7 @@ assert.ok(rssFallbackStart >= 0 && rssFallbackEnd > rssFallbackStart, "RSS fallb
 const rssFallbackSource = source.slice(rssFallbackStart, rssFallbackEnd);
 assert.match(rssFallbackSource, /const timeout = setTimeout\(\(\) => controller\.abort\(\), 10000\)/, "RSS feed timeout must allow a bounded ten-second response window");
 assert.match(rssFallbackSource, /indianexpress\.com[\s\S]*thehindu\.com[\s\S]*bbc\.co\.uk[\s\S]*pib\.gov\.in[\s\S]*livehindustan\.com[\s\S]*amarujala\.com/, "RSS fallback must retain independent national, international, official and Hindi publishers");
-assert.doesNotMatch(rssFallbackSource, /Promise\.all\(feeds\.map/, "RSS fallback must not fan out all feeds without a bounded publisher set");
+assert.equal((rssFallbackSource.match(/publisher: "(?:indianexpress|thehindu|bbc|pib|livehindustan|amarujala)\.com"/g) || []).length, 6, "RSS fallback must use a bounded six-publisher set");
 assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 6\)\)/, "GDELT cross-check must cap primary-story fan-out");
 assert.match(source, /buildNewsCrossCheckQueries\(item\)\[0\]/, "GDELT must use one focused query per primary story");
 assert.match(source, /setTimeout\(resolve, 1200\)/, "GDELT cross-check requests must be spaced to reduce HTTP 429 rate limiting");
