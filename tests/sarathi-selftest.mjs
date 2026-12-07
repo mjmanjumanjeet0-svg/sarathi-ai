@@ -1197,7 +1197,7 @@ assert.ok(publisherDiversified.some(item => item.url === "https://indianexpress.
 assert.ok(!publisherDiversified.slice(0, 2).every(item => item.url.startsWith("https://thehindu.com/")),
   "primary publisher duplicates must not consume the initial cross-check fetch slots");
 
-assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 12, rankingDiagnostics\)/,
+assert.match(source, /rankNewsCrossCheckCandidates\(\s*crossCandidates, baseItems, 12, rankingDiagnostics\s*\)/,
   "RSS cross-check candidates must be ranked against primary headlines before the bounded 12-page fetch stage");
 
 const crossQueriesStart = source.indexOf("function buildNewsCrossCheckQueries(item) {");
