@@ -4932,6 +4932,7 @@ export default {
           });
           crossCandidateStageCounts.eligibleBeforeRanking = crossCandidates.length;
           const rankedCrossCandidates = rankNewsCrossCheckCandidates(crossCandidates, baseItems, 6);
+          crossCandidateStageCounts.rankedCandidates = rankedCrossCandidates.length;
           crossCandidates.splice(0, crossCandidates.length, ...rankedCrossCandidates);
           let enrichedCrossCandidates = [];
           let validCrossCandidates = [];
@@ -4943,9 +4944,12 @@ export default {
             // The primary article already establishes the requested geography.
             // An alternate headline need not repeat "India" to report the same
             // event; event grouping below is the cross-check relevance gate.
-            validCrossCandidates = enrichedCrossCandidates.filter(item =>
-              !isNewsResultPageTitleMismatch(item) &&
-              filterFreshNewsResults([item], Date.now(), userText).length > 0
+            const crossCheckNow = Date.now();
+            const crossCheckFreshCandidates = enrichedCrossCandidates.filter(item =>
+              filterFreshNewsResults([item], crossCheckNow, userText).length > 0
+            );
+            validCrossCandidates = crossCheckFreshCandidates.filter(item =>
+              !isNewsResultPageTitleMismatch(item)
             );
             const regrouped = groupNewsByEvent([...rawBaseItems, ...validCrossCandidates], groupingDiagnostics);
             searchResults = regrouped
@@ -4988,7 +4992,27 @@ export default {
             rssErrorCode: rssCrossCheck.errorCode || null,
             rssCandidates: rssCrossCheck.results?.length || 0,
             uniqueCandidates: uniqueCrossCandidates.length,
-            crossCandidateStageCounts,
+            crossCandidateStageCounts: {
+              ...crossCandidateStageCounts,
+              secondaryFetchAttempted: rankedCrossCandidates.length,
+              secondaryPageOpened: enrichedCrossCandidates.filter(item =>
+                item.articleFetchStatus === "opened" && item.articleBodyRead === true
+              ).length,
+              secondaryDatePassed: crossCheckFreshCandidates.length,
+              secondaryEvidencePassed: enrichedCrossCandidates.filter(item =>
+                cleanText(item.articleEvidence || "").length >= 180
+              ).length,
+              secondaryTitleMatched: crossCheckFreshCandidates.filter(item =>
+                !isNewsResultPageTitleMismatch(item)
+              ).length,
+              secondaryDifferentPublisher: enrichedCrossCandidates.filter(item =>
+                getNewsPublisherKey(item.url || "") &&
+                baseItems.some(primary =>
+                  getNewsPublisherKey(primary.url || "") !== getNewsPublisherKey(item.url || "")
+                )
+              ).length,
+              secondaryRejectedBeforeFetch: Math.max(0, crossCandidates.length - enrichedCrossCandidates.length)
+            },
             eventMatchedCandidates: groupingDiagnostics.eventMatchedCandidates || 0,
             evidenceAnchorMatches: groupingDiagnostics.evidenceAnchorMatches || 0,
             comparedPairs: groupingDiagnostics.comparedPairs || 0,
