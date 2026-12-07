@@ -4965,6 +4965,9 @@ export default {
                 " | खुले और पढ़े गए लेख " + newsCrossCheckDiagnostics.openedCandidates +
                 " | ताज़ा लेख " + newsCrossCheckDiagnostics.freshCandidates +
                 " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + newsCrossCheckDiagnostics.qualifiedPairs +
+                (newsCrossCheckDiagnostics.corroborationGates
+                  ? " | अंतिम-पुष्टि जाँच " + JSON.stringify(newsCrossCheckDiagnostics.corroborationGates)
+                  : "") +
                 "। इस जाँच को देखकर अगला सुधार तय किया जा सकता है।"
               : "\n\nखोज जाँच उपलब्ध नहीं हुई; इस बार प्राथमिक लेखों की पुष्टि पूरी नहीं हो सकी।");
           console.info("Strict news request stopped: no qualified corroborators", JSON.stringify({
