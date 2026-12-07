@@ -4655,7 +4655,7 @@ export default {
           // Open each primary article too; otherwise a syndicated primary story
           // could be paired with a different outlet's copy and mislabeled independent.
           requestStage = "news-primary-evidence";
-        const baseItems = (await enrichNewsArticleEvidence(searchResults.slice(0, 3), 3)).filter(item =>
+        const baseItems = (await enrichNewsArticleEvidence(searchResults.slice(0, 5), 5)).filter(item =>
             item?.articleFetchStatus === "opened" &&
             item?.articleBodyRead === true &&
             cleanText(item?.articleEvidence || "").length >= 180 &&
