@@ -1130,13 +1130,15 @@ assert.match(source, /इसे स्वतंत्र संपादकी�
 
 assert.match(source, /zero-cost mode/);
 assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,220}searchResults\.length/);
-// Independent cross-checks use one event-specific GDELT call per request
-// to avoid provider rate-limit bursts.
+// Independent cross-checks use a bounded set of sequential event-specific GDELT calls
+// to avoid provider rate-limit bursts while covering more primary stories.
 assert.match(source, /filterFreshNewsResults\(\[item\], Date\.now\(\), userText\)\.length/);
-assert.match(source, /const gdeltTargets = crossCheckTargets\.slice\(0, 2\);/,
-  "event-specific GDELT lookup must remain bounded to up to two primary stories per request");
+assert.match(source, /const gdeltTargets = crossCheckTargets\.slice\(0, 3\);/,
+  "event-specific GDELT lookup must remain bounded to up to three primary stories per request");
 assert.match(source, /for \(const target of gdeltTargets\)/,
-  "GDELT cross-check must be sequential and limited to two sequential targets per request");
+  "GDELT cross-check must be sequential and limited to three sequential targets per request");
+assert.match(source, /crossCheckTargetCount: crossCheckTargets\.length/,
+  "diagnostics must expose how many primary stories qualified for a GDELT cross-check");
 assert.match(source, /maxRecords: 10/,
   "event-specific GDELT discovery must remain bounded");
 assert.doesNotMatch(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,450}env\.EXA_API_KEY/,
