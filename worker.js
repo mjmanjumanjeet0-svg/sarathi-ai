@@ -1973,7 +1973,7 @@ function groupNewsByEvent(results, diagnostics = null) {
     "over", "for", "the", "a", "an", "to", "of", "in", "on", "at", "as", "with"
   ]);
   const tokensFor = value => new Set(cleanText(value || "").toLocaleLowerCase("hi-IN")
-    .replace(/[^\p{L}\p{N}]+/gu, " ").split(/\s+/)
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").split(/\s+/)
     .filter(token => token.length > 1 && !stopWords.has(token)));
   const publisherFor = item => getNewsPublisherKey(item?.url || "");
   const groups = [];
