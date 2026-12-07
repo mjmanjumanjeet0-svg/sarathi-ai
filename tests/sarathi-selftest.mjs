@@ -779,7 +779,7 @@ assert.equal(isGlobalNewsQuery("आज भारत की 5 ताज़ा ख
 assert.equal(isGlobalNewsQuery("आज भारत और दुनिया की 5 ताज़ा खबरें खोजो"), true,
   "explicit India-and-world requests must use global digest coverage rules");
 const partialCoverageStart = source.indexOf("if (!isSpecificCourtNewsQuery(userText) && insufficientNewsCoverage)");
-const partialCoverageEnd = source.indexOf("if (!searchResults.length)", partialCoverageStart);
+const partialCoverageEnd = source.indexOf("// Fail closed before asking the language model", partialCoverageStart);
 assert.ok(partialCoverageStart >= 0 && partialCoverageEnd > partialCoverageStart,
   "partial coverage handling must remain before the empty-results gate");
 const partialCoverageCode = source.slice(partialCoverageStart, partialCoverageEnd);
