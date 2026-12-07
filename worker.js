@@ -567,7 +567,12 @@ async function searchPublisherRssFallback() {
     { url: "https://feeds.bbci.co.uk/news/world/rss.xml", publisher: "bbc.co.uk", coverage: "world" },
     { url: "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=1", publisher: "pib.gov.in", coverage: "india" },
     { url: "https://api.livehindustan.com/feeds/rss/bihar/rssfeed.xml", publisher: "livehindustan.com", coverage: "india" },
-    { url: "https://www.bhaskar.com/rss-feed/1061/", publisher: "bhaskar.com", coverage: "india" }
+    { url: "https://www.bhaskar.com/rss-feed/1061/", publisher: "bhaskar.com", coverage: "india" },
+    // Broaden discovery across independently operated national publishers.
+    { url: "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml", publisher: "hindustantimes.com", coverage: "india" },
+    { url: "https://www.indiatoday.in/rss/home", publisher: "indiatoday.in", coverage: "india" },
+    { url: "https://www.news18.com/commonfeeds/v1/eng/rss/india.xml", publisher: "news18.com", coverage: "india" },
+    { url: "https://www.firstpost.com/commonfeeds/v1/mfp/rss/india.xml", publisher: "firstpost.com", coverage: "india" }
   ];
   const settled = [];
   // Fetch at most six feeds concurrently to avoid overwhelming slow publishers.
@@ -601,7 +606,11 @@ async function searchPublisherRssFallback() {
               publisher === "livehindustan.com" || publisher.endsWith(".livehindustan.com") ||
               publisher === "prabhatkhabar.com" || publisher.endsWith(".prabhatkhabar.com") ||
               publisher === "bhaskar.com" || publisher.endsWith(".bhaskar.com") ||
-               publisher === "amarujala.com" || publisher.endsWith(".amarujala.com"))) return null;
+              publisher === "hindustantimes.com" || publisher.endsWith(".hindustantimes.com") ||
+              publisher === "indiatoday.in" || publisher.endsWith(".indiatoday.in") ||
+              publisher === "news18.com" || publisher.endsWith(".news18.com") ||
+              publisher === "firstpost.com" || publisher.endsWith(".firstpost.com") ||
+              publisher === "amarujala.com" || publisher.endsWith(".amarujala.com"))) return null;
         return { title, url, publisher, coverage: feed.coverage || "india", publishedAt: new Date(timestamp).toISOString(), feedPublishedAt: new Date(timestamp).toISOString(), snippet: decodeNewsXmlText(rssTagValue(block, ["description", "summary"])).slice(0, 900) };
       }).filter(Boolean);
       return { publisher: feed.publisher, status: response.status, error: null, items };
