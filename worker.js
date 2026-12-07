@@ -1879,6 +1879,53 @@ function hasLikelySyndicatedCopy(primary, candidate) {
   return similarity >= 0.72 || containment >= 0.88;
 }
 
+function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8) {
+  const stopWords = new Set([
+    "आज", "कल", "अब", "यह", "इस", "की", "का", "के", "से", "को", "पर", "में",
+    "और", "एक", "लिए", "बाद", "साथ", "द्वारा", "बारे", "भारत", "भारतीय",
+    "latest", "news", "live", "update", "updates", "breaking", "india", "indian",
+    "today", "says", "said", "after", "over", "for", "the", "a", "an", "to",
+    "of", "in", "on", "at", "as", "with", "from", "by", "report", "reports"
+  ]);
+  const tokensFor = value => new Set(cleanText(value || "")
+    .toLocaleLowerCase("hi-IN")
+    .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+    .split(/\\s+/)
+    .filter(token => token.length > 2 && !stopWords.has(token) && !/^20\\d{2}$/.test(token)));
+  const primaryTokenSets = (Array.isArray(primaryItems) ? primaryItems : [])
+    .map(item => tokensFor(item?.title || "")).filter(tokens => tokens.size);
+  const ranked = (Array.isArray(candidates) ? candidates : []).map((item, index) => {
+    const candidateTokens = tokensFor(item?.title || "");
+    let bestShared = 0;
+    let bestOverlap = 0;
+    for (const primaryTokens of primaryTokenSets) {
+      let shared = 0;
+      for (const token of candidateTokens) if (primaryTokens.has(token)) shared++;
+      const smaller = Math.min(candidateTokens.size, primaryTokens.size);
+      const overlap = smaller ? shared / smaller : 0;
+      if (shared > bestShared || (shared === bestShared && overlap > bestOverlap)) {
+        bestShared = shared;
+        bestOverlap = overlap;
+      }
+    }
+    return { item, index, shared: bestShared, overlap: bestOverlap };
+  });
+  // This is discovery prioritization only. It does not qualify a story:
+  // original-page, date, event, publisher-independence and evidence gates still run.
+  ranked.sort((a, b) => b.shared - a.shared || b.overlap - a.overlap || a.index - b.index);
+  const selected = [];
+  const publisherCounts = new Map();
+  for (const entry of ranked) {
+    const publisher = getNewsPublisherKey(entry.item?.url || "");
+    const count = publisherCounts.get(publisher) || 0;
+    if (publisher && count >= 3) continue;
+    selected.push(entry.item);
+    if (publisher) publisherCounts.set(publisher, count + 1);
+    if (selected.length >= Math.max(1, Math.min(24, maxCandidates))) break;
+  }
+  return selected;
+}
+
 function buildNewsCrossCheckQueries(item) {
   const primary = buildNewsCrossCheckQuery(item);
   const title = cleanText(item?.title || "").replace(/[“”"]/g, " ").replace(/\s+/g, " ").trim();
@@ -4728,7 +4775,9 @@ export default {
             return key && !baseUrls.has(key) &&
               (!educationOnlyRequest || isEducationNewsItem(candidate)) &&
               !detectNewsWireAgency(candidate);
-          }).slice(0, 8);
+          });
+          const rankedCrossCandidates = rankNewsCrossCheckCandidates(crossCandidates, baseItems, 8);
+          crossCandidates.splice(0, crossCandidates.length, ...rankedCrossCandidates);
           let enrichedCrossCandidates = [];
           let validCrossCandidates = [];
           // Diagnostics are also read when no secondary candidates are available.
