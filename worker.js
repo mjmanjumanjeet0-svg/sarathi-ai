@@ -4876,10 +4876,12 @@ export default {
           // gates below remain mandatory before anything can be published.
           const rssCrossCheck = rssPrimaryDiscovery;
           const gdeltTargets = crossCheckTargets.slice(0, 2);
-          const gdeltResponses = [];
-          for (const target of gdeltTargets) {
+          // Run the two bounded event lookups concurrently. Each request keeps
+          // its own timeout and diagnostics; Promise.all preserves target order.
+          // This reduces cumulative latency without weakening any verification gate.
+          const gdeltResponses = (await Promise.all(gdeltTargets.map(async target => {
             const targetQuery = buildNewsCrossCheckQuery(target);
-            if (!targetQuery) continue;
+            if (!targetQuery) return null;
             const result = await searchGdeltNewsFallback({
               targetQuery,
               maxRecords: 10,
@@ -4887,8 +4889,8 @@ export default {
               globalNews: requestedNewsScope === "world",
               query: userText
             });
-            gdeltResponses.push({ ...result, targetTitle: cleanText(target.title || "").slice(0, 120), targetQuery });
-          }
+            return { ...result, targetTitle: cleanText(target.title || "").slice(0, 120), targetQuery };
+          }))).filter(Boolean);
           const mergedCrossCandidates = [
             ...gdeltResponses.flatMap(result => result.results || []),
             ...(rssCrossCheck.results || [])
