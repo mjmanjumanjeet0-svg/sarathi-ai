@@ -4946,7 +4946,7 @@ export default {
           });
           crossCandidateStageCounts.eligibleBeforeRanking = crossCandidates.length;
           const eligibleCrossCandidates = [...crossCandidates];
-          const rankedCrossCandidates = rankNewsCrossCheckCandidates(crossCandidates, baseItems, 6);
+          const rankedCrossCandidates = rankNewsCrossCheckCandidates(crossCandidates, baseItems, 12);
           crossCandidateStageCounts.rankedCandidates = rankedCrossCandidates.length;
           crossCandidates.splice(0, crossCandidates.length, ...rankedCrossCandidates);
           let enrichedCrossCandidates = [];
@@ -4956,7 +4956,7 @@ export default {
           // Keep this object in the enclosing scope so an empty result cannot throw.
           const groupingDiagnostics = {};
           if (crossCandidates.length) {
-            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 6);
+            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 12);
             // The primary article already establishes the requested geography.
             // An alternate headline need not repeat "India" to report the same
             // event; event grouping below is the cross-check relevance gate.
