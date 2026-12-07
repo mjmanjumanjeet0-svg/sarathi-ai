@@ -2984,8 +2984,10 @@ function isCurrentNewsQuery(text) {
 }
 
 function requestsIndependentNewsConfirmation(query) {
-  return /(?:दो|2|two)\s+(?:अलग|स्वतंत्र|independent)\s+(?:स्रोत(?:ों)?|sources?|reports?)/i.test(String(query || "")) ||
-    /(?:independent|स्वतंत्र).{0,35}(?:confirmation|पुष्टि|sources?|स्रोत)/i.test(String(query || ""));
+  const value = String(query || "");
+  return /(?:दो|2|two)\s+(?:अलग|स्वतंत्र|independent)\s+(?:स्रोत(?:ों)?|sources?|reports?)/i.test(value) ||
+    /(?:independent|स्वतंत्र).{0,35}(?:confirmation|पुष्टि|sources?|स्रोत)/i.test(value) ||
+    /प्रमाण.{0,35}पर्याप्त.{0,65}(?:खबर|समाचार).{0,30}(?:मत|नहीं).{0,24}(?:दिखाओ|दिखाना|जोड़ो|बताओ)/i.test(value);
 }
 
 function getVerifiedNewsUpdatedAt(item) {
@@ -3456,6 +3458,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     const plain = stripModelMetadata(line);
     if (plain) entries.get(current).summary = plain;
   }
+  const requireIndependentConfirmation = requestsIndependentNewsConfirmation(newsQuery);
   const lines = [];
   const acceptedCategories = [];
   const rejectedNumericDetails = [];
@@ -3465,7 +3468,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
   const rejectCounts = {
     missingEntry: 0, headlineGrounding: 0, untranslatedEnglishHeadline: 0, categoryMismatch: 0, knownFactConflict: 0, aqi: 0, sentenceCount: 0,
     agniveerDetail: 0, mixedScript: 0, unsupportedNumber: 0,
-    unsupportedCertainty: 0, westAsia: 0, missingEvidence: 0, unsupportedCause: 0, unsupportedCourtOutcome: 0
+    unsupportedCertainty: 0, westAsia: 0, missingEvidence: 0, missingCorroboration: 0, unsupportedCause: 0, unsupportedCourtOutcome: 0
   };
   for (let index = 0; index < items.length; index++) {
     // buildCompactNewsSourceContext numbers this exact filtered list
@@ -3566,6 +3569,16 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     let publisher = "प्रकाशक उपलब्ध नहीं";
     try { publisher = new URL(items[index].url).hostname.toLowerCase().replace(/^www\./i, ""); } catch {}
     const corroborators = getQualifiedNewsCorroborators(items[index]);
+    if (requireIndependentConfirmation && !corroborators.length) {
+      rejectCounts.missingCorroboration++;
+      rejectedStoryDetails.push({
+        reason: "missingIndependentCorroboration",
+        category: items[index]?.requestedCategory || null,
+        sourceTitle: cleanText(items[index]?.title || "").slice(0, 180),
+        publisher
+      });
+      continue;
+    }
     const corroborationText = corroborators.length
       ? "\nदूसरे डोमेन पर संबंधित रिपोर्ट (स्वतंत्रता अप्रमाणित): " + corroborators.map(source =>
           (source.publisher || new URL(source.url).hostname) +
@@ -3606,7 +3619,8 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     rejectedNumericDetails,
     rejectedStoryDetails: rejectedStoryDetails.slice(0, 5),
     requireTwoSentences,
-    requireFiveCategories
+    requireFiveCategories,
+    requireIndependentConfirmation
   };
   // A clean validation pass is informational, not a warning. Keep WARN for
   // actual rejected/missing entries so Cloudflare logs surface actionable failures.
@@ -3644,13 +3658,16 @@ function buildCurrentNewsHeadlineReply(results, query = "") {
     if (!title || (isEducationNewsQuery(query) && !isEducationNewsItem(item)) ||
         isNewsResultPageTitleMismatch(item) || !Number.isFinite(publishedAt) ||
         publishedAt < getNewsFreshnessStartTimestamp(query, now) || publishedAt > now ||
-        (!isGlobalNewsQuery(query) && !isIndiaFocusedNewsItem(item))) return false;
+        (!isGlobalNewsQuery(query) && !isIndiaFocusedNewsItem(item)) ||
+        (requestsIndependentNewsConfirmation(query) && !getQualifiedNewsCorroborators(item).length)) return false;
     try {
       const url = new URL(item?.url || "");
       return url.protocol === "https:" && Boolean(url.hostname) && Number.isFinite(publishedAt);
     } catch { return false; }
   }).slice(0, 8);
-  if (!items.length) return "आज की ताज़ा खबरों के लिए तारीख़-जाँचे हुए भरोसेमंद समाचार परिणाम नहीं मिले। कृपया कुछ देर बाद फिर कोशिश करें।";
+  if (!items.length) return requestsIndependentNewsConfirmation(query)
+    ? "दो अलग समाचार प्रकाशकों के मूल लेखों से पुष्टि करने योग्य ताज़ा खबरें नहीं मिलीं। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।"
+    : "आज की ताज़ा खबरों के लिए तारीख़-जाँचे हुए भरोसेमंद समाचार परिणाम नहीं मिले। कृपया कुछ देर बाद फिर कोशिश करें.";
   if (isFiveCategoryNewsQuery(query)) {
     const required = ["सरकार", "अर्थव्यवस्था", "अदालत", "विज्ञान", "खेल"];
     const selected = selectLatestFiveCategoryNewsItems(items, query);
@@ -5600,6 +5617,7 @@ export default {
         isHeadlineTranslationOnlyRequest(userText) && searchResults.length) {
       try {
         const translationItems = dedupeNewsResults(searchResults).filter(item => {
+          if (requestsIndependentNewsConfirmation(userText) && !getQualifiedNewsCorroborators(item).length) return false;
           const title = cleanText(item?.title || "");
           const publishedAt = Date.parse(item?.publishedAt || "");
           if (!title || !Number.isFinite(publishedAt) ||
