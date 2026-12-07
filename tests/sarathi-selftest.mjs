@@ -1625,8 +1625,11 @@ assert.ok(source.includes("searchPublisherRssFallback()") &&
   source.includes("rssCrossCheck.results || []"),
   "strict independent-news cross-check must search publisher RSS as well as GDELT");
 assert.ok(source.includes("News cross-check diagnostics") &&
-  source.includes("qualifiedPairs:"),
-  "cross-check diagnostics must expose candidate and qualified-pair counts");
+  source.includes("qualifiedPairs:") &&
+  source.includes("gdeltHttpStatuses:") &&
+  source.includes("rssFeedStatusCounts") &&
+  source.includes("gdeltErrors:"),
+  "cross-check diagnostics must expose candidate counts and provider/feed failure statuses");
 assert.ok(source.includes("filterRelevantSearchResults(\n            userText, uniqueCrossCandidates, true"),
   "alternate headlines must not be discarded solely for omitting India in the title");
 
