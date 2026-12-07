@@ -57,8 +57,14 @@ assert.equal(isSafeNewsArticleRedirectUrl("https://bbc.com/news", ""), false,
   "redirect validation must fail closed when the original publisher is unknown");
 
 // Primary news pages must be opened, contain readable article evidence, and match the search headline.
-assert.match(source, /const baseItems = \(await enrichNewsArticleEvidence\(searchResults\.slice\(0, 5\), 5\)\)\.filter\(item =>[\s\S]{0,300}articleFetchStatus === "opened"[\s\S]{0,200}articleEvidence[\s\S]{0,180}pageTitle[\s\S]{0,180}!isNewsResultPageTitleMismatch\(item\)/,
+assert.match(source, /const enrichedPrimaryCandidates = await enrichNewsArticleEvidence\(searchResults\.slice\(0, 8\), 8\)/,
+  "strict news checks must inspect up to eight primary candidates before selecting verification targets");
+assert.match(source, /const readablePrimaryCandidates = enrichedPrimaryCandidates\.filter\(item =>[\s\S]{0,420}articleFetchStatus === "opened"[\s\S]{0,220}articleEvidence[\s\S]{0,180}pageTitle[\s\S]{0,180}!isNewsResultPageTitleMismatch\(item\)/,
   "primary news articles must be opened and have readable evidence and a matching publisher page title before display");
+assert.match(source, /const originalPublisherCandidates = readablePrimaryCandidates\.filter\(item =>\s*!detectNewsWireAgency\(item\)\)/,
+  "wire-service copies must not occupy primary slots when original publisher articles are available");
+assert.match(source, /originalPublisherCandidates\.length\s*\?\s*originalPublisherCandidates\s*:\s*readablePrimaryCandidates/,
+  "when all readable primary candidates are wire copies, retain them only for the strict rejection explanation");
 const primaryGateIndex = source.indexOf("searchResults = baseItems;");
 const secondaryBranchIndex = source.indexOf("if (crossCandidates.length)", primaryGateIndex);
 assert.ok(primaryGateIndex >= 0 && secondaryBranchIndex > primaryGateIndex,
