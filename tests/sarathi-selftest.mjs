@@ -61,7 +61,7 @@ assert.match(source, /const enrichedPrimaryCandidates = await enrichNewsArticleE
   "strict news checks must inspect up to eight primary candidates before selecting verification targets");
 assert.match(source, /const readablePrimaryCandidates = enrichedPrimaryCandidates\.filter\(item =>[\s\S]{0,420}articleFetchStatus === "opened"[\s\S]{0,220}articleEvidence[\s\S]{0,180}pageTitle[\s\S]{0,180}!isNewsResultPageTitleMismatch\(item\)/,
   "primary news articles must be opened and have readable evidence and a matching publisher page title before display");
-assert.match(source, /const originalPublisherCandidates = readablePrimaryCandidates\.filter\(item =>\s*!detectNewsWireAgency\(item\)\)/,
+assert.match(source, /const originalPublisherCandidates = readablePrimaryCandidates\.filter\(item =>\s*!detectNewsWireAgency\(item\)\s*\)/,
   "wire-service copies must not occupy primary slots when original publisher articles are available");
 assert.match(source, /originalPublisherCandidates\.length\s*\?\s*originalPublisherCandidates\s*:\s*readablePrimaryCandidates/,
   "when all readable primary candidates are wire copies, retain them only for the strict rejection explanation");
