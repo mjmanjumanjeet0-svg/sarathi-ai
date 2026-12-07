@@ -4681,12 +4681,16 @@ export default {
             seenCrossUrls.add(key);
             return true;
           }).slice(0, 16);
+          let enrichedCrossCandidates = [];
+          let validCrossCandidates = [];
           if (crossCandidates.length) {
-            const enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 16);
-            const validCrossCandidates = enrichedCrossCandidates.filter(item =>
+            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 24);
+            // The primary article already establishes the requested geography.
+            // An alternate headline need not repeat "India" to report the same
+            // event; event grouping below is the cross-check relevance gate.
+            validCrossCandidates = enrichedCrossCandidates.filter(item =>
               !isNewsResultPageTitleMismatch(item) &&
-              filterFreshNewsResults([item], Date.now(), userText).length > 0 &&
-              isNewsItemWithinRequestedScope(item, requestedNewsScope || "India")
+              filterFreshNewsResults([item], Date.now(), userText).length > 0
             );
             const regrouped = groupNewsByEvent([...rawBaseItems, ...validCrossCandidates]);
             searchResults = regrouped
@@ -4705,6 +4709,22 @@ export default {
                 return { ...item, corroboratingSources };
               });
           }
+          console.info("News cross-check diagnostics", JSON.stringify({
+            primaryArticles: baseItems.length,
+            targetQueries: crossCheckTargets.length * 2,
+            gdeltCandidates: crossCheckBatches.flat().length,
+            rssCandidates: rssCrossCheck.results?.length || 0,
+            uniqueCandidates: uniqueCrossCandidates.length,
+            trustedRelevantCandidates: relevantCrossCandidates.length,
+            fetchedCandidates: enrichedCrossCandidates.length,
+            openedCandidates: enrichedCrossCandidates.filter(item =>
+              item.articleFetchStatus === "opened" && item.articleBodyRead === true
+            ).length,
+            freshCandidates: validCrossCandidates.length,
+            qualifiedPairs: searchResults.filter(item =>
+              getQualifiedNewsCorroborators(item).length > 0
+            ).length
+          }));
         }
 
         // A current-news result is publishable only after the original publisher
