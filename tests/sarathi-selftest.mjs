@@ -178,8 +178,8 @@ assert.doesNotMatch(source, /_newsReplySourceIndex/,
   "news formatter must not reuse raw search-result indices after deduplication");
 assert.match(source, /const entry = entries\.get\(index \+ 1\);/,
   "each generated story must map to its final displayed source position");
-assert.match(source, /targetQuery,\s*maxRecords: 25/,
-  "independent-source recovery must inspect a broader bounded GDELT candidate set");
+assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 16\)/,
+  "independent-source recovery must inspect a broader bounded RSS candidate set");
 assert.ok(source.includes("हर प्रविष्टि का number उसी क्रमांक वाले स्रोत से ही जुड़ा है") &&
   source.includes("क्रम बदलना, दो स्रोतों की सामग्री मिलाना या किसी दूसरी खबर का शीर्षक यहाँ लगाना निषिद्ध है"),
   "news repair prompt must explicitly forbid cross-wiring story numbers and source articles");
