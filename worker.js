@@ -1900,6 +1900,7 @@ function buildNewsCrossCheckQuery(item) {
   return unique.length >= 3 ? unique.join(" ").slice(0, 220) : cleanText(item?.title || "").slice(0, 180);
 }
 
+// Diagnostics count each rejection gate so a zero-pair result is explainable in the user-facing reply.
 function groupNewsByEvent(results, diagnostics = null) {
   const stats = diagnostics && typeof diagnostics === "object" ? diagnostics : null;
   if (stats) Object.assign(stats, {
