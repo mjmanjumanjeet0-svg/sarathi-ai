@@ -524,14 +524,6 @@ assert.equal(hasUnsupportedNewsSummaryTopic("डिजिटल ऋणदात�
 assert.equal(hasUnsupportedNewsSummaryTopic("विदेशी पोर्टफोलियो निवेशक कर संधि लाभ के लिए दस्तावेजों की समीक्षा कर रहे हैं।", "Foreign investors face new documentation requirements to claim tax treaty benefits"), false, "tax-treaty disclosure summaries must be grounded in matching evidence");
 assert.equal(hasUnsupportedNewsSummaryTopic("दिल्ली में वायु प्रदूषण बढ़ा।", "RBI account aggregator expansion may help small businesses"), true, "finance evidence must not validate an unrelated pollution summary");
 
-const summaryTopicStart = source.indexOf("function hasUnsupportedNewsSummaryTopic(");
-const summaryTopicEnd = source.indexOf("\nfunction isHistoricalResearchQuery", summaryTopicStart);
-assert.ok(summaryTopicStart >= 0 && summaryTopicEnd > summaryTopicStart, "news summary topic grounding guard must exist");
-const hasUnsupportedNewsSummaryTopic = new Function(source.slice(summaryTopicStart, summaryTopicEnd) + "\nreturn hasUnsupportedNewsSummaryTopic;")();
-assert.equal(hasUnsupportedNewsSummaryTopic("डिजिटल ऋणदाता छोटे व्यवसायों को ऋण देने की क्षमता बढ़ने की उम्मीद कर रहे हैं।", "RBI account aggregator expansion; digital lenders expect improved lending to small businesses"), false, "finance summaries must be grounded when article evidence covers lending");
-assert.equal(hasUnsupportedNewsSummaryTopic("विदेशी पोर्टफोलियो निवेशक कर संधि लाभ के लिए दस्तावेजों की समीक्षा कर रहे हैं।", "Foreign investors face new documentation requirements to claim tax treaty benefits"), false, "tax-treaty disclosure summaries must be grounded in matching evidence");
-assert.equal(hasUnsupportedNewsSummaryTopic("दिल्ली में वायु प्रदूषण बढ़ा।", "RBI account aggregator expansion may help small businesses"), true, "finance evidence must not validate an unrelated pollution summary");
-
 const locationGuardStart = source.indexOf("function hasUnsupportedNewsLocationClaim(");
 const locationGuardEnd = source.indexOf("\nfunction hasUnsupportedNewsSummaryTopic", locationGuardStart);
 assert.ok(locationGuardStart >= 0 && locationGuardEnd > locationGuardStart, "news location grounding guard must exist");
