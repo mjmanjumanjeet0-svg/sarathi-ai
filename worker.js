@@ -4783,10 +4783,29 @@ export default {
           // Open each primary article too; otherwise a syndicated primary story
           // could be paired with a different outlet's copy and mislabeled independent.
           requestStage = "news-primary-evidence";
-        // Inspect up to eight already-selected primary candidates before choosing
-        // the five verification targets. Wire-service copies (PTI/ANI/etc.) must
-        // not occupy the primary slots when original publisher-written articles
-        // are available later in the same result set.
+        // Use publisher RSS for primary discovery as well as secondary discovery.
+        // The broad search can return only a single agency-written story even
+        // when RSS has many fresh publisher articles; merge before selecting.
+        const rssPrimaryDiscovery = await searchPublisherRssFallback();
+        const primaryDiscoveryCandidates = filterRelevantSearchResults(
+          userText,
+          [...searchResults, ...(rssPrimaryDiscovery.results || [])],
+          true,
+          requestedNewsScope || "India"
+        );
+        const freshPrimaryDiscoveryCandidates = sortNewsByPublicationTime(
+          filterFreshNewsResults(primaryDiscoveryCandidates, Date.now(), userText)
+        );
+        const seenPrimaryDiscoveryUrls = new Set();
+        searchResults = freshPrimaryDiscoveryCandidates.filter(item => {
+          const key = canonicalNewsUrl(item.url);
+          if (!key || seenPrimaryDiscoveryUrls.has(key)) return false;
+          seenPrimaryDiscoveryUrls.add(key);
+          return true;
+        }).slice(0, 20);
+        // Inspect up to sixteen distinct primary candidates before choosing
+        // the five verification targets. Wire-service copies (PTI/ANI/etc.)
+        // must not occupy the primary slots when original articles are available.
         const enrichedPrimaryCandidates = await enrichNewsArticleEvidence(searchResults.slice(0, 16), 16);
         const readablePrimaryCandidates = enrichedPrimaryCandidates.filter(item =>
           item?.articleFetchStatus === "opened" &&
@@ -4825,7 +4844,7 @@ export default {
           // per-story DOC requests are being rate-limited (HTTP 429). Avoid adding
           // more requests to that provider here; strict article verification below
           // remains unchanged.
-          const rssCrossCheck = await searchPublisherRssFallback();
+          const rssCrossCheck = rssPrimaryDiscovery;
           const gdeltResponses = [];
           const mergedCrossCandidates = [
             ...(rssCrossCheck.results || [])
