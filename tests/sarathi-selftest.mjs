@@ -1136,7 +1136,7 @@ assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimit
   "cross-check should prioritize RSS candidates sharing distinctive primary headline terms");
 assert.equal(rankedCandidates.length, 2,
   "candidate ranking must retain the configured bounded enrichment count");
-assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 8\)/,
+assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 16\)/,
   "RSS cross-check candidates must be ranked against primary headlines before the bounded page-fetch stage");
 
 const crossQueriesStart = source.indexOf("function buildNewsCrossCheckQueries(item) {");
