@@ -4881,19 +4881,16 @@ export default {
             needsNewsCrossCheck(item) && (!educationOnlyRequest || isEducationNewsItem(item))
           );
           // General RSS feeds are useful for primary discovery but do not
-          // search for alternate coverage of a specific event. Run a strictly
-          // bounded event-specific GDELT lookup for at most two primary stories.
-          // The returned index entries are discovery leads only: original-page,
-          // publication-date, publisher-independence, agency and syndication
-          // gates below remain mandatory before anything can be published.
+          // Search one primary event per request. GDELT DOC rate-limits bursts;
+          // the RSS publishers provide the wider independent discovery pool.
+          // GDELT results are discovery leads only: original-page, publication-date,
+          // publisher-independence, agency and syndication gates remain mandatory.
           const rssCrossCheck = rssPrimaryDiscovery;
-          const gdeltTargets = crossCheckTargets.slice(0, 2);
-          // Run the two bounded event lookups concurrently. Each request keeps
-          // its own timeout and diagnostics; Promise.all preserves target order.
-          // This reduces cumulative latency without weakening any verification gate.
-          const gdeltResponses = (await Promise.all(gdeltTargets.map(async target => {
+          const gdeltTargets = crossCheckTargets.slice(0, 1);
+          const gdeltResponses = [];
+          for (const target of gdeltTargets) {
             const targetQuery = buildNewsCrossCheckQuery(target);
-            if (!targetQuery) return null;
+            if (!targetQuery) continue;
             const result = await searchGdeltNewsFallback({
               targetQuery,
               maxRecords: 10,
@@ -4901,8 +4898,12 @@ export default {
               globalNews: requestedNewsScope === "world",
               query: userText
             });
-            return { ...result, targetTitle: cleanText(target.title || "").slice(0, 120), targetQuery };
-          }))).filter(Boolean);
+            gdeltResponses.push({
+              ...result,
+              targetTitle: cleanText(target.title || "").slice(0, 120),
+              targetQuery
+            });
+          }
           const mergedCrossCandidates = [
             ...gdeltResponses.flatMap(result => result.results || []),
             ...(rssCrossCheck.results || [])
@@ -4943,6 +4944,7 @@ export default {
               !detectNewsWireAgency(candidate);
           });
           crossCandidateStageCounts.eligibleBeforeRanking = crossCandidates.length;
+          const eligibleCrossCandidates = [...crossCandidates];
           const rankedCrossCandidates = rankNewsCrossCheckCandidates(crossCandidates, baseItems, 6);
           crossCandidateStageCounts.rankedCandidates = rankedCrossCandidates.length;
           crossCandidates.splice(0, crossCandidates.length, ...rankedCrossCandidates);
@@ -5005,6 +5007,19 @@ export default {
             rssErrorCode: rssCrossCheck.errorCode || null,
             rssCandidates: rssCrossCheck.results?.length || 0,
             uniqueCandidates: uniqueCrossCandidates.length,
+            primaryPublisherKeys: [...new Set(baseItems.map(item =>
+              getNewsPublisherKey(item?.url || "")
+            ).filter(Boolean))],
+            eligiblePublisherCounts: eligibleCrossCandidates.reduce((counts, item) => {
+              const publisher = getNewsPublisherKey(item?.url || "");
+              if (publisher) counts[publisher] = (counts[publisher] || 0) + 1;
+              return counts;
+            }, {}),
+            rankedPublisherCounts: rankedCrossCandidates.reduce((counts, item) => {
+              const publisher = getNewsPublisherKey(item?.url || "");
+              if (publisher) counts[publisher] = (counts[publisher] || 0) + 1;
+              return counts;
+            }, {}),
             crossCandidateStageCounts: {
               ...crossCandidateStageCounts,
               secondaryFetchAttempted: rankedCrossCandidates.length,
