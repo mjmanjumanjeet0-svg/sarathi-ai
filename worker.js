@@ -4735,6 +4735,36 @@ export default {
           searchWarning = "आंशिक परिणाम: " + coverageGaps.join("। ") +
             "। इसलिए इसे पूरी खबर-सूची न मानें; नीचे दी गई खबरों को केवल उपलब्ध मूल स्रोतों के आधार पर देखें।";
         }
+        // Fail closed before asking the language model to format stories when
+        // a strict independent-confirmation request has no qualified secondary
+        // publisher for any primary article. This avoids a pointless repair pass
+        // and the misleading missingEntry diagnostics it can generate.
+        const strictNewsHasQualifiedCorroboration = searchResults.some(item =>
+          getQualifiedNewsCorroborators(item).length > 0
+        );
+        if (isCurrentNewsQuestion &&
+            requestsIndependentNewsConfirmation(userText) &&
+            searchResults.length > 0 &&
+            !strictNewsHasQualifiedCorroboration) {
+          const strictNoCorroborationReply =
+            "दो अलग समाचार प्रकाशकों के मूल लेखों से पुष्टि करने योग्य ताज़ा खबरें नहीं मिलीं। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।";
+          console.info("Strict news request stopped: no qualified corroborators", JSON.stringify({
+            selectedItems: searchResults.length,
+            acceptedEntries: 0,
+            missingCorroboration: searchResults.length
+          }));
+          return jsonResponse({
+            success: true,
+            reply: strictNoCorroborationReply,
+            ...dateTime,
+            webSearch: true,
+            searchAttempted: search.attempted === true,
+            searchWarning: "पर्याप्त स्वतंत्र पुष्टि न मिलने के कारण सभी खबरें रोक दी गईं।",
+            newsSummaryUnverified: true,
+            sources: []
+          });
+        }
+
         if (!searchResults.length) {
           const todayLabel = new Intl.DateTimeFormat("hi-IN", {
             timeZone: INDIA_TIME_ZONE, day: "numeric", month: "long", year: "numeric"
