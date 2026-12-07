@@ -300,7 +300,7 @@ const formatCurrentNewsSummaryReply = new Function(
   new Function(worker.slice(worker.indexOf("function canonicalNewsUrl(value) {"), worker.indexOf("\nfunction previouslyUsedAssistantNewsUrls", worker.indexOf("function canonicalNewsUrl(value) {"))) + "\nreturn canonicalNewsUrl;")(),
   new Function(worker.slice(worker.indexOf("function requestsIndependentNewsConfirmation(query) {"), worker.indexOf("\n}", worker.indexOf("function requestsIndependentNewsConfirmation(query) {")) + 2) + "\nreturn requestsIndependentNewsConfirmation;")()
 );
-const groupNewsStart = worker.indexOf("function groupNewsByEvent(results) {");
+const groupNewsStart = worker.indexOf("function groupNewsByEvent(results, diagnostics = null) {");
 const groupNewsEnd = worker.indexOf("\n}\n", groupNewsStart);
 assert.ok(groupNewsStart >= 0 && groupNewsEnd > groupNewsStart, "cross-publisher news event grouping must exist");
 const detectNewsWireAgencyStart = worker.indexOf("function detectNewsWireAgency(item) {");
