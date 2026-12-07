@@ -1684,7 +1684,8 @@ assert.match(source, /newsCrossCheckDiagnostics,\s*$/m,
 
 assert.ok(source.includes("searchPublisherRssFallback()") &&
   source.includes("const crossCheckBatches = [];") &&
-  source.includes("const rssCrossCheck = await searchPublisherRssFallback();") &&
+  source.includes("const rssCrossCheckPromise = searchPublisherRssFallback();") &&
+  source.includes("const rssCrossCheck = await rssCrossCheckPromise;") &&
   source.includes("rssCrossCheck.results || []"),
   "strict independent-news cross-check must search publisher RSS as well as GDELT");
 assert.ok(source.includes("News cross-check diagnostics") &&
