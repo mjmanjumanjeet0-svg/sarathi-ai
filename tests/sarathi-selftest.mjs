@@ -1083,8 +1083,8 @@ assert.match(expandedQueries[0], /delimitation/i, "expanded term query must pres
 assert.match(expandedQueries[1], /^".+"$/, "second query must use the original headline phrase");
 assert.match(source, /const results = await Promise\.all\(targetQueries\.map\(targetQuery =>/,
   "cross-check must execute both bounded query variants");
-assert.match(source, /const merged = results\.flatMap\(result => result\.results \|\| \[\]\)/,
-  "cross-check must combine candidates from both query variants");
+assert.match(source, /const mergedCrossCandidates = \[/,
+  "cross-check must combine GDELT query results with independent publisher RSS candidates");
 
 const egyptStories = groupNewsByEvent([
   {
