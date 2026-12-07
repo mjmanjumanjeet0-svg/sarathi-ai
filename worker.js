@@ -4635,33 +4635,45 @@ export default {
           const crossCheckTargets = baseItems.filter(item =>
             needsNewsCrossCheck(item) && (!educationOnlyRequest || isEducationNewsItem(item))
           );
-          const crossCheckBatches = await Promise.all(crossCheckTargets.map(async item => {
-            const targetQueries = buildNewsCrossCheckQueries(item);
-            if (!targetQueries.length) return [];
-            // Run a bounded pair of free-index searches: distinctive terms catch
-            // alternate headlines; the exact publisher headline catches close rewrites.
-            const results = await Promise.all(targetQueries.map(targetQuery =>
-              searchGdeltNewsFallback({
-                query: userText,
-                geographicScope: requestedNewsScope || "India",
-                targetQuery,
-                maxRecords: 20
-              })
-            ));
-            const merged = results.flatMap(result => result.results || []);
-            const unique = [...new Map(merged.map(candidate =>
-              [canonicalNewsUrl(candidate.url), candidate]
-            ).filter(([url]) => Boolean(url))).values()];
-            const relevant = filterRelevantSearchResults(
-              userText, unique, globalNewsDigest, requestedNewsScope || "India"
-            );
-            return relevant.filter(candidate => {
-              const key = canonicalNewsUrl(candidate.url);
-              return key && !baseUrls.has(key) &&
-                (!educationOnlyRequest || isEducationNewsItem(candidate)) &&
-                !detectNewsWireAgency(candidate);
-            }).slice(0, 6);
-          }));
+          // Search both the free GDELT index and publisher-operated RSS feeds.
+          // RSS is especially useful when GDELT misses alternate headlines or
+          // indexes only the original publisher. This adds no paid search calls.
+          const [crossCheckBatches, rssCrossCheck] = await Promise.all([
+            Promise.all(crossCheckTargets.map(async item => {
+              const targetQueries = buildNewsCrossCheckQueries(item);
+              if (!targetQueries.length) return [];
+              const results = await Promise.all(targetQueries.map(targetQuery =>
+                searchGdeltNewsFallback({
+                  query: userText,
+                  geographicScope: requestedNewsScope || "India",
+                  targetQuery,
+                  maxRecords: 25
+                })
+              ));
+              return results.flatMap(result => result.results || []);
+            })),
+            searchPublisherRssFallback()
+          ]);
+          const mergedCrossCandidates = [
+            ...crossCheckBatches.flat(),
+            ...(rssCrossCheck.results || [])
+          ];
+          const uniqueCrossCandidates = [...new Map(mergedCrossCandidates.map(candidate =>
+            [canonicalNewsUrl(candidate.url), candidate]
+          ).filter(([url]) => Boolean(url))).values()];
+          // Do not apply the broad India-headline gate here: a legitimate
+          // second report may use an alternate headline without naming India.
+          // Trusted-publisher filtering still applies, and groupNewsByEvent
+          // must match the candidate to the primary event before it can count.
+          const relevantCrossCandidates = filterRelevantSearchResults(
+            userText, uniqueCrossCandidates, true, requestedNewsScope || "India"
+          );
+          const crossCandidates = relevantCrossCandidates.filter(candidate => {
+            const key = canonicalNewsUrl(candidate.url);
+            return key && !baseUrls.has(key) &&
+              (!educationOnlyRequest || isEducationNewsItem(candidate)) &&
+              !detectNewsWireAgency(candidate);
+          }).slice(0, 24);
           const seenCrossUrls = new Set(baseUrls);
           const crossCandidates = crossCheckBatches.flat().filter(item => {
             const key = canonicalNewsUrl(item.url);
