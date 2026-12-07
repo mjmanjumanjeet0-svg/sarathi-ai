@@ -1111,6 +1111,31 @@ assert.match(targetedNewsQuery, /delimitation/i, "cross-check query must retain 
 assert.ok(targetedNewsQuery.split(/\s+/).length >= 3, "cross-check query must contain enough distinctive terms");
 
 
+const candidateRankStart = source.indexOf("function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8) {");
+const candidateRankEnd = source.indexOf("\\nfunction buildNewsCrossCheckQueries", candidateRankStart);
+assert.ok(candidateRankStart >= 0 && candidateRankEnd > candidateRankStart,
+  "cross-check candidate ranking helper must exist");
+const rankNewsCrossCheckCandidates = new Function(
+  "cleanText", "getNewsPublisherKey",
+  source.slice(candidateRankStart, candidateRankEnd) + "\\nreturn rankNewsCrossCheckCandidates;"
+)(
+  value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim(),
+  value => { try { return new URL(value).hostname.replace(/^www\\./, "").split(".").slice(-2).join("."); } catch { return ""; } }
+);
+const rankedCandidates = rankNewsCrossCheckCandidates([
+  { title: "Weather forecast and temperature update", url: "https://indianexpress.com/weather" },
+  { title: "AAP seeks Lok Sabha MP disqualification over Delimitation Bill", url: "https://thehindu.com/politics/aap-delimitation" },
+  { title: "Local cricket tournament results", url: "https://bbc.com/sport/cricket" }
+], [
+  { title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill" }
+], 2);
+assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimitation",
+  "cross-check should prioritize RSS candidates sharing distinctive primary headline terms");
+assert.equal(rankedCandidates.length, 2,
+  "candidate ranking must retain the configured bounded enrichment count");
+assert.match(source, /rankNewsCrossCheckCandidates\\(crossCandidates, baseItems, 8\\)/,
+  "RSS cross-check candidates must be ranked against primary headlines before the bounded page-fetch stage");
+
 const crossQueriesStart = source.indexOf("function buildNewsCrossCheckQueries(item) {");
 const crossQueriesEnd = source.indexOf("\n}", crossQueriesStart);
 assert.ok(crossQueriesStart >= 0 && crossQueriesEnd > crossQueriesStart, "cross-check query expansion helper must exist");
