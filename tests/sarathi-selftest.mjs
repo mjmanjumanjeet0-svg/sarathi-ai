@@ -1215,7 +1215,7 @@ assert.match(expandedQueries[0], /delimitation/i, "expanded term query must pres
 assert.match(expandedQueries[1], /^".+"$/, "second query must use the original headline phrase");
 assert.match(source, /const rssPrimaryDiscovery = await searchPublisherRssFallback\(\)/,
   "independent-news cross-check must use publisher-operated RSS");
-assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 12\)/,
+assert.match(source, /rankNewsCrossCheckCandidates\(\s*crossCandidates, baseItems, 12, rankingDiagnostics\s*\)/,
   "RSS cross-check must rank twelve candidates before article verification");
 assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 12\)/,
   "RSS cross-check must open up to six original articles");
@@ -1294,7 +1294,7 @@ assert.match(rssFallbackSource, /const timeout = setTimeout\(\(\) => controller\
 assert.match(rssFallbackSource, /indianexpress\.com[\s\S]*thehindu\.com[\s\S]*bbc\.co\.uk[\s\S]*pib\.gov\.in[\s\S]*livehindustan\.com[\s\S]*amarujala\.com/, "RSS fallback must retain independent national, international, official and Hindi publishers");
 assert.equal((rssFallbackSource.match(/url: "https:\/\//g) || []).length, 6, "RSS fallback must retain six useful feeds to stay within Worker subrequest limits");
 assert.match(rssFallbackSource, /for \(let offset = 0; offset < feeds\.length; offset \+= 6\)[\s\S]*feeds\.slice\(offset, offset \+ 6\)/, "RSS requests must run in batches of at most six");
-assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 12\)/, "RSS cross-check must prioritize up to six relevant candidates");
+assert.match(source, /rankNewsCrossCheckCandidates\(\s*crossCandidates, baseItems, 12, rankingDiagnostics\s*\)/, "RSS cross-check must prioritize up to six relevant candidates");
 assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 12\)/, "RSS cross-check must verify up to six original article pages");
 const crossCheckBlockStart = source.indexOf("const crossCheckTargets = baseItems.filter");
 const crossCheckBlockEnd = source.indexOf("const rssFeedStatusCounts = {}", crossCheckBlockStart);
