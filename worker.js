@@ -2065,8 +2065,29 @@ function groupNewsByEvent(results, diagnostics = null) {
       // floor of three shared terms AND two distinctive anchors; lower only
       // the overlap ratio to 30%. Article-page, date, wire-copy and syndication
       // checks below remain mandatory before a source can corroborate.
-      return smaller > 0 && shared >= 3 && shared / smaller >= 0.3 &&
-        new Set(distinctiveAnchors).size >= 2;
+      // Alternate headlines may share only one distinctive title term.
+      // In that case, compare the already-fetched publisher-page evidence for
+      // several additional distinctive anchors. This is still only event
+      // grouping: both pages must pass date, original-page, agency and copy gates.
+      const evidenceTokens = tokensFor(item?.articleEvidence || item?.snippet || "");
+      const previousEvidenceTokens = tokensFor(group?.articleEvidence || group?.snippet || "");
+      const genericEvidenceTerms = new Set([
+        ...genericEventTerms, "said", "says", "according", "reportedly",
+        "भारत", "देश", "सरकार", "केंद्र", "राज्य", "लोग", "कहा", "बताया",
+        "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "सोमवार", "रविवार",
+        "january", "february", "march", "april", "may", "june", "july",
+        "august", "september", "october", "november", "december"
+      ]);
+      const evidenceAnchors = [...evidenceTokens].filter(token =>
+        previousEvidenceTokens.has(token) && token.length >= 4 &&
+        !genericEvidenceTerms.has(token) && !/^\\d+$/.test(token)
+      );
+      const evidenceAnchorMatch = shared >= 1 &&
+        new Set(evidenceAnchors).size >= 3;
+      if (stats && evidenceAnchorMatch) stats.evidenceAnchorMatches =
+        (stats.evidenceAnchorMatches || 0) + 1;
+      return (smaller > 0 && shared >= 3 && shared / smaller >= 0.3 &&
+        new Set(distinctiveAnchors).size >= 2) || evidenceAnchorMatch;
     });
     if (duplicateIndex < 0) {
       groups.push({ ...item, corroboratingSources: [] });
