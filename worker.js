@@ -1991,11 +1991,12 @@ function groupNewsByEvent(results, diagnostics = null) {
       const distinctiveAnchors = sharedTokens.filter(token =>
         token.length >= 5 && !genericEventTerms.has(token)
       );
-      // One shared entity/topic word is not enough to establish that two
-      // headlines describe the same event. Require two independent anchors
-      // (for example, the place plus the subject of a court case) as well as
-      // substantial token overlap before attaching a second article.
-      return smaller > 0 && shared >= 3 && shared / smaller >= 0.6 &&
+      // Publishers often use different wording, so strict 60% overlap can
+      // miss the same event when one headline is much longer. Keep the safety
+      // floor of three shared terms AND two distinctive anchors; lower only
+      // the overlap ratio to 30%. Article-page, date, wire-copy and syndication
+      // checks below remain mandatory before a source can corroborate.
+      return smaller > 0 && shared >= 3 && shared / smaller >= 0.3 &&
         new Set(distinctiveAnchors).size >= 2;
     });
     if (duplicateIndex < 0) {
