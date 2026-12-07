@@ -1360,7 +1360,7 @@ function hasHeadlineSummaryTopicConflict(headline, summary, sourceTitle) {
     { name: "education", re: /(?:शिक्षा|विश्वविद्यालय|विश्वविद्यालयों|स्कूल|कॉलेज|परीक्षा|पाठ्यक्रम|education|university|universities|school|college|exam|curriculum)/i },
     { name: "health", re: /(?:स्वास्थ्य|अस्पताल|डॉक्टर|चिकित्सा|बीमारी|टीका|दवा|health|hospital|doctor|medical|disease|vaccine|medicine)/i },
     { name: "transport", re: /(?:रेलवे|ट्रेन|मेट्रो|हवाई अड्डा|उड़ान|सड़क|हाईवे|railway|train|metro|airport|flight|road|highway)/i },
-    { name: "economy", re: /(?:अर्थव्यवस्था|महंगाई|मुद्रास्फीति|बेरोजगारी|जीडीपी|बजट|कर|economy|inflation|unemployment|GDP|budget|tax)/i },
+    { name: "economy", re: /(?:अर्थव्यवस्था|महंगाई|मुद्रास्फीति|बेरोजगारी|जीडीपी|बजट|कर|निवेशक|निवेशकों|विदेशी निवेश|ऋण|कर्ज|उधार|बैंक|बैंकिंग|वित्त|वित्तीय|कर संधि|प्रकटीकरण|खाता एग्रीगेटर|छोटे व्यवसाय|economy|inflation|unemployment|GDP|budget|tax|investor|investment|loan|lending|lender|banking|finance|financial|tax treaty|disclosure|account aggregator|small business|credit)/i },
     { name: "weather", re: /(?:मौसम|बारिश|वर्षा|बाढ़|तूफान|चक्रवात|लू|heatwave|weather|rainfall|flood|storm|cyclone)/i } 
   ];
   const headlineTopics = topics.filter(topic => topic.re.test(String(headline || "")));
@@ -1405,7 +1405,7 @@ function hasUnsupportedNewsSummaryTopic(generatedText, sourceEvidence) {
     [/(?:शिक्षा|विश्वविद्यालय|स्कूल|कॉलेज|परीक्षा|पाठ्यक्रम|education|university|school|college|exam|curriculum)/i,/(?:शिक्षा|विश्वविद्यालय|स्कूल|कॉलेज|परीक्षा|पाठ्यक्रम|education|university|school|college|exam|curriculum)/i],
     [/(?:स्वास्थ्य|अस्पताल|डॉक्टर|चिकित्सा|बीमारी|टीका|दवा|health|hospital|doctor|medical|disease|vaccine|medicine)/i,/(?:स्वास्थ्य|अस्पताल|डॉक्टर|चिकित्सा|बीमारी|टीका|दवा|health|hospital|doctor|medical|disease|vaccine|medicine)/i],
     [/(?:रेलवे|ट्रेन|मेट्रो|हवाई अड्डा|उड़ान|सड़क|हाईवे|railway|train|metro|airport|flight|road|highway)/i,/(?:रेलवे|ट्रेन|मेट्रो|हवाई अड्डा|उड़ान|सड़क|हाईवे|railway|train|metro|airport|flight|road|highway)/i],
-    [/(?:अर्थव्यवस्था|महंगाई|मुद्रास्फीति|बेरोजगारी|जीडीपी|बजट|कर|economy|inflation|unemployment|GDP|budget|tax)/i,/(?:अर्थव्यवस्था|महंगाई|मुद्रास्फीति|बेरोजगारी|जीडीपी|बजट|कर|economy|inflation|unemployment|GDP|budget|tax)/i],
+    [/(?:अर्थव्यवस्था|महंगाई|मुद्रास्फीति|बेरोजगारी|जीडीपी|बजट|कर|निवेशक|निवेशकों|विदेशी निवेश|ऋण|कर्ज|उधार|बैंक|बैंकिंग|वित्त|वित्तीय|कर संधि|प्रकटीकरण|खाता एग्रीगेटर|छोटे व्यवसाय|economy|inflation|unemployment|GDP|budget|tax|investor|investment|loan|lending|lender|banking|finance|financial|tax treaty|disclosure|account aggregator|small business|credit)/i,/(?:अर्थव्यवस्था|महंगाई|मुद्रास्फीति|बेरोजगारी|जीडीपी|बजट|कर|निवेशक|निवेशकों|विदेशी निवेश|ऋण|कर्ज|उधार|बैंक|बैंकिंग|वित्त|वित्तीय|कर संधि|प्रकटीकरण|खाता एग्रीगेटर|छोटे व्यवसाय|economy|inflation|unemployment|GDP|budget|tax|investor|investment|loan|lending|lender|banking|finance|financial|tax treaty|disclosure|account aggregator|small business|credit)/i],
     [/(?:मौसम|बारिश|वर्षा|बाढ़|तूफान|चक्रवात|लू|heatwave|weather|rainfall|flood|storm|cyclone)/i,/(?:मौसम|बारिश|वर्षा|बाढ़|तूफान|चक्रवात|लू|heatwave|weather|rainfall|flood|storm|cyclone)/i],
     [/(?:पत्नी|पति|प्रेम संबंध|प्रेमिका|प्रेमी|अफेयर|wife|husband|affair|girlfriend|boyfriend)/i,/(?:पत्नी|पति|प्रेम संबंध|प्रेमिका|प्रेमी|अफेयर|wife|husband|affair|girlfriend|boyfriend)/i]
   ];
