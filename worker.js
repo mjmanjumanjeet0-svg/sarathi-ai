@@ -5005,13 +5005,15 @@ export default {
               secondaryTitleMatched: crossCheckFreshCandidates.filter(item =>
                 !isNewsResultPageTitleMismatch(item)
               ).length,
-              secondaryDifferentPublisher: enrichedCrossCandidates.filter(item =>
-                getNewsPublisherKey(item.url || "") &&
-                baseItems.some(primary =>
-                  getNewsPublisherKey(primary.url || "") !== getNewsPublisherKey(item.url || "")
-                )
-              ).length,
-              secondaryRejectedBeforeFetch: Math.max(0, crossCandidates.length - enrichedCrossCandidates.length)
+              secondaryDifferentPublisher: enrichedCrossCandidates.filter(item => {
+                const publisher = getNewsPublisherKey(item.url || "");
+                return publisher && !baseItems.some(primary =>
+                  getNewsPublisherKey(primary.url || "") === publisher
+                );
+              }).length,
+              secondaryRejectedBeforeFetch: Math.max(
+                0, crossCandidateStageCounts.eligibleBeforeRanking - rankedCrossCandidates.length
+              )
             },
             eventMatchedCandidates: groupingDiagnostics.eventMatchedCandidates || 0,
             evidenceAnchorMatches: groupingDiagnostics.evidenceAnchorMatches || 0,
