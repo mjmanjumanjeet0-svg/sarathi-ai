@@ -1301,7 +1301,10 @@ async function sendMessage(text) {
 
     if (!response.ok) {
       const serverError = new Error(data.error || data.message || `सर्वर त्रुटि: ${response.status}`);
-      serverError.code = "HTTP_" + response.status;
+      serverError.code = data.code || ("HTTP_" + response.status);
+      serverError.sarathiDetail = data.detail || "";
+      serverError.sarathiStage = data.stage || "";
+      serverError.sarathiDiagnostic = data.diagnostic || "";
       throw serverError;
     }
 
@@ -1484,6 +1487,9 @@ async function sendMessage(text) {
     // Diagnostic details contain no password, bearer token, or request body.
     const diagnostic = "तकनीकी विवरण: चरण=" + requestStage +
       "; कोड=" + errorCode + "; त्रुटि=" + errorName +
+      (error?.sarathiStage ? "; Worker चरण=" + error.sarathiStage : "") +
+      (error?.sarathiDetail ? "; Worker प्रकार=" + error.sarathiDetail : "") +
+      (error?.sarathiDiagnostic ? "; निदान=" + error.sarathiDiagnostic : "") +
       (error?.sarathiEndpoint ? "; API=" + error.sarathiEndpoint : "") +
       (error?.sarathiAttempt ? "; प्रयास=" + error.sarathiAttempt : "") +
       (rawMessage ? "; संदेश=" + rawMessage.slice(0, 120) : "");
