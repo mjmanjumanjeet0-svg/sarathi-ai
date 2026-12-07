@@ -1551,7 +1551,7 @@ function isIndiaFocusedNewsItem(item) {
   // story must not pass just because its body mentions Indian fans or readers.
   const titleIndiaSignals = [
     /\bindia\b|\bindian\b|भारत|भारतीय/,
-    /दिल्ली|नई दिल्ली|दिल्ली[- ]?ncr|delhi(?:[- ]?ncr)?|मथुरा|mathura|गोरखपुर|gorakhpur|अयोध्या|ayodhya|वाराणसी|varanasi|प्रयागराज|prayagraj|कानपुर|kanpur|आगरा|agra|नोएडा|noida|गुरुग्राम|gurugram|मुंबई|mumbai|बेंगलुरु|बंगलौर|bengaluru|bangalore|चेन्नई|chennai|कोलकाता|kolkata|हैदराबाद|hyderabad|अहमदाबाद|ahmedabad|पुणे|pune|लखनऊ|lucknow|पटना|patna|जयपुर|jaipur|भोपाल|bhopal|चंडीगढ़|chandigarh|गुवाहाटी|guwahati|श्रीनगर|srinagar|सिवान|siwan|आंध्र प्रदेश|andhra pradesh|बिहार|झारखंड|उत्तर प्रदेश|मध्य प्रदेश|राजस्थान|महाराष्ट्र|पश्चिम बंगाल|ओडिशा|असम|केरल|तमिलनाडु|कर्नाटक/,
+    /दिल्ली|नई दिल्ली|दिल्ली[- ]?ncr|delhi(?:[- ]?ncr)?|मथुरा|mathura|गोरखपुर|gorakhpur|अयोध्या|ayodhya|वाराणसी|varanasi|प्रयागराज|prayagraj|कानपुर|kanpur|आगरा|agra|नोएडा|noida|गुरुग्राम|gurugram|मुंबई|mumbai|बेंगलुरु|बंगलौर|bengaluru|bangalore|चेन्नई|chennai|कोलकाता|kolkata|हैदराबाद|hyderabad|अहमदाबाद|ahmedabad|पुणे|pune|लखनऊ|lucknow|पटना|patna|जयपुर|jaipur|भोपाल|bhopal|चंडीगढ़|chandigarh|गुवाहाटी|guwahati|श्रीनगर|srinagar|सिवान|siwan|गया|gaya|आंध्र प्रदेश|andhra pradesh|बिहार|झारखंड|उत्तर प्रदेश|मध्य प्रदेश|राजस्थान|महाराष्ट्र|पश्चिम बंगाल|ओडिशा|असम|केरल|तमिलनाडु|कर्नाटक/,
     /sensex|nifty|बीएसई|एनएसई|रुपया|reserve bank of india|rbi|भारतीय रिजर्व बैंक/,
     /लोकसभा|राज्यसभा|संसद|सुप्रीम कोर्ट ऑफ इंडिया|सर्वोच्च न्यायालय|चुनाव आयोग|निर्वाचन आयोग|केंद्र सरकार|भारत सरकार|कैबिनेट|अग्निवीर|imd|isro|इसरो|चंद्रयान|navic|मुख्यमंत्री|राज्यपाल|विधानसभा|राज्य सरकार|भारतीय जनता पार्टी|भाजपा|bjp|aam aadmi party|आम आदमी पार्टी|dmk|द्रमुक|trinamool congress|तृणमूल कांग्रेस|shiv sena|शिवसेना|samajwadi party|समाजवादी पार्टी|rjd|राजद|jdu|जदयू|indian national congress/,
     /indian army|indian navy|indian air force|भारतीय सेना|भारतीय नौसेना|भारतीय वायुसेना/
@@ -5319,7 +5319,7 @@ export default {
               httpStatus: search.httpStatus ?? null,
               errorCode: search.errorCode ?? null,
               rawResultCount: search.rawResultCount ?? search.results?.length ?? 0,
-              acceptedAfterDateFilter: searchResults.length,
+              acceptedAfterRelevanceFilter: searchResults.length,
               currentIndiaDate: new Intl.DateTimeFormat("en-CA", { timeZone: INDIA_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
             },
             sources: []
