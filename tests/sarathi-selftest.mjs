@@ -512,7 +512,17 @@ assert.equal(hasHeadlineSummaryTopicConflict("रेलवे ने नई ट�
 assert.equal(hasHeadlineSummaryTopicConflict("सरकार ने महंगाई पर कदम उठाया", "मुद्रास्फीति पर नई आर्थिक नीति घोषित हुई।", "Government announces inflation measures"), false,
   "related economy wording must remain valid when grounded in the source title");
 assert.equal(hasHeadlineSummaryTopicConflict("आरबीआई का खाता एग्रीगेटर विस्तार छोटे व्यवसायों को ऋण में मदद कर सकता है", "डिजिटल ऋणदाता छोटे व्यवसायों को ऋण देने की क्षमता बढ़ने की उम्मीद कर रहे हैं।", "RBI account aggregator expansion may help small businesses cross loan approval hurdle"), false, "account-aggregator and small-business lending coverage is one finance topic");
+assert.equal(hasHeadlineSummaryTopicConflict("विदेशी निवेशक कठोर प्रकटीकरण नियमों से चिंतित", "विदेशी पोर्टफोलियो निवेशक कर संधि लाभ के लिए नए दस्तावेजों की समीक्षा कर रहे हैं और सुप्रीम कोर्ट के मामले का संदर्भ देते हैं।", "Foreign investors fret over onerous disclosure rules"), false, "finance coverage may include relevant court-case context");
+assert.equal(hasHeadlineSummaryTopicConflict("आरबीआई का खाता एग्रीगेटर विस्तार छोटे व्यवसायों को ऋण में मदद कर सकता है", "डिजिटल ऋणदाता छोटे व्यवसायों को ऋण देने की क्षमता बढ़ने की उम्मीद कर रहे हैं।", "RBI account aggregator expansion may help small businesses cross loan approval hurdle"), false, "account-aggregator and small-business lending coverage is one finance topic");
 assert.equal(hasHeadlineSummaryTopicConflict("विदेशी निवेशक कठोर प्रकटीकरण नियमों से चिंतित", "विदेशी पोर्टफोलियो निवेशक कर संधि लाभ के लिए नए दस्तावेजों की समीक्षा कर रहे हैं।", "Foreign investors fret over onerous disclosure rules"), false, "foreign-investor disclosure and tax-treaty coverage is one finance topic");
+
+const summaryTopicStart = source.indexOf("function hasUnsupportedNewsSummaryTopic(");
+const summaryTopicEnd = source.indexOf("\nfunction isHistoricalResearchQuery", summaryTopicStart);
+assert.ok(summaryTopicStart >= 0 && summaryTopicEnd > summaryTopicStart, "news summary topic grounding guard must exist");
+const hasUnsupportedNewsSummaryTopic = new Function(source.slice(summaryTopicStart, summaryTopicEnd) + "\nreturn hasUnsupportedNewsSummaryTopic;")();
+assert.equal(hasUnsupportedNewsSummaryTopic("डिजिटल ऋणदाता छोटे व्यवसायों को ऋण देने की क्षमता बढ़ने की उम्मीद कर रहे हैं।", "RBI account aggregator expansion; digital lenders expect improved lending to small businesses"), false, "finance summaries must be grounded when article evidence covers lending");
+assert.equal(hasUnsupportedNewsSummaryTopic("विदेशी पोर्टफोलियो निवेशक कर संधि लाभ के लिए दस्तावेजों की समीक्षा कर रहे हैं।", "Foreign investors face new documentation requirements to claim tax treaty benefits"), false, "tax-treaty disclosure summaries must be grounded in matching evidence");
+assert.equal(hasUnsupportedNewsSummaryTopic("दिल्ली में वायु प्रदूषण बढ़ा।", "RBI account aggregator expansion may help small businesses"), true, "finance evidence must not validate an unrelated pollution summary");
 
 const summaryTopicStart = source.indexOf("function hasUnsupportedNewsSummaryTopic(");
 const summaryTopicEnd = source.indexOf("\nfunction isHistoricalResearchQuery", summaryTopicStart);
