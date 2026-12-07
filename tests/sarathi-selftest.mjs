@@ -1155,8 +1155,8 @@ assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 2\)\)/,
   "cross-check must cap GDELT latency to two primary stories");
 assert.match(source, /buildNewsCrossCheckQueries\(item\)\[0\]/,
   "cross-check must use one focused query per primary story");
-assert.match(source, /setTimeout\(resolve, 1200\)/,
-  "GDELT requests must be spaced to reduce rate-limit bursts");
+assert.match(source, /setTimeout\(resolve, 5200\)/,
+  "GDELT requests must wait at least five seconds to respect the documented rate limit");
 assert.match(source, /const mergedCrossCandidates = \[/,
   "cross-check must combine GDELT query results with independent publisher RSS candidates");
 
@@ -1234,7 +1234,7 @@ assert.equal((rssFallbackSource.match(/url: "https:\/\//g) || []).length, 12, "R
 assert.match(rssFallbackSource, /for \(let offset = 0; offset < feeds\.length; offset \+= 6\)[\s\S]*feeds\.slice\(offset, offset \+ 6\)/, "RSS requests must run in batches of at most six");
 assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 2\)\)/, "GDELT cross-check must cap primary-story fan-out to two");
 assert.match(source, /buildNewsCrossCheckQueries\(item\)\[0\]/, "GDELT must use one focused query per primary story");
-assert.match(source, /setTimeout\(resolve, 1200\)/, "GDELT cross-check requests must be spaced to reduce HTTP 429 rate limiting");
+assert.match(source, /setTimeout\(resolve, 5200\)/, "GDELT cross-check requests must wait at least five seconds to reduce HTTP 429 rate limiting");
 
 
 // News fallback must search the requested geography and interleave publisher RSS
