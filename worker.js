@@ -3924,7 +3924,9 @@ function buildSearchContext(results, query = "") {
 
 export default {
   async fetch(request, env) {
+    let requestStage = "request-start";
     try {
+      requestStage = "request-parse";
     const url = new URL(request.url);
 
     // Edge receipt log: deliberately excludes Authorization, request body and user content.
@@ -4017,6 +4019,7 @@ export default {
       }, 503);
     }
 
+    requestStage = "authentication";
     // Protect chat requests with the signed 12-hour login token.
     // The media endpoints above intentionally return their disabled status before auth.
     if (!env.SARATHI_LOGIN_PASSWORD) {
@@ -4032,6 +4035,7 @@ export default {
       }, 401);
     }
 
+    requestStage = "chat-input";
     const messages = Array.isArray(body.messages) ? body.messages : [];
     const userMessage = [...messages].reverse().find(m => m?.role === "user");
     const userText = typeof userMessage?.content === "string"
@@ -4346,6 +4350,7 @@ export default {
     let newsSearchStartedAt = null;
     let newsSearchFinishedAt = null;
     if (wantsSearch) {
+      requestStage = "search-planning";
       isCurrentNewsQuestion = isCurrentNewsQuery(userText);
       const isGoldRateQuestion = /(सोने|सोना|gold|22\s*k|24\s*k|bullion)/i.test(userText);
       const isSilverRateQuestion = /(चांदी|चाँदी|silver)/i.test(userText);
@@ -4419,6 +4424,7 @@ export default {
           })()
         : null;
       newsSearchStartedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
+      requestStage = "primary-web-search";
       search = await searchInternet(searchQuery, env, null, { globalNews: globalNewsDigest, geographicScope: requestedNewsScope || "India" });
       newsSearchFinishedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
       const courtSearchFinishedAt = isSpecificCourtNewsQuery(userText) ? new Date().toISOString() : null;
@@ -4438,6 +4444,7 @@ export default {
         const undatedCandidates = searchResults.filter(item =>
           !datedFeedUrls.has(canonicalNewsUrl(item.url)) && !item?.feedPublishedAt
         ).slice(0, globalNewsDigest ? 8 : 6);
+        requestStage = "news-article-enrichment";
         const enrichedCandidates = await enrichNewsArticleEvidence(
           undatedCandidates,
           globalNewsDigest ? 8 : 6
@@ -4452,6 +4459,7 @@ export default {
         });
         // Keep the newest same-day report for a repeated event, then deduplicate
         // event headlines and publishers. Exa relevance order is not chronological.
+        requestStage = "news-event-grouping";
         searchResults = groupNewsByEvent(sortNewsByPublicationTime(filterFreshNewsResults(searchResults, Date.now(), userText)));
         // Apply the user's exact geography before summaries are generated.
         // Regional requests must never be widened to India-wide coverage, and
@@ -4629,7 +4637,8 @@ export default {
         if (isCurrentNewsQuestion && requestsIndependentNewsConfirmation(userText) && searchResults.length) {
           // Open each primary article too; otherwise a syndicated primary story
           // could be paired with a different outlet's copy and mislabeled independent.
-          const baseItems = (await enrichNewsArticleEvidence(searchResults.slice(0, 5), 5)).filter(item =>
+          requestStage = "news-primary-evidence";
+        const baseItems = (await enrichNewsArticleEvidence(searchResults.slice(0, 5), 5)).filter(item =>
             item?.articleFetchStatus === "opened" &&
             item?.articleBodyRead === true &&
             cleanText(item?.articleEvidence || "").length >= 180 &&
@@ -5953,16 +5962,21 @@ export default {
       // TypeError: Failed to fetch. Never log request bodies or authorization data.
       let failedPath = "unknown";
       try { failedPath = new URL(request.url).pathname; } catch {}
+      const safeErrorMessage = String(error?.message || "").replace(/https?:\/\/[^\s]+/gi, "[URL]").replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]").slice(0, 180);
       console.error("Sarathi request failed", {
         path: failedPath,
+        stage: requestStage,
         errorName: error?.name || "Error",
+        errorMessage: safeErrorMessage,
         cfRay: request.headers.get("CF-Ray") || "none"
       });
       return jsonResponse({
         success: false,
         error: "सर्वर के अंदर अप्रत्याशित त्रुटि हुई।",
         code: "WORKER_UNHANDLED_ERROR",
-        detail: error?.name || "Error"
+        detail: error?.name || "Error",
+        stage: requestStage,
+        diagnostic: safeErrorMessage || "संदेश उपलब्ध नहीं"
       }, 500);
     }
   },
