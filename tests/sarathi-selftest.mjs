@@ -1188,7 +1188,7 @@ const expandedQueries = buildNewsCrossCheckQueries({
 assert.equal(expandedQueries.length, 2, "cross-check should try a bounded term query and headline phrase query");
 assert.match(expandedQueries[0], /delimitation/i, "expanded term query must preserve the distinctive event term");
 assert.match(expandedQueries[1], /^".+"$/, "second query must use the original headline phrase");
-assert.match(source, /const rssCrossCheck = await searchPublisherRssFallback\(\)/,
+assert.match(source, /const rssPrimaryDiscovery = await searchPublisherRssFallback\(\)/,
   "independent-news cross-check must use publisher-operated RSS");
 assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 16\)/,
   "RSS cross-check must rank sixteen candidates before article verification");
