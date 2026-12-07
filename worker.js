@@ -2169,6 +2169,45 @@ function getQualifiedNewsCorroborators(item) {
     .slice(0, 2);
 }
 
+function getNewsCorroborationGateDiagnostics(items) {
+  const stats = {
+    primaryCount: 0, primaryPageNotOpened: 0, primaryEvidenceTooShort: 0,
+    primaryDateMissing: 0, primaryDateOutsideWindow: 0, primaryAgencyRejected: 0,
+    secondaryCandidates: 0, secondaryPublisherSame: 0, secondaryDateMissing: 0,
+    secondaryDateOutsideWindow: 0, secondaryPageNotOpened: 0,
+    secondaryEvidenceTooShort: 0, secondaryAgencyRejected: 0,
+    secondarySyndicatedRejected: 0, qualifiedSecondaryArticles: 0
+  };
+  for (const item of (Array.isArray(items) ? items : [])) {
+    if (!item || !Array.isArray(item.corroboratingSources)) continue;
+    stats.primaryCount++;
+    const primaryPublisher = getNewsPublisherKey(item?.url || "");
+    const primaryDate = Date.parse(item?.publishedAt || "");
+    if (item?.articleFetchStatus !== "opened") stats.primaryPageNotOpened++;
+    if (cleanText(item?.articleEvidence || "").length < 180) stats.primaryEvidenceTooShort++;
+    if (!Number.isFinite(primaryDate)) stats.primaryDateMissing++;
+    else if (primaryDate > Date.now() + 5 * 60 * 1000) stats.primaryDateOutsideWindow++;
+    if (detectNewsWireAgency(item)) stats.primaryAgencyRejected++;
+    for (const source of item.corroboratingSources) {
+      stats.secondaryCandidates++;
+      const publisher = getNewsPublisherKey(source?.url || "");
+      const date = Date.parse(source?.publishedAt || "");
+      if (!publisher || publisher === primaryPublisher) stats.secondaryPublisherSame++;
+      if (!Number.isFinite(date)) stats.secondaryDateMissing++;
+      else if (!Number.isFinite(primaryDate) || date > Date.now() + 5 * 60 * 1000 ||
+          Math.abs(date - primaryDate) > 48 * 60 * 60 * 1000) stats.secondaryDateOutsideWindow++;
+      if (source?.articleFetchStatus !== "opened") stats.secondaryPageNotOpened++;
+      if (cleanText(source?.articleEvidence || "").length < 180) stats.secondaryEvidenceTooShort++;
+      if (detectNewsWireAgency(source)) stats.secondaryAgencyRejected++;
+      if (hasLikelySyndicatedCopy(item, source)) stats.secondarySyndicatedRejected++;
+      if (getQualifiedNewsCorroborators({ ...item, corroboratingSources: [source] }).length) {
+        stats.qualifiedSecondaryArticles++;
+      }
+    }
+  }
+  return stats;
+}
+
 function needsNewsCrossCheck(item) {
   // A stale or unqualified secondary URL must not suppress another search.
   return getQualifiedNewsCorroborators(item).length === 0;
@@ -4836,7 +4875,8 @@ export default {
             freshCandidates: validCrossCandidates.length,
             qualifiedPairs: searchResults.filter(item =>
               getQualifiedNewsCorroborators(item).length > 0
-            ).length
+            ).length,
+            corroborationGates: getNewsCorroborationGateDiagnostics(searchResults)
           };
           console.info("News cross-check diagnostics", JSON.stringify(newsCrossCheckDiagnostics));
         }
