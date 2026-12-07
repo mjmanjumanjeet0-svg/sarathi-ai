@@ -4318,6 +4318,9 @@ export default {
     let search = { results: [], attempted: false };
     let searchResults = [];
     let searchWarning = "";
+    // Keep a compact, user-visible summary of the strict cross-check so users
+    // do not need Cloudflare Logs to tell which discovery stage failed.
+    let newsCrossCheckDiagnostics = null;
 
     // Keep this block as normal JavaScript lines; never insert literal \\n separators here.
     // Deploy marker: search syntax fix is included in this revision.
@@ -4702,7 +4705,7 @@ export default {
                 return { ...item, corroboratingSources };
               });
           }
-          console.info("News cross-check diagnostics", JSON.stringify({
+          newsCrossCheckDiagnostics = {
             primaryArticles: baseItems.length,
             targetQueries: crossCheckTargets.length * 2,
             gdeltCandidates: crossCheckBatches.flat().length,
@@ -4717,7 +4720,8 @@ export default {
             qualifiedPairs: searchResults.filter(item =>
               getQualifiedNewsCorroborators(item).length > 0
             ).length
-          }));
+          };
+          console.info("News cross-check diagnostics", JSON.stringify(newsCrossCheckDiagnostics));
         }
 
         // A current-news result is publishable only after the original publisher
@@ -4772,7 +4776,17 @@ export default {
             searchResults.length > 0 &&
             !strictNewsHasQualifiedCorroboration) {
           const strictNoCorroborationReply =
-            "दो अलग समाचार प्रकाशकों के मूल लेखों से पुष्टि करने योग्य ताज़ा खबरें नहीं मिलीं। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।";
+            "दो अलग समाचार प्रकाशकों के मूल लेखों से पुष्टि करने योग्य ताज़ा खबरें नहीं मिलीं। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।" +
+            (newsCrossCheckDiagnostics
+              ? "\n\nखोज जाँच: मुख्य लेख " + newsCrossCheckDiagnostics.primaryArticles +
+                " | GDELT परिणाम " + newsCrossCheckDiagnostics.gdeltCandidates +
+                " | RSS परिणाम " + newsCrossCheckDiagnostics.rssCandidates +
+                " | भरोसेमंद संबंधित लेख " + newsCrossCheckDiagnostics.trustedRelevantCandidates +
+                " | खुले और पढ़े गए लेख " + newsCrossCheckDiagnostics.openedCandidates +
+                " | ताज़ा लेख " + newsCrossCheckDiagnostics.freshCandidates +
+                " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + newsCrossCheckDiagnostics.qualifiedPairs +
+                "। इस जाँच को देखकर अगला सुधार तय किया जा सकता है।"
+              : "\n\nखोज जाँच उपलब्ध नहीं हुई; इस बार प्राथमिक लेखों की पुष्टि पूरी नहीं हो सकी।");
           console.info("Strict news request stopped: no qualified corroborators", JSON.stringify({
             selectedItems: searchResults.length,
             acceptedEntries: 0,
@@ -4786,6 +4800,7 @@ export default {
             searchAttempted: search.attempted === true,
             searchWarning: "पर्याप्त स्वतंत्र पुष्टि न मिलने के कारण सभी खबरें रोक दी गईं।",
             newsSummaryUnverified: true,
+            newsCrossCheckDiagnostics,
             sources: []
           });
         }
