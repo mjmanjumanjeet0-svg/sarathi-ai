@@ -1151,14 +1151,14 @@ const expandedQueries = buildNewsCrossCheckQueries({
 assert.equal(expandedQueries.length, 2, "cross-check should try a bounded term query and headline phrase query");
 assert.match(expandedQueries[0], /delimitation/i, "expanded term query must preserve the distinctive event term");
 assert.match(expandedQueries[1], /^".+"$/, "second query must use the original headline phrase");
-assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 2\)\)/,
-  "cross-check must cap GDELT latency to two primary stories");
-assert.match(source, /buildNewsCrossCheckQueries\(item\)\[0\]/,
-  "cross-check must use one focused query per primary story");
-assert.match(source, /setTimeout\(resolve, 5200\)/,
-  "GDELT requests must wait at least five seconds to respect the documented rate limit");
-assert.match(source, /const mergedCrossCandidates = \[/,
-  "cross-check must combine GDELT query results with independent publisher RSS candidates");
+assert.match(source, /const rssCrossCheck = await searchPublisherRssFallback\(\)/,
+  "independent-news cross-check must use publisher-operated RSS");
+assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 16\)/,
+  "RSS cross-check must rank sixteen candidates before article verification");
+assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 16\)/,
+  "RSS cross-check must open up to sixteen original articles");
+assert.match(source, /const gdeltResponses = \[\]/,
+  "independent-news cross-check must avoid additional rate-limited GDELT requests");
 
 const egyptStories = groupNewsByEvent([
   {
@@ -1232,9 +1232,10 @@ assert.match(rssFallbackSource, /const timeout = setTimeout\(\(\) => controller\
 assert.match(rssFallbackSource, /indianexpress\.com[\s\S]*thehindu\.com[\s\S]*bbc\.co\.uk[\s\S]*pib\.gov\.in[\s\S]*livehindustan\.com[\s\S]*amarujala\.com/, "RSS fallback must retain independent national, international, official and Hindi publishers");
 assert.equal((rssFallbackSource.match(/url: "https:\/\//g) || []).length, 12, "RSS fallback must retain twelve useful feeds rather than thirty");
 assert.match(rssFallbackSource, /for \(let offset = 0; offset < feeds\.length; offset \+= 6\)[\s\S]*feeds\.slice\(offset, offset \+ 6\)/, "RSS requests must run in batches of at most six");
-assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 2\)\)/, "GDELT cross-check must cap primary-story fan-out to two");
-assert.match(source, /buildNewsCrossCheckQueries\(item\)\[0\]/, "GDELT must use one focused query per primary story");
-assert.match(source, /setTimeout\(resolve, 5200\)/, "GDELT cross-check requests must wait at least five seconds to reduce HTTP 429 rate limiting");
+assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 16\)/, "RSS cross-check must prioritize up to sixteen relevant candidates");
+assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 16\)/, "RSS cross-check must verify up to sixteen original article pages");
+assert.doesNotMatch(source.slice(source.indexOf("if (isCurrentNewsQuestion && requestsIndependentNewsConfirmation"), source.indexOf("const qualifiedNewsCount")),
+  /searchGdeltNewsFallback\(/, "independent cross-check must not add more GDELT requests while the provider is rate-limiting");
 
 
 // News fallback must search the requested geography and interleave publisher RSS
@@ -1709,12 +1710,10 @@ assert.match(source, /खोज जाँच: मुख्य लेख /,
 assert.match(source, /newsCrossCheckDiagnostics,\s*$/m,
   "strict no-corroboration API responses must include structured cross-check diagnostics");
 
-assert.ok(source.includes("searchPublisherRssFallback()") &&
-  source.includes("const crossCheckBatches = [];") &&
-  source.includes("const rssCrossCheckPromise = searchPublisherRssFallback();") &&
-  source.includes("const rssCrossCheck = await rssCrossCheckPromise;") &&
-  source.includes("rssCrossCheck.results || []"),
-  "strict independent-news cross-check must search publisher RSS as well as GDELT");
+assert.ok(source.includes("const rssCrossCheck = await searchPublisherRssFallback();") &&
+  source.includes("rssCrossCheck.results || []") &&
+  source.includes("const gdeltResponses = [];"),
+  "strict independent-news cross-check must use publisher RSS without further rate-limited GDELT calls");
 assert.ok(source.includes("News cross-check diagnostics") &&
   source.includes("qualifiedPairs:") &&
   source.includes("gdeltHttpStatuses:") &&
