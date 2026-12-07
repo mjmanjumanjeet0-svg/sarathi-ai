@@ -1158,7 +1158,7 @@ assert.match(targetedNewsQuery, /delimitation/i, "cross-check query must retain 
 assert.ok(targetedNewsQuery.split(/\s+/).length >= 3, "cross-check query must contain enough distinctive terms");
 
 
-const candidateRankStart = source.indexOf("function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8) {");
+const candidateRankStart = source.indexOf("function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8, diagnostics = null) {");
 const candidateRankEnd = source.indexOf("\nfunction buildNewsCrossCheckQueries", candidateRankStart);
 assert.ok(candidateRankStart >= 0 && candidateRankEnd > candidateRankStart,
   "cross-check candidate ranking helper must exist");
@@ -1178,8 +1178,10 @@ const rankedCandidates = rankNewsCrossCheckCandidates([
 ], 2);
 assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimitation",
   "cross-check should prioritize RSS candidates sharing distinctive primary headline terms");
-assert.equal(rankedCandidates.length, 2,
-  "candidate ranking must retain the configured bounded enrichment count");
+assert.equal(rankedCandidates.length, 1,
+  "candidate ranking must exclude unrelated RSS articles instead of filling the fetch budget");
+assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimitation",
+  "only an event-relevant candidate should reach original-page verification");
 const publisherDiversified = rankNewsCrossCheckCandidates([
   { title: "Same event AAP Delimitation Bill report", url: "https://thehindu.com/story/a" },
   { title: "Same event AAP Delimitation Bill report", url: "https://thehindu.com/story/b" },
@@ -1195,7 +1197,7 @@ assert.ok(publisherDiversified.some(item => item.url === "https://indianexpress.
 assert.ok(!publisherDiversified.slice(0, 2).every(item => item.url.startsWith("https://thehindu.com/")),
   "primary publisher duplicates must not consume the initial cross-check fetch slots");
 
-assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 12\)/,
+assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 12, rankingDiagnostics\)/,
   "RSS cross-check candidates must be ranked against primary headlines before the bounded 12-page fetch stage");
 
 const crossQueriesStart = source.indexOf("function buildNewsCrossCheckQueries(item) {");
