@@ -4653,12 +4653,15 @@ export default {
                   maxRecords: 25
                 })
               ));
-              return results.flatMap(result => result.results || []);
+              // Preserve each provider response so zero candidates can be
+              // distinguished from HTTP, timeout, and network failures.
+              return results;
             })),
             searchPublisherRssFallback()
           ]);
+          const gdeltResponses = crossCheckBatches.flat();
           const mergedCrossCandidates = [
-            ...crossCheckBatches.flat(),
+            ...gdeltResponses.flatMap(result => result.results || []),
             ...(rssCrossCheck.results || [])
           ];
           const uniqueCrossCandidates = [...new Map(mergedCrossCandidates.map(candidate =>
@@ -4705,10 +4708,21 @@ export default {
                 return { ...item, corroboratingSources };
               });
           }
+          const rssFeedStatusCounts = {};
+          for (const feed of (rssCrossCheck.feedDiagnostics || [])) {
+            const statusKey = feed.errorCode || ("HTTP_" + (feed.httpStatus ?? "unknown"));
+            rssFeedStatusCounts[statusKey] = (rssFeedStatusCounts[statusKey] || 0) + 1;
+          }
           newsCrossCheckDiagnostics = {
             primaryArticles: baseItems.length,
             targetQueries: crossCheckTargets.length * 2,
-            gdeltCandidates: crossCheckBatches.flat().length,
+            gdeltRequests: gdeltResponses.length,
+            gdeltHttpStatuses: [...new Set(gdeltResponses.map(result => result.httpStatus ?? "unknown"))],
+            gdeltErrors: [...new Set(gdeltResponses.map(result => result.errorCode).filter(Boolean))],
+            gdeltCandidates: gdeltResponses.reduce((sum, result) => sum + (result.results || []).length, 0),
+            rssFeedCount: (rssCrossCheck.feedDiagnostics || []).length,
+            rssFeedStatusCounts,
+            rssErrorCode: rssCrossCheck.errorCode || null,
             rssCandidates: rssCrossCheck.results?.length || 0,
             uniqueCandidates: uniqueCrossCandidates.length,
             trustedRelevantCandidates: relevantCrossCandidates.length,
@@ -4779,8 +4793,13 @@ export default {
             "दो अलग समाचार प्रकाशकों के मूल लेखों से पुष्टि करने योग्य ताज़ा खबरें नहीं मिलीं। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।" +
             (newsCrossCheckDiagnostics
               ? "\n\nखोज जाँच: मुख्य लेख " + newsCrossCheckDiagnostics.primaryArticles +
-                " | GDELT परिणाम " + newsCrossCheckDiagnostics.gdeltCandidates +
-                " | RSS परिणाम " + newsCrossCheckDiagnostics.rssCandidates +
+                " | GDELT अनुरोध " + newsCrossCheckDiagnostics.gdeltRequests +
+                " (HTTP " + newsCrossCheckDiagnostics.gdeltHttpStatuses.join("/") +
+                (newsCrossCheckDiagnostics.gdeltErrors.length ? ", त्रुटि " + newsCrossCheckDiagnostics.gdeltErrors.join("/") : "") +
+                ") परिणाम " + newsCrossCheckDiagnostics.gdeltCandidates +
+                " | RSS फीड " + newsCrossCheckDiagnostics.rssFeedCount +
+                " (" + Object.entries(newsCrossCheckDiagnostics.rssFeedStatusCounts).map(([status, count]) => status + "×" + count).join(", ") +
+                ") परिणाम " + newsCrossCheckDiagnostics.rssCandidates +
                 " | भरोसेमंद संबंधित लेख " + newsCrossCheckDiagnostics.trustedRelevantCandidates +
                 " | खुले और पढ़े गए लेख " + newsCrossCheckDiagnostics.openedCandidates +
                 " | ताज़ा लेख " + newsCrossCheckDiagnostics.freshCandidates +
