@@ -4935,6 +4935,7 @@ export default {
           crossCandidateStageCounts.rankedCandidates = rankedCrossCandidates.length;
           crossCandidates.splice(0, crossCandidates.length, ...rankedCrossCandidates);
           let enrichedCrossCandidates = [];
+          let crossCheckFreshCandidates = [];
           let validCrossCandidates = [];
           // Diagnostics are also read when no secondary candidates are available.
           // Keep this object in the enclosing scope so an empty result cannot throw.
@@ -4945,7 +4946,7 @@ export default {
             // An alternate headline need not repeat "India" to report the same
             // event; event grouping below is the cross-check relevance gate.
             const crossCheckNow = Date.now();
-            const crossCheckFreshCandidates = enrichedCrossCandidates.filter(item =>
+            crossCheckFreshCandidates = enrichedCrossCandidates.filter(item =>
               filterFreshNewsResults([item], crossCheckNow, userText).length > 0
             );
             validCrossCandidates = crossCheckFreshCandidates.filter(item =>
