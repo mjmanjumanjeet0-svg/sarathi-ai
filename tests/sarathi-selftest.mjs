@@ -1130,13 +1130,13 @@ assert.match(source, /इसे स्वतंत्र संपादकी�
 
 assert.match(source, /zero-cost mode/);
 assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,220}searchResults\.length/);
-// Independent cross-checks use at most two event-specific GDELT calls,
-// launched concurrently to avoid cumulative timeout latency.
+// Independent cross-checks use one event-specific GDELT call per request
+// to avoid provider rate-limit bursts.
 assert.match(source, /filterFreshNewsResults\(\[item\], Date\.now\(\), userText\)\.length/);
 assert.match(source, /const gdeltTargets = crossCheckTargets\.slice\(0, 2\);/,
   "event-specific GDELT lookups must remain bounded to two primary stories");
-assert.match(source, /Promise\.all\(gdeltTargets\.map\(async target =>/,
-  "bounded GDELT cross-checks must run concurrently rather than serially");
+assert.match(source, /for \(const target of gdeltTargets\)/,
+  "GDELT cross-check must be sequential and limited to one target per request");
 assert.match(source, /maxRecords: 10/,
   "event-specific GDELT discovery must remain bounded");
 assert.doesNotMatch(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,450}env\.EXA_API_KEY/,
@@ -1215,8 +1215,8 @@ assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 
   "RSS cross-check must rank six candidates before article verification");
 assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 6\)/,
   "RSS cross-check must open up to six original articles");
-assert.match(source, /const gdeltResponses = \(await Promise\.all\(gdeltTargets\.map\(async target =>/,
-  "event-specific GDELT cross-check responses must be collected concurrently");
+assert.match(source, /const gdeltResponses = \[\];[\s\S]*for \(const target of gdeltTargets\)/,
+  "event-specific GDELT cross-check must avoid parallel rate-limit bursts");
 
 const egyptStories = groupNewsByEvent([
   {
@@ -1775,8 +1775,8 @@ assert.match(source, /newsCrossCheckDiagnostics,\s*$/m,
 
 assert.ok(source.includes("const rssPrimaryDiscovery = await searchPublisherRssFallback();") &&
   source.includes("rssCrossCheck.results || []") &&
-  source.includes("const gdeltResponses = (await Promise.all(gdeltTargets.map(async target =>"),
-  "strict independent-news cross-check must combine publisher RSS with bounded concurrent GDELT lookups");
+  source.includes("const gdeltResponses = [];"),
+  "strict independent-news cross-check must combine publisher RSS with a bounded GDELT lookup");
 assert.ok(source.includes("News cross-check diagnostics") &&
   source.includes("qualifiedPairs:") &&
   source.includes("gdeltHttpStatuses:") &&
