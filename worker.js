@@ -4643,6 +4643,8 @@ export default {
       newsSearchFinishedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
       const courtSearchFinishedAt = isSpecificCourtNewsQuery(userText) ? new Date().toISOString() : null;
       searchResults = filterRelevantSearchResults(userText, search.results, globalNewsDigest, requestedNewsScope || "India");
+      const primarySearchRawResultCount = search.rawResultCount ?? search.results?.length ?? 0;
+      const primarySearchRelevantResultCount = searchResults.length;
       if (isHistoricalQuestion) searchResults = filterHistoricalSources(userText, searchResults);
       if (isCurrentNewsQuestion) {
         // Publisher RSS already carries the publisher-supplied pubDate. Keep every
@@ -5036,6 +5038,22 @@ export default {
             rssFeedStatusCounts[statusKey] = (rssFeedStatusCounts[statusKey] || 0) + 1;
           }
           newsCrossCheckDiagnostics = {
+            primarySearchRawResultCount,
+            primarySearchRelevantResultCount,
+            primaryArticleCandidatesFetched: enrichedPrimaryCandidates.length,
+            primaryArticlePages: enrichedPrimaryCandidates.map(item => ({
+              title: cleanText(item.title || "").slice(0, 180),
+              url: item.url || "",
+              publisher: item.publisher || getNewsPublisherKey(item.url || ""),
+              publishedAt: item.publishedAt || item.published_at || item.feedPublishedAt || null,
+              httpStatus: item.articleHttpStatus ?? null,
+              fetchStatus: item.articleFetchStatus || "NOT_FETCHED",
+              articleRead: item.articleBodyRead === true,
+              evidenceLength: cleanText(item.articleEvidence || "").length,
+              pageTitle: cleanText(item.pageTitle || "").slice(0, 180) || null,
+              titleMatched: item.pageTitle ? !isNewsResultPageTitleMismatch(item) : null,
+              errorCode: item.articleFetchError || null
+            })),
             primaryArticles: baseItems.length,
             targetQueries: gdeltResponses.length,
             crossCheckTargetCount: crossCheckTargets.length,
