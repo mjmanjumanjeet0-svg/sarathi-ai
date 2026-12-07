@@ -2404,7 +2404,9 @@ function buildNewsFallback(results, dateTime) {
 }
 
 function isNewsExecutionLogQuery(text) {
-  return /(?:तकनीकी\s*(?:लॉग|ऑडिट|विवरण)|http\s*status|cache\s*(?:hit|miss)|api\s*का\s*नाम|search\s*request|execution\s*log)/i.test(String(text || ""));
+  // Accept natural Hindi requests where descriptive words occur between
+  // "तकनीकी" and "लॉग" (for example: "तकनीकी खोज और सत्यापन लॉग").
+  return /(?:तकनीकी.{0,100}(?:लॉग|ऑडिट|विवरण)|(?:लॉग|ऑडिट|विवरण).{0,100}तकनीकी|(?:खोज|सर्च|वेब).{0,60}(?:लॉग|ऑडिट|विवरण)|http\s*status|cache\s*(?:hit|miss)|api\s*का\s*नाम|search\s*request|execution\s*log)/i.test(String(text || ""));
 }
 
 function isNewsAuditDiagnosticsQuery(text) {
