@@ -1493,7 +1493,7 @@ async function sendMessage(text) {
         "Fallback HTTP: " + (diagnostics.fallbackHttpStatus ?? searchDiagnostics.fallbackHttpStatus ?? "उपलब्ध नहीं"),
         "Fallback Error: " + (diagnostics.fallbackErrorCode || searchDiagnostics.fallbackErrorCode || "कोई दर्ज त्रुटि नहीं"),
         "कच्चे खोज परिणाम: " + (diagnostics.rawSearchResultCount ?? searchDiagnostics.rawResultCount ?? "—"),
-        "तारीख-जाँच के बाद लेख: " + (searchDiagnostics.acceptedAfterDateFilter ?? diagnostics.acceptedArticleCount ?? "—"),
+        "प्रारंभिक प्रासंगिकता फ़िल्टर के बाद लेख: " + (searchDiagnostics.acceptedAfterRelevanceFilter ?? "—"),
         "स्वीकृत मूल लेख: " + (diagnostics.acceptedArticleCount ?? "—"),
         "Search Cache: " + (diagnostics.searchCache || "उपलब्ध नहीं"),
         "हर उम्मीदवार पेज का लॉग: " + (diagnostics.articlePageLogNote || (diagnostics.articlePageLogsAvailable ? "उपलब्ध" : "इस चरण में उपलब्ध नहीं"))
