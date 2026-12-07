@@ -1081,8 +1081,12 @@ const expandedQueries = buildNewsCrossCheckQueries({
 assert.equal(expandedQueries.length, 2, "cross-check should try a bounded term query and headline phrase query");
 assert.match(expandedQueries[0], /delimitation/i, "expanded term query must preserve the distinctive event term");
 assert.match(expandedQueries[1], /^".+"$/, "second query must use the original headline phrase");
-assert.match(source, /const results = await Promise\.all\(targetQueries\.map\(targetQuery =>/,
-  "cross-check must execute both bounded query variants");
+assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 6\)\)/,
+  "cross-check must cap the number of primary stories queried");
+assert.match(source, /buildNewsCrossCheckQueries\(item\)\[0\]/,
+  "cross-check must use one focused query per primary story");
+assert.match(source, /setTimeout\(resolve, 1200\)/,
+  "GDELT requests must be spaced to reduce rate-limit bursts");
 assert.match(source, /const mergedCrossCandidates = \[/,
   "cross-check must combine GDELT query results with independent publisher RSS candidates");
 
@@ -1635,7 +1639,8 @@ assert.match(source, /newsCrossCheckDiagnostics,\s*$/m,
   "strict no-corroboration API responses must include structured cross-check diagnostics");
 
 assert.ok(source.includes("searchPublisherRssFallback()") &&
-  source.includes("const [crossCheckBatches, rssCrossCheck]") &&
+  source.includes("const crossCheckBatches = [];") &&
+  source.includes("const rssCrossCheck = await searchPublisherRssFallback();") &&
   source.includes("rssCrossCheck.results || []"),
   "strict independent-news cross-check must search publisher RSS as well as GDELT");
 assert.ok(source.includes("News cross-check diagnostics") &&
