@@ -1617,7 +1617,7 @@ assert.match(source, /let newsCrossCheckDiagnostics = null/,
   "cross-check diagnostics must be retained outside the search block for the early-stop response");
 assert.match(source, /खोज जाँच: मुख्य लेख /,
   "strict no-corroboration replies must show useful discovery-stage counts directly to the user");
-assert.match(source, /newsCrossCheckDiagnostics,\\s*$/m,
+assert.match(source, /newsCrossCheckDiagnostics,\s*$/m,
   "strict no-corroboration API responses must include structured cross-check diagnostics");
 
 assert.ok(source.includes("searchPublisherRssFallback()") &&
