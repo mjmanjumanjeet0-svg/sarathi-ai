@@ -4958,6 +4958,7 @@ export default {
             uniqueCandidates: uniqueCrossCandidates.length,
             crossCandidateStageCounts,
             eventMatchedCandidates: groupingDiagnostics.eventMatchedCandidates || 0,
+            evidenceAnchorMatches: groupingDiagnostics.evidenceAnchorMatches || 0,
             comparedPairs: groupingDiagnostics.comparedPairs || 0,
             maxSharedTitleTokens: groupingDiagnostics.maxSharedTitleTokens || 0,
             maxTitleOverlapPercent: groupingDiagnostics.maxTitleOverlapPercent || 0,
