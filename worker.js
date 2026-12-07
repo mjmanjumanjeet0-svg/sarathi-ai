@@ -1931,6 +1931,16 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     b.sharedTitle - a.sharedTitle ||
     a.index - b.index
   );
+  // Do not spend original-page fetches on unrelated RSS items. A single
+  // broad word (for example a state name or "coal") is not an event match.
+  // Require multiple title anchors, multiple evidence anchors, or support
+  // from both title and evidence. This is discovery filtering only; all
+  // corroboration gates still run against the opened original pages.
+  const relevant = ranked.filter(entry =>
+    entry.sharedTitle >= 2 ||
+    entry.sharedEvidence >= 2 ||
+    (entry.sharedTitle >= 1 && entry.sharedEvidence >= 1)
+  );
   // Prefer publishers not already represented by the primary articles.
   // Previously, the highest-scoring RSS items could all come from the same
   // primary outlets, consuming the six-page fetch budget without any chance
@@ -1938,11 +1948,11 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   const primaryPublishers = new Set((Array.isArray(primaryItems) ? primaryItems : [])
     .map(item => getNewsPublisherKey(item?.url || ""))
     .filter(Boolean));
-  const independentFirst = ranked.filter(entry => {
+  const independentFirst = relevant.filter(entry => {
     const publisher = getNewsPublisherKey(entry.item?.url || "");
     return publisher && !primaryPublishers.has(publisher);
   });
-  const remaining = ranked.filter(entry => !independentFirst.includes(entry));
+  const remaining = relevant.filter(entry => !independentFirst.includes(entry));
   const selected = [];
   const publisherCounts = new Map();
   const selectionLimit = Math.max(1, Math.min(24, maxCandidates));
@@ -1964,6 +1974,8 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   }
   if (diagnostics && typeof diagnostics === "object") Object.assign(diagnostics, {
     eligibleCandidates: ranked.length,
+    relevancePassedCandidates: relevant.length,
+    rejectedForLowRelevance: ranked.length - relevant.length,
     independentPublisherCandidates: independentFirst.length,
     selectedCandidates: selected.length,
     rejectedByPublisherCap,
