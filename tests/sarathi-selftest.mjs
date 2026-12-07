@@ -56,6 +56,15 @@ for (const url of [
 assert.equal(isSafeNewsArticleRedirectUrl("https://bbc.com/news", ""), false,
   "redirect validation must fail closed when the original publisher is unknown");
 
+// Natural Hindi requests for a full search + verification log must activate diagnostics.
+const executionLogHelperStart = source.indexOf("function isNewsExecutionLogQuery(text) {");
+const executionLogHelperEnd = source.indexOf("\n}\n", executionLogHelperStart) + 3;
+assert.ok(executionLogHelperStart >= 0 && executionLogHelperEnd > executionLogHelperStart,
+  "news execution-log detector must exist");
+const isNewsExecutionLogQuery = new Function(source.slice(executionLogHelperStart, executionLogHelperEnd) + "\nreturn isNewsExecutionLogQuery;")();
+assert.equal(isNewsExecutionLogQuery("आज भारत की 2 ताज़ा खबरें खोजो। पूरा तकनीकी खोज और सत्यापन लॉग भी दिखाना।"), true,
+  "the user's natural Hindi request for the complete technical search and verification log must be recognized");
+
 // Primary news pages must be opened, contain readable article evidence, and match the search headline.
 assert.match(source, /const enrichedPrimaryCandidates = await enrichNewsArticleEvidence\(searchResults\.slice\(0, 6\), 6\)/,
   "strict news checks must inspect up to six primary candidates before selecting verification targets");
