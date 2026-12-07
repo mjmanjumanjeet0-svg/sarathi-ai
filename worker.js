@@ -3289,7 +3289,10 @@ function isHeadlineTranslationOnlyRequest(query) {
   const asksForHeadlineTranslation = /(?:मूल|अंग्रेज़ी|अंग्रेजी|original|english).{0,45}(?:शीर्षक|हेडलाइन|headline|title)|(?:शीर्षक|हेडलाइन|headline|title).{0,45}(?:अनुवाद|translation)/i.test(value) &&
     /(?:अनुवाद|translation)/i.test(value);
   const explicitlyAsksForSummary = /(?:सारांश|सार|विवरण|summary|summarize|briefing)/i.test(value);
-  return asksForHeadlineTranslation && !explicitlyAsksForSummary;
+  // A request to compare original articles or corroborate facts is not a
+  // title-translation-only task, even when it also asks for Hindi headlines.
+  const explicitlyAsksForSourceComparison = /(?:दो|2)\s*(?:अलग|स्वतंत्र)\s*(?:समाचार\s*)?(?:संस्थान|प्रकाशक|स्रोत|मीडिया|अखबार)|तथ्यों?\s*(?:का|की)\s*(?:मिलान|तुलना|जाँच|जांच)|(?:मूल लेख|मूल रिपोर्ट).{0,70}(?:खोल|पढ़|मिलान|जाँच|जांच)|(?:मिलान|तुलना|जाँच|जांच).{0,70}(?:लेख|स्रोत|रिपोर्ट)|(?:cross[- ]?check|corroborat|independent sources?)/i.test(value);
+  return asksForHeadlineTranslation && !explicitlyAsksForSummary && !explicitlyAsksForSourceComparison;
 }
 
 function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = false, requireFiveCategories = false, allowGlobalNews = false, requestedScope = "India", singleStoryRequest = false, newsQuery = "", requireNewsSummary = true) {
