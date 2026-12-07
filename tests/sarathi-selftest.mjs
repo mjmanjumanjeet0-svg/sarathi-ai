@@ -1160,7 +1160,7 @@ assert.ok(rssFallbackStart >= 0 && rssFallbackEnd > rssFallbackStart, "RSS fallb
 const rssFallbackSource = source.slice(rssFallbackStart, rssFallbackEnd);
 assert.match(rssFallbackSource, /const timeout = setTimeout\(\(\) => controller\.abort\(\), 10000\)/, "RSS feed timeout must allow a bounded ten-second response window");
 assert.match(rssFallbackSource, /indianexpress\.com[\s\S]*thehindu\.com[\s\S]*bbc\.co\.uk[\s\S]*pib\.gov\.in[\s\S]*livehindustan\.com[\s\S]*amarujala\.com/, "RSS fallback must retain independent national, international, official and Hindi publishers");
-assert.equal((rssFallbackSource.match(/publisher: "(?:indianexpress|thehindu|bbc|pib|livehindustan|amarujala)\.com"/g) || []).length, 6, "RSS fallback must use a bounded six-publisher set");
+assert.equal((rssFallbackSource.match(/url: "https:\/\//g) || []).length, 12, "RSS fallback must retain twelve useful feeds rather than thirty");\nassert.match(rssFallbackSource, /for \(let offset = 0; offset < feeds\.length; offset \+= 6\)[\s\S]*feeds\.slice\(offset, offset \+ 6\)/, "RSS requests must run in batches of at most six");
 assert.match(source, /for \(const item of crossCheckTargets\.slice\(0, 6\)\)/, "GDELT cross-check must cap primary-story fan-out");
 assert.match(source, /buildNewsCrossCheckQueries\(item\)\[0\]/, "GDELT must use one focused query per primary story");
 assert.match(source, /setTimeout\(resolve, 1200\)/, "GDELT cross-check requests must be spaced to reduce HTTP 429 rate limiting");
