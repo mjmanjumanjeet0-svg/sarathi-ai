@@ -1568,8 +1568,8 @@ assert.match(source, /function getNewsPublisherKey\(value\)/,
   "publisher identity must collapse subdomains and common multi-part domains");
 assert.match(source, /function hasLikelySyndicatedCopy\(primary, candidate\)/,
   "near-identical cross-domain copy must not count as independent reporting");
-assert.match(source, /if \(currentAgency \|\| primaryAgency\) continue/,
-  "known wire-agency attribution must disqualify a corroborator");
+assert.match(source, /if \(currentAgency \|\| primaryAgency\) \{\s*if \(stats\) stats\.agencyAttributionRejected\+\+;\s*continue;/,
+  "known wire-agency attribution must disqualify a corroborator and increment diagnostics");
 assert.match(source, /getVerifiedNewsUpdatedAt\(items\[index\]\)/,
   "final formatted news digest must reject publication time reused as update time");
 assert.match(source, /अलग अपडेट समय उपलब्ध नहीं/,
