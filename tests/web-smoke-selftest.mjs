@@ -922,4 +922,6 @@ assert.ok(worker.includes("filterFreshNewsResults(searchResults, Date.now(), use
 
 assert.match(worker, /livehindustan\\.com|prabhatkhabar\\.com|bhaskar\\.com|etvbharat\\.com/, "regional Indian news publishers must be allowed by the trusted-news filter");
 assert.match(worker, /livehindustan\.com.*prabhatkhabar\.com.*bhaskar\.com.*etvbharat\.com/, "regional publishers must be included in the search-domain allowlist");
+assert.ok(worker.includes("WORKER_UNHANDLED_ERROR") && worker.includes("सर्वर के अंदर अप्रत्याशित त्रुटि हुई।"), "unexpected Worker exceptions must return a diagnosable JSON response instead of a CORS-hidden fetch failure");
+assert.ok(worker.includes("Sarathi request failed") && worker.includes("cfRay"), "unexpected Worker failures must log only safe request metadata");
 assert.match(worker, /मैं इंसान की तरह प्यार महसूस नहीं करती/, "emotional replies should use warm, natural wording without claiming human feelings");
