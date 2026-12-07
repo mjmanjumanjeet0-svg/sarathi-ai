@@ -715,7 +715,7 @@ assert.equal(safeRecords[0].url, "https://example.com/story");
 
 assert.ok(app.includes("shouldShowSearchSources(data) ? filterSourcesForPrompt"), "assistant messages must display sources returned by automatic search");
 assert.ok(app.includes("if (shouldShowSearchWarning(data))"), "only meaningful search failures must be surfaced in status");
-const providerBusyStart = app.indexOf('if ((data.providerBusy === true || data.newsSummaryUnverified === true) &&');
+const providerBusyStart = app.indexOf('const hasNewsCrossCheckDiagnostics = Boolean(');
 const providerBusyEnd = app.indexOf('    // Recover a known truncated news-fallback prefix', providerBusyStart);
 assert.ok(providerBusyStart >= 0 && providerBusyEnd > providerBusyStart, "provider-busy news fallback must exist");
 const providerBusyFallback = app.slice(providerBusyStart, providerBusyEnd);
