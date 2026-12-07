@@ -883,6 +883,22 @@ assert.ok(hindiTokenStats.bestPair?.sharedTokens.includes("महिला"),
 assert.ok(hindiTokenStats.bestPair?.sharedTokens.includes("आरक्षण"),
   "Hindi headline tokenization must preserve vowel marks in आरक्षण");
 
+const broadHindiTopicStats = {};
+const broadHindiTopicStories = groupNewsByEvent([
+  {
+    title: "परिसीमन-महिला आरक्षण बिल को एमपी-बिहार और असम विधानसभा से मंजूरी",
+    url: "https://bhaskar.example/news/delimitation-women-reservation"
+  },
+  {
+    title: "बिहार विधानसभा: ध्वनिमत से प्रस्ताव पारित होने पर विपक्ष का विरोध, 50% महिला आरक्षण दें",
+    url: "https://amarujala.example/news/bihar-assembly-women-reservation"
+  }
+], broadHindiTopicStats);
+assert.equal(broadHindiTopicStories.length, 2,
+  "shared broad Hindi topic words must not merge distinct legislative events");
+assert.equal(broadHindiTopicStats.eventMatchedCandidates, 0,
+  "broad Hindi topic overlap alone must not count as an event match");
+
 const groupingStats = {};
 const instrumentedPair = groupNewsByEvent([
   {
