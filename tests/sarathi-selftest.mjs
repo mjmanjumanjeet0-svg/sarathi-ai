@@ -1298,7 +1298,7 @@ const crossCheckBlockStart = source.indexOf("const crossCheckTargets = baseItems
 const crossCheckBlockEnd = source.indexOf("const rssFeedStatusCounts = {}", crossCheckBlockStart);
 assert.ok(crossCheckBlockStart >= 0 && crossCheckBlockEnd > crossCheckBlockStart, "event-specific secondary discovery block must exist");
 const crossCheckBlock = source.slice(crossCheckBlockStart, crossCheckBlockEnd);
-assert.match(crossCheckBlock, /crossCheckTargets\.slice\(0, 2\)/, "event-specific GDELT lookup must be capped at two stories per request");
+assert.match(crossCheckBlock, /crossCheckTargets\.slice\(0, 3\)/, "event-specific GDELT lookup must be capped at three stories per request");
 assert.match(crossCheckBlock, /maxRecords:\s*10/, "event-specific GDELT lookups must request at most ten discovery leads");
 assert.match(crossCheckBlock, /gdeltResponses\.flatMap\(result => result\.results \|\| \[\]\)/, "event-specific GDELT leads must join publisher RSS leads before strict article verification");
 
