@@ -1613,6 +1613,12 @@ assert.ok(source.includes("if (isCurrentNewsQuestion &&") &&
   "strict independent-confirmation requests with no qualified secondary publisher must return before AI formatting and repair");
 assert.match(source, /Strict news request stopped: no qualified corroborators/,
   "empty strict corroboration must be recorded as an informational early-stop diagnostic");
+assert.match(source, /let newsCrossCheckDiagnostics = null/,
+  "cross-check diagnostics must be retained outside the search block for the early-stop response");
+assert.match(source, /खोज जाँच: मुख्य लेख /,
+  "strict no-corroboration replies must show useful discovery-stage counts directly to the user");
+assert.match(source, /newsCrossCheckDiagnostics,\\s*$/m,
+  "strict no-corroboration API responses must include structured cross-check diagnostics");
 
 assert.ok(source.includes("searchPublisherRssFallback()") &&
   source.includes("const [crossCheckBatches, rssCrossCheck]") &&
