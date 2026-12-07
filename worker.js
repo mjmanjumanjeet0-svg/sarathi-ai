@@ -1900,7 +1900,13 @@ function buildNewsCrossCheckQuery(item) {
   return unique.length >= 3 ? unique.join(" ").slice(0, 220) : cleanText(item?.title || "").slice(0, 180);
 }
 
-function groupNewsByEvent(results) {
+function groupNewsByEvent(results, diagnostics = null) {
+  const stats = diagnostics && typeof diagnostics === "object" ? diagnostics : null;
+  if (stats) Object.assign(stats, {
+    eventMatchedCandidates: 0, samePublisherMatches: 0, crossPublisherMatches: 0,
+    candidatePagesNotOpened: 0, candidateEvidenceTooShort: 0,
+    agencyAttributionRejected: 0, syndicatedCopyRejected: 0, attachedCorroborators: 0
+  });
   // Preserve separate publisher coverage as corroborating links while showing
   // each distinct event only once. This reuses one Exa response, not extra calls.
   const stopWords = new Set([
@@ -1986,10 +1992,15 @@ function groupNewsByEvent(results) {
       groups.push({ ...item, corroboratingSources: [] });
       continue;
     }
+    if (stats) stats.eventMatchedCandidates++;
     const group = groups[duplicateIndex];
     const publisher = publisherFor(item);
     const primaryPublisher = publisherFor(group);
-    if (!publisher || !primaryPublisher || publisher === primaryPublisher) continue;
+    if (!publisher || !primaryPublisher || publisher === primaryPublisher) {
+      if (stats && publisher && publisher === primaryPublisher) stats.samePublisherMatches++;
+      continue;
+    }
+    if (stats) stats.crossPublisherMatches++;
     // A second website may simply republish the same wire copy. If either
     // article explicitly names a known news agency, do not count it as
     // independent corroborating coverage; retain only genuinely unattributed
@@ -1998,14 +2009,26 @@ function groupNewsByEvent(results) {
     // Count a second publisher only after both original article pages opened
     // and yielded enough publisher-page text to inspect agency attribution/copy.
     // Search snippets alone cannot establish independent reporting.
-    if (group.articleFetchStatus !== "opened" || item.articleFetchStatus !== "opened") continue;
+    if (group.articleFetchStatus !== "opened" || item.articleFetchStatus !== "opened") {
+      if (stats) stats.candidatePagesNotOpened++;
+      continue;
+    }
     if (cleanText(group.articleEvidence || "").length < 180 ||
-        cleanText(item.articleEvidence || "").length < 180) continue;
+        cleanText(item.articleEvidence || "").length < 180) {
+      if (stats) stats.candidateEvidenceTooShort++;
+      continue;
+    }
     const currentAgency = detectNewsWireAgency(item);
     const primaryAgency = detectNewsWireAgency(group);
-    if (currentAgency || primaryAgency) continue;
+    if (currentAgency || primaryAgency) {
+      if (stats) stats.agencyAttributionRejected++;
+      continue;
+    }
     // Reject near-identical cross-domain copy even when the wire byline is absent.
-    if (hasLikelySyndicatedCopy(group, item)) continue;
+    if (hasLikelySyndicatedCopy(group, item)) {
+      if (stats) stats.syndicatedCopyRejected++;
+      continue;
+    }
     const existing = Array.isArray(group.corroboratingSources) ? group.corroboratingSources : [];
     if (existing.some(source => publisherFor(source) === publisher)) continue;
     group.corroboratingSources = [...existing, {
@@ -2026,6 +2049,7 @@ function groupNewsByEvent(results) {
       byline: cleanText(item.byline || "").slice(0, 180),
       wireAgency: cleanText(item.wireAgency || "").slice(0, 80)
     }].slice(0, 3);
+    if (stats) stats.attachedCorroborators++;
   }
   return groups;
 }
@@ -4686,7 +4710,8 @@ export default {
               !isNewsResultPageTitleMismatch(item) &&
               filterFreshNewsResults([item], Date.now(), userText).length > 0
             );
-            const regrouped = groupNewsByEvent([...rawBaseItems, ...validCrossCandidates]);
+            const groupingDiagnostics = {};
+            const regrouped = groupNewsByEvent([...rawBaseItems, ...validCrossCandidates], groupingDiagnostics);
             searchResults = regrouped
               .filter(item => baseUrls.has(canonicalNewsUrl(item.url)))
               .map(item => {
@@ -4720,6 +4745,14 @@ export default {
             rssErrorCode: rssCrossCheck.errorCode || null,
             rssCandidates: rssCrossCheck.results?.length || 0,
             uniqueCandidates: uniqueCrossCandidates.length,
+            eventMatchedCandidates: groupingDiagnostics.eventMatchedCandidates || 0,
+            samePublisherMatches: groupingDiagnostics.samePublisherMatches || 0,
+            crossPublisherMatches: groupingDiagnostics.crossPublisherMatches || 0,
+            candidatePagesNotOpened: groupingDiagnostics.candidatePagesNotOpened || 0,
+            candidateEvidenceTooShort: groupingDiagnostics.candidateEvidenceTooShort || 0,
+            agencyAttributionRejected: groupingDiagnostics.agencyAttributionRejected || 0,
+            syndicatedCopyRejected: groupingDiagnostics.syndicatedCopyRejected || 0,
+            attachedCorroborators: groupingDiagnostics.attachedCorroborators || 0,
             trustedRelevantCandidates: relevantCrossCandidates.length,
             fetchedCandidates: enrichedCrossCandidates.length,
             openedCandidates: enrichedCrossCandidates.filter(item =>
@@ -4795,6 +4828,14 @@ export default {
                 " | RSS फीड " + newsCrossCheckDiagnostics.rssFeedCount +
                 " (" + Object.entries(newsCrossCheckDiagnostics.rssFeedStatusCounts).map(([status, count]) => status + "×" + count).join(", ") +
                 ") परिणाम " + newsCrossCheckDiagnostics.rssCandidates +
+                " | घटना-मिलान " + newsCrossCheckDiagnostics.eventMatchedCandidates +
+                " (अलग प्रकाशक " + newsCrossCheckDiagnostics.crossPublisherMatches +
+                ", उसी प्रकाशक " + newsCrossCheckDiagnostics.samePublisherMatches +
+                ", पेज नहीं खुले " + newsCrossCheckDiagnostics.candidatePagesNotOpened +
+                ", लेख-पाठ कम " + newsCrossCheckDiagnostics.candidateEvidenceTooShort +
+                ", एजेंसी कॉपी " + newsCrossCheckDiagnostics.agencyAttributionRejected +
+                ", मिलती-जुलती कॉपी " + newsCrossCheckDiagnostics.syndicatedCopyRejected +
+                ", जोड़ी में जोड़े " + newsCrossCheckDiagnostics.attachedCorroborators + ")" +
                 " | भरोसेमंद संबंधित लेख " + newsCrossCheckDiagnostics.trustedRelevantCandidates +
                 " | खुले और पढ़े गए लेख " + newsCrossCheckDiagnostics.openedCandidates +
                 " | ताज़ा लेख " + newsCrossCheckDiagnostics.freshCandidates +
