@@ -1094,7 +1094,8 @@ assert.match(source, /इसे स्वतंत्र संपादकी�
 
 assert.match(source, /zero-cost mode/);
 assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,220}searchResults\.length/);
-assert.match(source, /searchGdeltNewsFallback\(\{[\s\S]{0,180}targetQuery,[\s\S]{0,80}maxRecords: 12/);
+// GDELT remains available for broad fallback discovery; the independent
+// cross-check no longer issues per-story GDELT calls because of HTTP 429 limits.
 assert.match(source, /filterFreshNewsResults\(\[item\], Date\.now\(\), userText\)\.length/);
 assert.doesNotMatch(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,450}env\.EXA_API_KEY/,
   "independent-news cross-check must not depend on a paid Exa key");
