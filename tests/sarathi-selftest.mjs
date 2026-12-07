@@ -1298,8 +1298,8 @@ assert.match(source, /async function enrichNewsArticleEvidence\(results, maxCand
 
 assert.ok(source.includes("const originalHost = originalUrl.hostname.toLowerCase()") && source.includes("host === originalHost"),
   "article redirects must stay on the original hostname");
-assert.ok(source.includes("redirectCount >= 4"),
-  "article fetching must enforce a strict maximum of four redirects");
+assert.ok(source.includes("redirectCount >= 2"),
+  "article fetching must enforce a strict maximum of two redirects");
 assert.ok(source.includes('articleFetchStatus: "unsafe_redirect"'),
   "cross-publisher, non-HTTPS and unsafe redirects must be rejected");
 assert.ok(source.includes('articleFetchStatus: "redirect_limit"'),
