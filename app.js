@@ -1363,6 +1363,37 @@ async function sendMessage(text) {
         /प्रमाण.{0,35}पर्याप्त.{0,65}(?:खबर|समाचार).{0,30}(?:मत|नहीं).{0,24}(?:दिखाओ|दिखाना|जोड़ो|बताओ)/i.test(prompt);
       if (requiresIndependentConfirmation) {
         cleanAnswer = "आपकी शर्त के अनुसार मूल लेखों से पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।";
+        const diagnostics = data.newsCrossCheckDiagnostics;
+        if (diagnostics && typeof diagnostics === "object") {
+          const gdeltStatuses = Array.isArray(diagnostics.gdeltHttpStatuses) && diagnostics.gdeltHttpStatuses.length
+            ? diagnostics.gdeltHttpStatuses.join("/")
+            : "उपलब्ध नहीं";
+          const gdeltErrors = Array.isArray(diagnostics.gdeltErrors) && diagnostics.gdeltErrors.length
+            ? ", त्रुटि " + diagnostics.gdeltErrors.join("/")
+            : "";
+          const rssStatuses = Object.entries(diagnostics.rssFeedStatusCounts || {})
+            .map(([status, count]) => status + "×" + count).join(", ") || "स्थिति उपलब्ध नहीं";
+          cleanAnswer += "\\n\\nखोज जाँच: मुख्य लेख " + (diagnostics.primaryArticles ?? "—") +
+            " | GDELT अनुरोध " + (diagnostics.gdeltRequests ?? "—") +
+            " (HTTP " + gdeltStatuses + gdeltErrors + ") परिणाम " + (diagnostics.gdeltCandidates ?? "—") +
+            " | RSS फीड " + (diagnostics.rssFeedCount ?? "—") + " (" + rssStatuses +
+            ") परिणाम " + (diagnostics.rssCandidates ?? "—") +
+            " | घटना-मिलान " + (diagnostics.eventMatchedCandidates ?? "—") +
+            " (शीर्षक तुलना " + (diagnostics.comparedPairs ?? "—") +
+            ", अधिकतम समान शब्द " + (diagnostics.maxSharedTitleTokens ?? "—") +
+            ", अधिकतम शीर्षक-मिलान " + (diagnostics.maxTitleOverlapPercent ?? "—") + "%" +
+            ", अलग प्रकाशक " + (diagnostics.crossPublisherMatches ?? "—") +
+            ", उसी प्रकाशक " + (diagnostics.samePublisherMatches ?? "—") +
+            ", पेज नहीं खुले " + (diagnostics.candidatePagesNotOpened ?? "—") +
+            ", लेख-पाठ कम " + (diagnostics.candidateEvidenceTooShort ?? "—") +
+            ", एजेंसी कॉपी " + (diagnostics.agencyAttributionRejected ?? "—") +
+            ", मिलती-जुलती कॉपी " + (diagnostics.syndicatedCopyRejected ?? "—") +
+            ", जोड़ी में जोड़े " + (diagnostics.attachedCorroborators ?? "—") + ")" +
+            " | भरोसेमंद संबंधित लेख " + (diagnostics.trustedRelevantCandidates ?? "—") +
+            " | खुले और पढ़े गए लेख " + (diagnostics.openedCandidates ?? "—") +
+            " | ताज़ा लेख " + (diagnostics.freshCandidates ?? "—") +
+            " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + (diagnostics.qualifiedPairs ?? "—");
+        }
         data.sources = [];
       } else {
         // Preserve real source links for ordinary searches, but label them as
