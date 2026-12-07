@@ -1271,8 +1271,13 @@ assert.equal((rssFallbackSource.match(/url: "https:\/\//g) || []).length, 6, "RS
 assert.match(rssFallbackSource, /for \(let offset = 0; offset < feeds\.length; offset \+= 6\)[\s\S]*feeds\.slice\(offset, offset \+ 6\)/, "RSS requests must run in batches of at most six");
 assert.match(source, /rankNewsCrossCheckCandidates\(crossCandidates, baseItems, 6\)/, "RSS cross-check must prioritize up to six relevant candidates");
 assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 6\)/, "RSS cross-check must verify up to six original article pages");
-assert.doesNotMatch(source.slice(source.indexOf("if (isCurrentNewsQuestion && requestsIndependentNewsConfirmation"), source.indexOf("const qualifiedNewsCount")),
-  /searchGdeltNewsFallback\(/, "independent cross-check must not add more GDELT requests while the provider is rate-limiting");
+const crossCheckBlockStart = source.indexOf("const crossCheckTargets = baseItems.filter");
+const crossCheckBlockEnd = source.indexOf("const rssFeedStatusCounts = {}", crossCheckBlockStart);
+assert.ok(crossCheckBlockStart >= 0 && crossCheckBlockEnd > crossCheckBlockStart, "event-specific secondary discovery block must exist");
+const crossCheckBlock = source.slice(crossCheckBlockStart, crossCheckBlockEnd);
+assert.match(crossCheckBlock, /crossCheckTargets\.slice\(0, 2\)/, "event-specific GDELT lookups must be capped at two stories");
+assert.match(crossCheckBlock, /maxRecords:\s*10/, "event-specific GDELT lookups must request at most ten discovery leads");
+assert.match(crossCheckBlock, /gdeltResponses\.flatMap\(result => result\.results \|\| \[\]\)/, "event-specific GDELT leads must join publisher RSS leads before strict article verification");
 
 
 // News fallback must search the requested geography and interleave publisher RSS
