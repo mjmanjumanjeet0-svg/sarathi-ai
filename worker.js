@@ -2052,7 +2052,10 @@ function groupNewsByEvent(results, diagnostics = null) {
         "supreme", "high", "state", "tamil", "nadu", "karnataka", "police",
         "official", "latest", "news", "today", "says", "said", "report",
         "reports", "cricket", "sports", "economy", "market", "stock",
-        "sensex", "nifty", "isro", "satellite", "court", "rally"
+        "sensex", "nifty", "isro", "satellite", "court", "rally",
+        // Broad subject/location terms must not by themselves identify one event.
+        "बिहार", "विधानसभा", "प्रस्ताव", "महिला", "आरक्षण",
+        "assembly", "proposal", "women", "woman", "reservation"
       ]);
       const distinctiveAnchors = sharedTokens.filter(token =>
         token.length >= 5 && !genericEventTerms.has(token)
