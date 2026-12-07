@@ -871,6 +871,18 @@ assert.equal(groupNewsByEvent([
 ]).length, 1,
   "same-event headlines with three shared terms and two distinctive anchors should match below 60% overlap");
 
+const hindiTokenStats = {};
+groupNewsByEvent([
+  { title: "बिहार विधानसभा में महिला आरक्षण प्रस्ताव पारित", url: "https://hindi-one.example/story" },
+  { title: "बिहार विधानसभा: महिला आरक्षण प्रस्ताव पर विरोध", url: "https://hindi-two.example/story" }
+], hindiTokenStats);
+assert.ok(hindiTokenStats.bestPair?.sharedTokens.includes("विधानसभा"),
+  "Hindi headline tokenization must preserve vowel marks in विधानसभा");
+assert.ok(hindiTokenStats.bestPair?.sharedTokens.includes("महिला"),
+  "Hindi headline tokenization must preserve vowel marks in महिला");
+assert.ok(hindiTokenStats.bestPair?.sharedTokens.includes("आरक्षण"),
+  "Hindi headline tokenization must preserve vowel marks in आरक्षण");
+
 const groupingStats = {};
 const instrumentedPair = groupNewsByEvent([
   {
