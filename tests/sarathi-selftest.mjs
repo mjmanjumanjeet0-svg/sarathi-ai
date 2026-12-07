@@ -1133,10 +1133,10 @@ assert.match(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,22
 // Independent cross-checks use one event-specific GDELT call per request
 // to avoid provider rate-limit bursts.
 assert.match(source, /filterFreshNewsResults\(\[item\], Date\.now\(\), userText\)\.length/);
-assert.match(source, /const gdeltTargets = crossCheckTargets\.slice\(0, 1\);/,
-  "event-specific GDELT lookup must remain bounded to one primary story per request");
+assert.match(source, /const gdeltTargets = crossCheckTargets\.slice\(0, 2\);/,
+  "event-specific GDELT lookup must remain bounded to up to two primary stories per request");
 assert.match(source, /for \(const target of gdeltTargets\)/,
-  "GDELT cross-check must be sequential and limited to one target per request");
+  "GDELT cross-check must be sequential and limited to two sequential targets per request");
 assert.match(source, /maxRecords: 10/,
   "event-specific GDELT discovery must remain bounded");
 assert.doesNotMatch(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,450}env\.EXA_API_KEY/,
@@ -1296,7 +1296,7 @@ const crossCheckBlockStart = source.indexOf("const crossCheckTargets = baseItems
 const crossCheckBlockEnd = source.indexOf("const rssFeedStatusCounts = {}", crossCheckBlockStart);
 assert.ok(crossCheckBlockStart >= 0 && crossCheckBlockEnd > crossCheckBlockStart, "event-specific secondary discovery block must exist");
 const crossCheckBlock = source.slice(crossCheckBlockStart, crossCheckBlockEnd);
-assert.match(crossCheckBlock, /crossCheckTargets\.slice\(0, 1\)/, "event-specific GDELT lookup must be capped at one story per request");
+assert.match(crossCheckBlock, /crossCheckTargets\.slice\(0, 2\)/, "event-specific GDELT lookup must be capped at two stories per request");
 assert.match(crossCheckBlock, /maxRecords:\s*10/, "event-specific GDELT lookups must request at most ten discovery leads");
 assert.match(crossCheckBlock, /gdeltResponses\.flatMap\(result => result\.results \|\| \[\]\)/, "event-specific GDELT leads must join publisher RSS leads before strict article verification");
 
