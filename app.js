@@ -1419,6 +1419,7 @@ async function sendMessage(text) {
                 " | त्रुटि: " + (item.errorCode || "कोई दर्ज त्रुटि नहीं");
             }
           }
+        data.sources = [];
           if (diagnostics.bestPair && typeof diagnostics.bestPair === "object") {
             const pair = diagnostics.bestPair;
             cleanAnswer += "\\n\\nसबसे नज़दीकी घटना-मिलान (यह पुष्टि नहीं है):" +
@@ -1448,7 +1449,6 @@ async function sendMessage(text) {
               ", शीर्षक जाँचे " + (stages.secondaryTitleMatched ?? "—");
           }
         }
-        data.sources = [];
       } else {
         // Preserve real source links for ordinary searches, but label them as
         // unverified whenever the Hindi digest could not be validated.
