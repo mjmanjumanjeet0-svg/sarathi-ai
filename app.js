@@ -1380,7 +1380,10 @@ async function sendMessage(text) {
             : "";
           const rssStatuses = Object.entries(diagnostics.rssFeedStatusCounts || {})
             .map(([status, count]) => status + "×" + count).join(", ") || "स्थिति उपलब्ध नहीं";
-          cleanAnswer += "\n\nखोज जाँच: मुख्य लेख " + (diagnostics.primaryArticles ?? "—") +
+          cleanAnswer += "\n\nखोज जाँच: कच्चे Exa परिणाम " + (diagnostics.primarySearchRawResultCount ?? "—") +
+            " | शुरुआती प्रासंगिक परिणाम " + (diagnostics.primarySearchRelevantResultCount ?? "—") +
+            " | मूल पेज fetch किए " + (diagnostics.primaryArticleCandidatesFetched ?? "—") +
+            " | पढ़े गए प्राथमिक लेख " + (diagnostics.primaryArticles ?? "—") +
             " | GDELT अनुरोध " + (diagnostics.gdeltRequests ?? "—") +
             " (HTTP " + gdeltStatuses + gdeltErrors + ") परिणाम " + (diagnostics.gdeltCandidates ?? "—") +
             " | RSS फीड " + (diagnostics.rssFeedCount ?? "—") + " (" + rssStatuses +
@@ -1400,6 +1403,22 @@ async function sendMessage(text) {
             " | खुले और पढ़े गए लेख " + (diagnostics.openedCandidates ?? "—") +
             " | ताज़ा लेख " + (diagnostics.freshCandidates ?? "—") +
             " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + (diagnostics.qualifiedPairs ?? "—");
+          if (Array.isArray(diagnostics.primaryArticlePages) && diagnostics.primaryArticlePages.length) {
+            cleanAnswer += "\\n\\nमूल लेख पेज जाँच:";
+            for (const [index, item] of diagnostics.primaryArticlePages.entries()) {
+              cleanAnswer += "\\nलेख " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
+                "\\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") +
+                " | खोज तारीख: " + (item.publishedAt || "उपलब्ध नहीं") +
+                "\\nURL: " + (item.url || "उपलब्ध नहीं") +
+                "\\nHTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") +
+                " | स्थिति: " + (item.fetchStatus || "NOT_FETCHED") +
+                " | लेख पढ़ा: " + (item.articleRead ? "हाँ" : "नहीं") +
+                " | पाठ लंबाई: " + (item.evidenceLength ?? 0) +
+                "\\nपेज शीर्षक: " + (item.pageTitle || "उपलब्ध नहीं") +
+                " | शीर्षक मिलान: " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं") +
+                " | त्रुटि: " + (item.errorCode || "कोई दर्ज त्रुटि नहीं");
+            }
+          }
         }
         data.sources = [];
       } else {
