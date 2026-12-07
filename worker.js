@@ -4859,12 +4859,32 @@ export default {
           const relevantCrossCandidates = filterRelevantSearchResults(
             userText, uniqueCrossCandidates, true, requestedNewsScope || "India"
           );
+          const crossCandidateStageCounts = {
+            rssResults: (rssCrossCheck.results || []).length,
+            uniqueUrls: uniqueCrossCandidates.length,
+            trustedPublisher: relevantCrossCandidates.length,
+            distinctFromPrimary: relevantCrossCandidates.filter(candidate => {
+              const key = canonicalNewsUrl(candidate.url);
+              return key && !baseUrls.has(key);
+            }).length,
+            rejectedAsPrimaryDuplicate: relevantCrossCandidates.filter(candidate =>
+              baseUrls.has(canonicalNewsUrl(candidate.url))
+            ).length,
+            rejectedByEducationFilter: educationOnlyRequest
+              ? relevantCrossCandidates.filter(candidate => !isEducationNewsItem(candidate)).length : 0,
+            rejectedAsWireCopy: relevantCrossCandidates.filter(candidate =>
+              !baseUrls.has(canonicalNewsUrl(candidate.url)) &&
+              (!educationOnlyRequest || isEducationNewsItem(candidate)) &&
+              Boolean(detectNewsWireAgency(candidate))
+            ).length
+          };
           const crossCandidates = relevantCrossCandidates.filter(candidate => {
             const key = canonicalNewsUrl(candidate.url);
             return key && !baseUrls.has(key) &&
               (!educationOnlyRequest || isEducationNewsItem(candidate)) &&
               !detectNewsWireAgency(candidate);
           });
+          crossCandidateStageCounts.eligibleBeforeRanking = crossCandidates.length;
           const rankedCrossCandidates = rankNewsCrossCheckCandidates(crossCandidates, baseItems, 16);
           crossCandidates.splice(0, crossCandidates.length, ...rankedCrossCandidates);
           let enrichedCrossCandidates = [];
@@ -4915,6 +4935,7 @@ export default {
             rssErrorCode: rssCrossCheck.errorCode || null,
             rssCandidates: rssCrossCheck.results?.length || 0,
             uniqueCandidates: uniqueCrossCandidates.length,
+            crossCandidateStageCounts,
             eventMatchedCandidates: groupingDiagnostics.eventMatchedCandidates || 0,
             comparedPairs: groupingDiagnostics.comparedPairs || 0,
             maxSharedTitleTokens: groupingDiagnostics.maxSharedTitleTokens || 0,
@@ -5025,6 +5046,7 @@ export default {
                 " | खुले और पढ़े गए लेख " + newsCrossCheckDiagnostics.openedCandidates +
                 " | ताज़ा लेख " + newsCrossCheckDiagnostics.freshCandidates +
                 " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + newsCrossCheckDiagnostics.qualifiedPairs +
+                " | दूसरे स्रोत खोज चरण " + JSON.stringify(newsCrossCheckDiagnostics.crossCandidateStageCounts || {}) +
                 (newsCrossCheckDiagnostics.corroborationGates
                   ? " | अंतिम-पुष्टि जाँच " + JSON.stringify(newsCrossCheckDiagnostics.corroborationGates)
                   : "") +
