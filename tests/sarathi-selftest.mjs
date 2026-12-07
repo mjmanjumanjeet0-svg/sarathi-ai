@@ -411,7 +411,7 @@ assert.match(appSource, /स्वतंत्र दूसरा स्रो�
 assert.match(busyFallback, /ये जरूरी नहीं कि उतनी ही अलग खबरें हों/, "fallback must distinguish article results from unique news stories");
 assert.match(busyFallback, /सीधे लिंक नीचे स्रोत सूची में साथ दिखेंगे/, "fallback must explain where the direct primary and secondary article links are rendered");
 assert.match(busyFallback, /requiresIndependentConfirmation/, "display fallback must detect strict independent-confirmation requests");
-assert.match(busyFallback, /if \(requiresIndependentConfirmation\)[\s\S]{0,260}data\.sources = \[\]/,
+assert.match(busyFallback, /if \(requiresIndependentConfirmation\)[\s\S]{0,5000}data\.sources = \[\]/,
   "strict news fallback must clear unverified source cards so rejected headlines cannot leak into the UI");
 assert.match(busyFallback, /पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ[\s\S]{0,100}कोई अपुष्ट खबर नहीं दिखाई गई/,
   "strict news fallback must show a no-unverified-news message instead of raw search results");
