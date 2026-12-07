@@ -4725,39 +4725,14 @@ export default {
           const crossCheckTargets = baseItems.filter(item =>
             needsNewsCrossCheck(item) && (!educationOnlyRequest || isEducationNewsItem(item))
           );
-          // Search both the free GDELT index and publisher-operated RSS feeds.
-          // RSS is especially useful when GDELT misses alternate headlines or
-          // indexes only the original publisher. This adds no paid search calls.
-          // GDELT applies request-rate limits. The previous fan-out sent two
-          // queries for every primary story simultaneously (six requests for
-          // three stories), which triggered HTTP 429. Use one focused query per
-          // primary article and serialize requests with at least five seconds between calls, matching GDELT's documented rate limit.
-          // Overlap RSS discovery with rate-limited GDELT checks to reduce latency.
-          const rssCrossCheckPromise = searchPublisherRssFallback();
-          const crossCheckBatches = [];
-          for (const item of crossCheckTargets.slice(0, 2)) {
-            const targetQuery = buildNewsCrossCheckQueries(item)[0];
-            if (!targetQuery) {
-              crossCheckBatches.push([]);
-              continue;
-            }
-            if (crossCheckBatches.some(batch => batch.length)) {
-              await new Promise(resolve => setTimeout(resolve, 5200));
-            }
-            const result = await searchGdeltNewsFallback({
-              query: userText,
-              geographicScope: requestedNewsScope || "India",
-              targetQuery,
-              maxRecords: 25
-            });
-            crossCheckBatches.push([result]);
-          }
-          // RSS is independent of GDELT and can run while the bounded index
-          // checks complete; its feed count is deliberately capped above.
-          const rssCrossCheck = await rssCrossCheckPromise;
-          const gdeltResponses = crossCheckBatches.flat();
+          // Use publisher-operated RSS for independent cross-check discovery.
+          // GDELT is already used for broad discovery where available, but repeated
+          // per-story DOC requests are being rate-limited (HTTP 429). Avoid adding
+          // more requests to that provider here; strict article verification below
+          // remains unchanged.
+          const rssCrossCheck = await searchPublisherRssFallback();
+          const gdeltResponses = [];
           const mergedCrossCandidates = [
-            ...gdeltResponses.flatMap(result => result.results || []),
             ...(rssCrossCheck.results || [])
           ];
           const uniqueCrossCandidates = [...new Map(mergedCrossCandidates.map(candidate =>
@@ -4776,7 +4751,7 @@ export default {
               (!educationOnlyRequest || isEducationNewsItem(candidate)) &&
               !detectNewsWireAgency(candidate);
           });
-          const rankedCrossCandidates = rankNewsCrossCheckCandidates(crossCandidates, baseItems, 8);
+          const rankedCrossCandidates = rankNewsCrossCheckCandidates(crossCandidates, baseItems, 16);
           crossCandidates.splice(0, crossCandidates.length, ...rankedCrossCandidates);
           let enrichedCrossCandidates = [];
           let validCrossCandidates = [];
@@ -4784,7 +4759,7 @@ export default {
           // Keep this object in the enclosing scope so an empty result cannot throw.
           const groupingDiagnostics = {};
           if (crossCandidates.length) {
-            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 8);
+            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 16);
             // The primary article already establishes the requested geography.
             // An alternate headline need not repeat "India" to report the same
             // event; event grouping below is the cross-check relevance gate.
