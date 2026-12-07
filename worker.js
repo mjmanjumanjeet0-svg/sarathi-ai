@@ -1269,9 +1269,15 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
       const pageUpdatedAt = extractNewsModifiedDateFromHtml(html);
       const wireEvidence = extractNewsWireAgencyFromHtml(html);
       const articleMatch = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
-      let body = articleMatch ? articleMatch[1] : "";
+      const mainMatch = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+      const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+      // Some publishers place the story in <main> or a structured body
+      // container rather than an <article> element. Use those only as
+      // extraction fallbacks; navigation and template regions are stripped
+      // before the text can count as evidence.
+      let body = articleMatch?.[1] || mainMatch?.[1] || bodyMatch?.[1] || "";
       body = body
-        .replace(/<(script|style|noscript|svg|nav|footer|header|form|aside)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+        .replace(/<(script|style|noscript|svg|nav|footer|header|form|aside|menu|button)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
         .replace(/<br\s*\/?>|<\/p>|<\/h[1-6]>|<\/li>/gi, ". ")
         .replace(/<[^>]+>/g, " ")
         .replace(/&nbsp;|&#160;/gi, " ")
@@ -1282,7 +1288,8 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
         html.match(/<meta\b[^>]*content=["']([^"']{30,})["'][^>]*(?:name|property)=["'](?:description|og:description)["'][^>]*>/i);
       const description = meta ? cleanText(meta[1]).slice(0, 900) : "";
       const articleBodyRead = cleanText(body).length >= 180;
-      const evidence = cleanText((body || description).slice(0, 5200));
+      const evidenceSource = articleBodyRead ? body : [body, description].filter(Boolean).join(" ");
+      const evidence = cleanText(evidenceSource.slice(0, 5200));
       return {
         ...item,
         // Publisher RSS pubDate is publisher-supplied publication evidence; never let
