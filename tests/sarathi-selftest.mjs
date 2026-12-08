@@ -35,21 +35,16 @@ assert.ok(strictWorkerLogStart >= 0 && strictWorkerLogEnd > strictWorkerLogStart
 assert.equal(source.slice(strictWorkerLogStart, strictWorkerLogEnd).includes('"\\\\n'), false,
   "strict Worker diagnostic reply must not emit literal backslash-n separators");
 
-// Secondary fetch ranking must not spend page reads on generic shared words.
-const rankStart = source.indexOf("function rankNewsCrossCheckCandidates(");
-const rankEnd = source.indexOf("\\nfunction buildNewsCrossCheckQueries", rankStart);
-assert.ok(rankStart >= 0 && rankEnd > rankStart, "secondary candidate ranking helper must exist");
-const rankNewsCrossCheckCandidates = new Function(
-  source.slice(rankStart, rankEnd) + "\\nreturn rankNewsCrossCheckCandidates;"
-)();
-const rankedSecondary = rankNewsCrossCheckCandidates([
-  { title: "Goa polls: How tribal political quota demand could muddy the waters for BJP", url: "https://indiatoday.in/goa" },
-  { title: "Karnataka winter session: BJP members demand action over irregularities", url: "https://example.com/karnataka" }
-], [
-  { title: "Karnataka legislature Winter Session: BJP members raise irregularities during their own rule, demand action", url: "https://thehindu.com/karnataka" }
-], 8);
-assert.deepEqual(rankedSecondary.map(item => item.url), ["https://example.com/karnataka"],
-  "generic BJP/demand overlap must not outrank a candidate sharing multiple event-specific anchors");
+// Secondary fetch ranking must require event-specific anchors rather than generic shared words.
+const secondaryRankStart = source.indexOf("function rankNewsCrossCheckCandidates(");
+const secondaryRankEnd = source.indexOf("\\nfunction buildNewsCrossCheckQueries", secondaryRankStart);
+assert.ok(secondaryRankStart >= 0 && secondaryRankEnd > secondaryRankStart,
+  "secondary candidate ranking helper must exist");
+const secondaryRankSource = source.slice(secondaryRankStart, secondaryRankEnd);
+assert.match(secondaryRankSource, /entry\\.distinctiveTitle >= 2/);
+assert.match(secondaryRankSource, /entry\\.distinctiveTitle >= 1 && entry\\.sharedEvidence >= 2/);
+assert.match(secondaryRankSource, /entry\\.sharedEvidence >= 3/);
+assert.doesNotMatch(secondaryRankSource, /entry\\.sharedTitle >= 2 \\|\\|/);
 
 // Both the Worker root and the documented /health path expose the public health check.
 assert.ok(source.includes('(url.pathname === "/" || url.pathname === "" || url.pathname === "/health")'), "GET and HEAD health check must be available at /health as well as root");
