@@ -1004,7 +1004,7 @@ const strongMatchEnd = source.indexOf("\n}", strongMatchStart);
 assert.ok(strongMatchStart >= 0 && strongMatchEnd > strongMatchStart,
   "global event-match helper must exist");
 const getQualifiedNewsCorroborators = new Function(
-  "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "cleanText", "Date", "URL",
+  "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "cleanText", "Date", "URL", "normalizeNewsEventTokens",
   source.slice(strongMatchStart, strongMatchEnd + 2) + "\n" +
   source.slice(qualifiedStart, qualifiedEnd + 2) + "\nreturn getQualifiedNewsCorroborators;"
 )(
@@ -1015,7 +1015,8 @@ const getQualifiedNewsCorroborators = new Function(
   () => false,
   value => String(value || "").trim(),
   Date,
-  URL
+  URL,
+  value => new Set(String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(/\\s+/).filter(token => token.length >= 3))
 );
 const currentPrimary = {
   url: "https://publisher-one.example/current",
