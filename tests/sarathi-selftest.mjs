@@ -976,15 +976,27 @@ const currentPrimary = {
   publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
   articleFetchStatus: "opened",
   articleEvidence: "A".repeat(220),
+  title: "Foreign investors fret over onerous disclosure rules",
+  articleEvidence: "Foreign investors concerned about disclosure requirements and regulatory rules. ".repeat(5),
   corroboratingSources: [
-    { url: "https://publisher-two.example/old", publishedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleEvidence: "B".repeat(220) },
+    { url: "https://publisher-two.example/old", title: "Foreign investors concerned by disclosure rules", publishedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleEvidence: "Foreign investors concerned about disclosure requirements and regulatory rules. ".repeat(5) },
     { url: "https://publisher-three.example/undated" },
-    { url: "https://publisher-four.example/current", publishedAt: new Date(Date.now() - 90 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleEvidence: "C".repeat(220) }
+    { url: "https://publisher-four.example/current", title: "Foreign investors concerned by tough disclosure rules", publishedAt: new Date(Date.now() - 90 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleEvidence: "Foreign investors concerned about disclosure requirements and regulatory rules. ".repeat(5) },
+    { url: "https://publisher-five.example/unrelated", title: "Nvidia deal helps DeepSeek beat chip restrictions", publishedAt: new Date(Date.now() - 80 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleEvidence: "Nvidia and DeepSeek discussed chip exports and artificial intelligence. ".repeat(5) },
+    { url: "https://publisher-six.example/name-only", title: "Rahul Gandhi meets MPs after delimitation vote", publishedAt: new Date(Date.now() - 80 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleEvidence: "Rahul Gandhi spoke to MPs after the delimitation bill vote in Parliament. ".repeat(5) }
   ]
 };
 const qualifiedCurrent = getQualifiedNewsCorroborators(currentPrimary);
 assert.equal(qualifiedCurrent.length, 1, "only a separately dated, recent secondary report may count as corroboration");
 assert.match(qualifiedCurrent[0].url, /publisher-four/);
+assert.equal(getQualifiedNewsCorroborators({
+  ...currentPrimary,
+  corroboratingSources: currentPrimary.corroboratingSources.filter(source => source.url.includes("publisher-five"))
+}).length, 0, "an unrelated article from another publisher must not count as event corroboration");
+assert.equal(getQualifiedNewsCorroborators({
+  ...currentPrimary,
+  corroboratingSources: currentPrimary.corroboratingSources.filter(source => source.url.includes("publisher-six"))
+}).length, 0, "a shared person's name without matching event facts must not count as corroboration");
 assert.equal(getQualifiedNewsCorroborators({
   ...currentPrimary,
   publishedAt: "",
