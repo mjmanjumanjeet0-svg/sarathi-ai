@@ -5533,14 +5533,14 @@ export default {
                 " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + newsCrossCheckDiagnostics.qualifiedPairs +
                  "\\n\\nमुख्य मूल लेख उम्मीदवार:" +
                  (newsCrossCheckDiagnostics.primaryArticlePages || []).map((item, index) =>
-                   "\\nमुख्य " + (index + 1) + ": " + item.title + " | " + item.publisher +
+                   "\nमुख्य " + (index + 1) + ": " + item.title + " | " + item.publisher +
                    " | " + item.url + " | HTTP " + (item.httpStatus ?? "—") +
                    " | पेज " + item.fetchStatus + " | पढ़ा " + (item.articleRead ? "हाँ" : "नहीं") +
                    " | शीर्षक-मिलान " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं")
                  ).join("") +
-                 "\\n\\nदूसरे स्रोत के उम्मीदवार:" +
+                 "\n\nदूसरे स्रोत के उम्मीदवार:" +
                  (newsCrossCheckDiagnostics.secondaryCandidateAudit || []).map((item, index) =>
-                   "\\nदूसरा " + (index + 1) + ": " + item.title + " | " + item.publisher +
+                   "\nदूसरा " + (index + 1) + ": " + item.title + " | " + item.publisher +
                    " | " + item.url + " | HTTP " + (item.httpStatus ?? "—") +
                    " | पेज " + item.fetchStatus + " | पढ़ा " + (item.articleRead ? "हाँ" : "नहीं") +
                    " | घटना-मिलान " + (item.eventMatched ? "हाँ" : "नहीं") +
