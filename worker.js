@@ -5079,6 +5079,49 @@ export default {
               titleMatched: item.pageTitle ? !isNewsResultPageTitleMismatch(item) : null,
               errorCode: item.articleFetchError || null
             })),
+            // Audit every discovered secondary candidate, including candidates
+            // rejected before fetch/ranking. Never label a search snippet as page evidence.
+            secondaryCandidateAudit: eligibleCrossCandidates.map(candidate => {
+              const key = canonicalNewsUrl(candidate.url);
+              const fetched = enrichedCrossCandidates.find(item =>
+                canonicalNewsUrl(item.url) === key
+              ) || null;
+              const samePublisher = baseItems.some(primary =>
+                getNewsPublisherKey(primary.url || "") === getNewsPublisherKey(candidate.url || "")
+              );
+              const eventMatched = Boolean(fetched && baseItems.some(primary =>
+                getQualifiedNewsCorroborators({
+                  ...primary,
+                  corroboratingSources: [fetched]
+                }).length > 0
+              ));
+              let rejectionReason = "योग्य स्वतंत्र पुष्टि";
+              if (samePublisher) rejectionReason = "मुख्य लेख के समान प्रकाशक";
+              else if (detectNewsWireAgency(candidate)) rejectionReason = "समाचार एजेंसी/वायर कॉपी का संकेत";
+              else if (!fetched) rejectionReason = "रैंकिंग सीमा के कारण पेज नहीं खोला गया";
+              else if (fetched.articleFetchStatus !== "opened") rejectionReason = "मूल पेज नहीं खुला";
+              else if (fetched.articleBodyRead !== true) rejectionReason = "लेख-पाठ नहीं पढ़ा गया";
+              else if (cleanText(fetched.articleEvidence || "").length < 180) rejectionReason = "लेख-साक्ष्य 180 अक्षरों से कम";
+              else if (filterFreshNewsResults([fetched], Date.now(), userText).length === 0) rejectionReason = "तारीख़/ताज़गी जाँच में अस्वीकृत";
+              else if (isNewsResultPageTitleMismatch(fetched)) rejectionReason = "पेज शीर्षक खोज शीर्षक से मेल नहीं खाता";
+              else if (!eventMatched) rejectionReason = "मुख्य घटना और तथ्यों का पर्याप्त मिलान नहीं";
+              return {
+                title: cleanText(fetched?.pageTitle || candidate.title || "").slice(0, 180),
+                searchTitle: cleanText(candidate.title || "").slice(0, 180),
+                url: candidate.url || "",
+                publisher: fetched?.publisher || candidate.publisher || getNewsPublisherKey(candidate.url || ""),
+                publishedAt: fetched?.publishedAt || candidate.publishedAt || candidate.published_at || null,
+                httpStatus: fetched?.articleHttpStatus ?? null,
+                fetchStatus: fetched?.articleFetchStatus || "NOT_FETCHED",
+                articleRead: fetched?.articleBodyRead === true,
+                evidenceLength: cleanText(fetched?.articleEvidence || "").length,
+                pageTitleMatched: fetched?.pageTitle ? !isNewsResultPageTitleMismatch(fetched) : null,
+                eventMatched,
+                accepted: rejectionReason === "योग्य स्वतंत्र पुष्टि",
+                rejectionReason,
+                errorCode: fetched?.articleFetchError || null
+              };
+            }),
             secondaryCandidateAudit: uniqueCrossCandidates.slice(0, 24).map(candidate => {
               const key = canonicalNewsUrl(candidate.url);
               const fetched = enrichedCrossCandidates.find(item => canonicalNewsUrl(item.url) === key);
