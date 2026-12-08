@@ -1395,7 +1395,7 @@ async function sendMessage(text) {
         cleanAnswer = "आपकी शर्त के अनुसार मूल लेखों से पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।";
         // Fail closed at the final UI boundary even when only execution diagnostics or raw fallback candidates are present.
           if (Array.isArray(diagnostics.primaryDiscoveryAudit) && diagnostics.primaryDiscoveryAudit.length) {
-            cleanAnswer += "\\n\\nप्राथमिक खोज उम्मीदवारों का पूरा लॉग:";
+            cleanAnswer += "\n\nप्राथमिक खोज उम्मीदवारों का पूरा लॉग:";
             for (const [index, item] of diagnostics.primaryDiscoveryAudit.entries()) {
               cleanAnswer += "\nप्राथमिक " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
                 "\nप्रकाशक: " + (item.publisher || "अज्ञात") +
