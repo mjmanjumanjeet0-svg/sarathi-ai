@@ -1435,7 +1435,10 @@ async function sendMessage(text) {
           cleanAnswer += "\n\nखोज जाँच: कच्चे Exa परिणाम " + (diagnostics.primarySearchRawResultCount ?? executionDiagnostics.primarySearchRawResultCount ?? "—") +
             " | शुरुआती प्रासंगिक परिणाम " + (diagnostics.primarySearchRelevantResultCount ?? executionDiagnostics.primarySearchRelevantResultCount ?? "—") +
             " | मूल पेज fetch किए " + (diagnostics.primaryArticleCandidatesFetched ?? executionDiagnostics.primaryArticleCandidatesFetched ?? "—") +
-            " | पढ़े गए प्राथमिक लेख " + (diagnostics.primaryArticles ?? executionDiagnostics.primaryArticles ?? "—") +
+            " | पढ़े गए प्राथमिक पेज " + (Array.isArray(diagnostics.primaryArticlePages || executionDiagnostics.primaryArticlePages || diagnostics.articlePages)
+            ? (diagnostics.primaryArticlePages || executionDiagnostics.primaryArticlePages || diagnostics.articlePages).filter(item => item.fetchStatus === "opened" && item.articleRead === true).length
+            : "—") +
+          " | स्वीकृत प्राथमिक खबरें " + (diagnostics.primaryArticles ?? executionDiagnostics.primaryArticles ?? "—") +
             " | GDELT अनुरोध " + (diagnostics.gdeltRequests ?? "—") +
             " (HTTP " + gdeltStatuses + gdeltErrors + ") परिणाम " + (diagnostics.gdeltCandidates ?? "—") +
             " | RSS फीड " + (diagnostics.rssFeedCount ?? "—") + " (" + rssStatuses +
@@ -1452,22 +1455,24 @@ async function sendMessage(text) {
             ", मिलती-जुलती कॉपी " + (diagnostics.syndicatedCopyRejected ?? "—") +
             ", जोड़ी में जोड़े " + (diagnostics.attachedCorroborators ?? "—") + ")" +
             " | भरोसेमंद संबंधित लेख " + (diagnostics.trustedRelevantCandidates ?? "—") +
-            " | खुले और पढ़े गए लेख " + (diagnostics.openedCandidates ?? "—") +
+            " | खुले और पढ़े गए दूसरे स्रोत " + (Array.isArray(diagnostics.secondaryCandidateAudit)
+              ? diagnostics.secondaryCandidateAudit.filter(item => item.fetchStatus === "opened" && item.articleRead === true).length
+              : (diagnostics.openedCandidates ?? "—")) +
             " | ताज़ा लेख " + (diagnostics.freshCandidates ?? "—") +
             " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + (diagnostics.qualifiedPairs ?? "—");
           const primaryPageAudit = diagnostics.primaryArticlePages || executionDiagnostics.primaryArticlePages || diagnostics.articlePages || []; 
           if (Array.isArray(primaryPageAudit) && primaryPageAudit.length) {
-            cleanAnswer += "\\n\\nमूल लेख पेज जाँच:";
+            cleanAnswer += "\n\\nमूल लेख पेज जाँच:";
             for (const [index, item] of primaryPageAudit.entries()) {
-              cleanAnswer += "\\nलेख " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
-                "\\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") +
+              cleanAnswer += "\nलेख " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
+                "\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") +
                 " | खोज तारीख: " + (item.publishedAt || "उपलब्ध नहीं") +
-                "\\nURL: " + (item.url || "उपलब्ध नहीं") +
-                "\\nHTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") +
+                "\nURL: " + (item.url || "उपलब्ध नहीं") +
+                "\nHTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") +
                 " | स्थिति: " + (item.fetchStatus || "NOT_FETCHED") +
                 " | लेख पढ़ा: " + (item.articleRead ? "हाँ" : "नहीं") +
                 " | पाठ लंबाई: " + (item.evidenceLength ?? 0) +
-                "\\nपेज शीर्षक: " + (item.pageTitle || "उपलब्ध नहीं") +
+                "\nपेज शीर्षक: " + (item.pageTitle || "उपलब्ध नहीं") +
                 " | शीर्षक मिलान: " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं") +
                 " | त्रुटि: " + (item.errorCode || "कोई दर्ज त्रुटि नहीं");
             }
@@ -1475,12 +1480,12 @@ async function sendMessage(text) {
         data.sources = [];
           if (diagnostics.bestPair && typeof diagnostics.bestPair === "object") {
             const pair = diagnostics.bestPair;
-            cleanAnswer += "\\n\\nसबसे नज़दीकी घटना-मिलान (यह पुष्टि नहीं है):" +
-              "\\nमुख्य शीर्षक: " + (pair.primaryTitle || "उपलब्ध नहीं") +
-              "\\nदूसरा शीर्षक: " + (pair.candidateTitle || "उपलब्ध नहीं") +
-              "\\nप्रकाशक: " + (pair.primaryPublisher || "अज्ञात") + " बनाम " +
+            cleanAnswer += "\n\\nसबसे नज़दीकी घटना-मिलान (यह पुष्टि नहीं है):" +
+              "\nमुख्य शीर्षक: " + (pair.primaryTitle || "उपलब्ध नहीं") +
+              "\nदूसरा शीर्षक: " + (pair.candidateTitle || "उपलब्ध नहीं") +
+              "\nप्रकाशक: " + (pair.primaryPublisher || "अज्ञात") + " बनाम " +
               (pair.candidatePublisher || "अज्ञात") +
-              "\\nसाझा शब्द: " + (pair.sharedTokens || []).join(", ") +
+              "\nसाझा शब्द: " + (pair.sharedTokens || []).join(", ") +
               " | संख्या: " + (pair.sharedTokenCount ?? 0) +
               " | समानता: " + (pair.overlapPercent ?? 0) + "%";
           } else {
