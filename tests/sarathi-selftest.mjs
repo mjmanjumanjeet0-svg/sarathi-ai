@@ -1436,7 +1436,7 @@ assert.match(rssFallbackSource, /const timeout = setTimeout\(\(\) => controller\
 assert.match(rssFallbackSource, /indianexpress\.com[\s\S]*thehindu\.com[\s\S]*bbc\.co\.uk[\s\S]*pib\.gov\.in[\s\S]*livehindustan\.com[\s\S]*amarujala\.com/, "RSS fallback must retain independent national, international, official and Hindi publishers");
 assert.equal((rssFallbackSource.match(/url: "https:\/\//g) || []).length, 10, "RSS fallback must retain ten publisher feeds while batching requests in groups of at most six");
 assert.match(rssFallbackSource, /for \(let offset = 0; offset < feeds\.length; offset \+= 6\)[\s\S]*feeds\.slice\(offset, offset \+ 6\)/, "RSS requests must run in batches of at most six");
-assert.match(source, /rankNewsCrossCheckCandidates\(\s*crossCandidates, baseItems, 12, rankingDiagnostics\s*\)/, "RSS cross-check must prioritize up to six relevant candidates");
+assert.match(source, /for \(const primary of crossCheckTargets\)[\s\S]*?rankNewsCrossCheckCandidates\(\s*crossCandidates, \[primary\], 4, localRankingDiagnostics\s*\)/, "RSS cross-check must prioritize relevant candidates independently for each primary event");
 assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 12\)/, "RSS cross-check must verify up to six original article pages");
 const crossCheckBlockStart = source.indexOf("const crossCheckTargets = baseItems.filter");
 const crossCheckBlockEnd = source.indexOf("const rssFeedStatusCounts = {}", crossCheckBlockStart);
