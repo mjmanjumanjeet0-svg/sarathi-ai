@@ -1447,7 +1447,19 @@ async function sendMessage(text) {
               ", दूसरे पेज खुले " + (stages.secondaryPageOpened ?? "—") +
               ", तारीख पास " + (stages.secondaryDatePassed ?? "—") +
               ", शीर्षक जाँचे " + (stages.secondaryTitleMatched ?? "—");
-          }
+            const ranking = stages.ranking || {};
+            cleanAnswer += "\\nउम्मीदवार रैंकिंग: कुल " + (ranking.eligibleCandidates ?? "—") +
+              ", प्रासंगिकता पास " + (ranking.relevancePassedCandidates ?? "—") +
+              ", कम प्रासंगिकता से हटे " + (ranking.rejectedForLowRelevance ?? "—") +
+              ", स्वतंत्र प्रकाशक वाले " + (ranking.independentPublisherCandidates ?? "—") +
+              ", अंतिम चयन " + (ranking.selectedCandidates ?? "—") +
+              ", प्रकाशक सीमा से हटे " + (ranking.rejectedByPublisherCap ?? "—") +
+              ", fetch सीमा से हटे " + (ranking.rejectedByFetchLimit ?? "—");
+            if (Array.isArray(ranking.selectedArticles) && ranking.selectedArticles.length) {
+              cleanAnswer += "\\nचुने गए दूसरे लेख:" + ranking.selectedArticles.map((item, index) =>
+                "\\n" + (index + 1) + ". " + (item.publisher || "अज्ञात") + " — " + (item.title || "शीर्षक उपलब्ध नहीं")
+              ).join("");
+            }
         }
       } else {
         // Preserve real source links for ordinary searches, but label them as
