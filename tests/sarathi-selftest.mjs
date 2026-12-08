@@ -1225,6 +1225,16 @@ assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimit
   "cross-check should prioritize RSS candidates sharing distinctive primary headline terms");
 assert.equal(rankedCandidates.length, 1,
   "candidate ranking must exclude unrelated RSS articles instead of filling the fetch budget");
+const sparseHeadlineCandidate = rankNewsCrossCheckCandidates([
+  { title: "Cyclone Kaani likely to form tomorrow", url: "https://indianexpress.com/story/kaani" },
+  { title: "Delhi police seize contraband worth crore", url: "https://bbc.com/story/crore" }
+], [
+  { title: "Cyclone Kaani update: deep depression strengthens", url: "https://thehindu.com/story/primary" }
+], 4);
+assert.ok(sparseHeadlineCandidate.some(item => item.url.endsWith("/kaani")),
+  "one distinctive event-name anchor should allow a sparse RSS headline to reach original-page verification");
+assert.ok(!sparseHeadlineCandidate.some(item => item.url.endsWith("/crore")),
+  "generic news terms must not qualify as a distinctive one-token discovery anchor");
 assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimitation",
   "only an event-relevant candidate should reach original-page verification");
 const publisherDiversified = rankNewsCrossCheckCandidates([
