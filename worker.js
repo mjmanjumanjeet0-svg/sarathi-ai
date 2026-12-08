@@ -2142,7 +2142,7 @@ function groupNewsByEvent(results, diagnostics = null) {
       ]);
       const evidenceAnchors = [...evidenceTokens].filter(token =>
         previousEvidenceTokens.has(token) && token.length >= 4 &&
-        !genericEvidenceTerms.has(token) && !/^\\d+$/.test(token)
+        !genericEvidenceTerms.has(token) && !/^\d+$/.test(token)
       );
       const evidenceAnchorMatch = shared >= 1 &&
         new Set(evidenceAnchors).size >= 3;
@@ -2230,8 +2230,8 @@ function getQualifiedNewsCorroborators(item) {
       "rahul", "gandhi", "priyanka", "modi", "narendra", "nvidia", "deepseek"
     ]);
     const tokens = value => new Set(cleanText(value || "").toLocaleLowerCase("en-IN")
-      .replace(/[^\\p{L}\\p{N}]+/gu, " ").split(/\\s+/)
-      .filter(token => token.length >= 4 && !ignored.has(token) && !/^\\d+$/.test(token)));
+      .replace(/[^\p{L}\p{N}]+/gu, " ").split(/\s+/)
+      .filter(token => token.length >= 4 && !ignored.has(token) && !/^\d+$/.test(token)));
     const titleA = tokens(primary?.title || "");
     const titleB = tokens(secondary?.title || "");
     const titleShared = [...titleA].filter(token => titleB.has(token));
