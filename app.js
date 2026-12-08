@@ -1352,7 +1352,8 @@ async function sendMessage(text) {
     // Provider-busy replies can be cut off in transit. Prefer a complete, honest
     // fallback message while keeping the real retrieved links in the source panel.
     const hasNewsCrossCheckDiagnostics = Boolean(
-      data.newsCrossCheckDiagnostics && typeof data.newsCrossCheckDiagnostics === "object"
+      (data.newsCrossCheckDiagnostics && typeof data.newsCrossCheckDiagnostics === "object") ||
+      (data.newsExecutionDiagnostics && typeof data.newsExecutionDiagnostics === "object")
     );
     const hasNewsFallbackSources = Array.isArray(data.sources) && data.sources.length > 0;
     if (
@@ -1364,13 +1365,17 @@ async function sendMessage(text) {
       // raw search records for a generic fallback; never let those records leak
       // into chat text or the clickable source panel.
       const requiresIndependentConfirmation =
-        /(?:दो|2|two)\\s+(?:अलग|स्वतंत्र|independent)\\s+(?:स्रोत(?:ों)?|sources?|reports?)/i.test(prompt) ||
-        /(?:independent|स्वतंत्र).{0,35}(?:confirmation|पुष्टि|sources?|स्रोत)/i.test(prompt) ||
+        /(?:दो|2|two)\s*(?:[-–—]\s*)?(?:अलग|स्वतंत्र|independent)(?:\s*[-–—]\s*(?:अलग|स्वतंत्र))?\s*(?:समाचार\s*)?(?:संस्थान(?:ों)?|प्रकाशक(?:ों)?|स्रोत(?:ों)?|मीडिया|अखबार|sources?|reports?)/i.test(prompt) ||
+        /(?:independent|स्वतंत्र).{0,45}(?:confirmation|पुष्टि|sources?|स्रोत|प्रकाशक|संस्थान)/i.test(prompt) ||
+        /तथ्यों?\s*(?:का|की)\s*(?:मिलान|तुलना|जाँच|जांच)/i.test(prompt) ||
+        /(?:मूल लेख|मूल रिपोर्ट).{0,80}(?:दो|2|अलग|स्वतंत्र).{0,50}(?:मिलान|जाँच|जांच|पुष्टि)/i.test(prompt) ||
         /प्रमाण.{0,35}पर्याप्त.{0,65}(?:खबर|समाचार).{0,30}(?:मत|नहीं).{0,24}(?:दिखाओ|दिखाना|जोड़ो|बताओ)/i.test(prompt) ||
         /प्रत्येक\s+खबर.{0,60}मूल\s+स्रोत.{0,60}सत्यापन/i.test(prompt);
       if (requiresIndependentConfirmation) {
         cleanAnswer = "आपकी शर्त के अनुसार मूल लेखों से पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।";
-        const diagnostics = data.newsCrossCheckDiagnostics;
+        // Fail closed at the final UI boundary even when only execution diagnostics or raw fallback candidates are present.
+        data.sources = [];
+        const diagnostics = data.newsCrossCheckDiagnostics || data.newsExecutionDiagnostics;
         if (diagnostics && typeof diagnostics === "object") {
           const gdeltStatuses = Array.isArray(diagnostics.gdeltHttpStatuses) && diagnostics.gdeltHttpStatuses.length
             ? diagnostics.gdeltHttpStatuses.join("/")
