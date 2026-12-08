@@ -5365,7 +5365,7 @@ export default {
                 ", लेख-पाठ कम " + newsCrossCheckDiagnostics.candidateEvidenceTooShort +
                 ", एजेंसी कॉपी " + newsCrossCheckDiagnostics.agencyAttributionRejected +
                 ", मिलती-जुलती कॉपी " + newsCrossCheckDiagnostics.syndicatedCopyRejected +
-                ", जोड़ी में जोड़े " + newsCrossCheckDiagnostics.attachedCorroborators + ")" +
+                ", प्रारंभिक समूह में संलग्न लेख (पुष्टि नहीं) " + newsCrossCheckDiagnostics.attachedCorroborators + ")" +
                 " | भरोसेमंद संबंधित लेख " + newsCrossCheckDiagnostics.trustedRelevantCandidates +
                 " | खुले और पढ़े गए लेख " + newsCrossCheckDiagnostics.openedCandidates +
                 " | ताज़ा लेख " + newsCrossCheckDiagnostics.freshCandidates +
