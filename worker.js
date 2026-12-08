@@ -5531,7 +5531,7 @@ export default {
                 " | खुले और पढ़े गए लेख " + newsCrossCheckDiagnostics.openedCandidates +
                 " | ताज़ा लेख " + newsCrossCheckDiagnostics.freshCandidates +
                 " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + newsCrossCheckDiagnostics.qualifiedPairs +
-                 "\\n\\nमुख्य मूल लेख उम्मीदवार:" +
+                 "\n\nमुख्य मूल लेख उम्मीदवार:" +
                  (newsCrossCheckDiagnostics.primaryArticlePages || []).map((item, index) =>
                    "\nमुख्य " + (index + 1) + ": " + item.title + " | " + item.publisher +
                    " | " + item.url + " | HTTP " + (item.httpStatus ?? "—") +
