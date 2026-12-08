@@ -560,6 +560,8 @@ assert.equal(hasUnsupportedNewsLocationClaim("घटना में प्र�
   "a summary without an extra named place must not be rejected");
 assert.equal(hasUnsupportedNewsLocationClaim("नेपाल में बैठक हुई।", "भारत में बैठक हुई।"), true,
   "a summary must not substitute a different country");
+assert.equal(hasUnsupportedNewsLocationClaim("श्रीलंका के चेंगलपट्टू में बाघ दिखा।", "तमिलनाडु के चेंगलपट्टू में बाघ दिखा।"), true,
+  "Sri Lanka must not be inserted into a Tamil Nadu story without source evidence");
 
 const courtOutcomeStart = source.indexOf("function hasUnsupportedCourtDisposition(");
 const courtOutcomeEnd = source.indexOf("\nfunction formatCurrentNewsSummaryReply", courtOutcomeStart);
