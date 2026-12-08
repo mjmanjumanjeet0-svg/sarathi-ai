@@ -1239,7 +1239,6 @@ const normalizeNewsEventTokens = new Function(
   "cleanText",
   source.slice(eventTokensStart, eventTokensEnd + 2) + "\nreturn normalizeNewsEventTokens;"
 )(value => String(value || "").replace(/<[^>]*>/g, " ").trim());
-console.log("Hindi event tokens:", [...normalizeNewsEventTokens("दिल्ली में शराब की नई आबकारी नीति")]);
 assert.ok(normalizeNewsEventTokens("दिल्ली में शराब की नई आबकारी नीति").has("excise"),
   "Hindi event vocabulary must normalize into shared English anchors");
 const candidateRankStart = source.indexOf("function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8, diagnostics = null) {");
