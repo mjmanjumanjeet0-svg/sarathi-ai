@@ -1357,8 +1357,8 @@ assert.match(expandedQueries[0], /delimitation/i, "expanded term query must pres
 assert.match(expandedQueries[1], /^".+"$/, "second query must use the original headline phrase");
 assert.match(source, /const rssPrimaryDiscovery = await searchPublisherRssFallback\(\)/,
   "independent-news cross-check must use publisher-operated RSS");
-assert.match(source, /rankNewsCrossCheckCandidates\(\s*crossCandidates, baseItems, 12, rankingDiagnostics\s*\)/,
-  "RSS cross-check must rank twelve candidates before article verification");
+assert.match(source, /for \(const primary of crossCheckTargets\)[\s\S]*?rankNewsCrossCheckCandidates\(\s*crossCandidates, \[primary\], 4, localRankingDiagnostics\s*\)/,
+  "RSS candidates must be ranked separately for each primary event before original-page fetching");
 assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 12\)/,
   "RSS cross-check must open up to six original articles");
 assert.match(source, /const gdeltResponses = \[\];[\s\S]*for \(const target of gdeltTargets\)/,
