@@ -1916,6 +1916,27 @@ function hasLikelySyndicatedCopy(primary, candidate) {
   return similarity >= 0.72 || containment >= 0.88;
 }
 
+// Normalize common Hindi/English newsroom vocabulary to shared event anchors.
+// This improves discovery and comparison only; it never verifies an article.
+function normalizeNewsEventTokens(value) {
+  const aliases = new Map([
+    ["दिल्ली","delhi"],["शराब","liquor"],["मदिरा","liquor"],["आबकारी","excise"],["नीति","policy"],["पॉलिसी","policy"],
+    ["महंगी","price"],["महंगा","price"],["महंगे","price"],["कीमत","price"],["कीमतें","price"],["दाम","price"],
+    ["बढ़ोतरी","hike"],["बढ़ेगी","rise"],["बढ़ेंगे","rise"],["वृद्धि","hike"],["मंजूर","approved"],["मंजूरी","approval"],
+    ["स्वीकृत","approved"],["कैबिनेट","cabinet"],["मंत्रिमंडल","cabinet"],["ठेके","shops"],["दुकानें","shops"],
+    ["सरकारी","government"],["सरकार","government"],["निगम","corporation"],["बिक्री","sale"],["लाइसेंस","licensing"],
+    ["लाइसेंसिंग","licensing"],["महिला","women"],["महिलाओं","women"],["साइबर","cyber"],["अपराध","crime"],["अपराधों","crime"],
+    ["हमला","attack"],["हमलों","attack"],["पुलिस","police"],["गिरफ्तार","arrested"],["गिरफ्तारी","arrest"],
+    ["चुनाव","election"],["विधानसभा","assembly"],["संसद","parliament"],["सुप्रीम","supreme"],["कोर्ट","court"],
+    ["न्यायालय","court"],["बिल","bill"],["विधेयक","bill"],["परिसीमन","delimitation"],["किसान","farmer"],
+    ["किसानों","farmer"],["व्यापार","trade"],["समझौता","deal"],["करार","deal"],["निवेश","investment"],["प्रस्ताव","proposal"]
+  ]);
+  return new Set(cleanText(value || "").toLocaleLowerCase("hi-IN")
+    .replace(/[^\\p{L}\\p{N}]+/gu, " ").split(/\\s+/)
+    .map(token => aliases.get(token) || token)
+    .filter(token => token.length >= 3 && !/^20\\d{2}$/.test(token)));
+}
+
 function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8, diagnostics = null) {
   const stopWords = new Set([
     "आज", "कल", "अब", "यह", "इस", "की", "का", "के", "से", "को", "पर", "में",
@@ -1927,11 +1948,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     "crore", "lakhs", "lakh", "rupees", "police", "court", "case", "security", "attack", "incident", "reporting",
     "कहा", "बताया", "बुधवार", "मंगलवार", "सोमवार", "गुरुवार", "शुक्रवार"
   ]);
-  const tokensFor = value => new Set(cleanText(value || "")
-    .toLocaleLowerCase("hi-IN")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .split(/\s+/)
-    .filter(token => token.length > 2 && !stopWords.has(token) && !/^20\d{2}$/.test(token)));
+  const tokensFor = value => new Set([...normalizeNewsEventTokens(value)]\n    .filter(token => !stopWords.has(token)));
   const primaryProfiles = (Array.isArray(primaryItems) ? primaryItems : []).map(item => ({
     title: tokensFor(item?.title || ""),
     evidence: tokensFor([item?.articleEvidence || "", item?.snippet || ""].join(" "))
@@ -2270,9 +2287,7 @@ function hasStrongEventMatch(primary, secondary) {
       "for", "that", "this", "was", "were", "has", "have", "had", "into", "their",
       "rahul", "gandhi", "priyanka", "modi", "narendra", "nvidia", "deepseek"
     ]);
-    const tokens = value => new Set(cleanText(value || "").toLocaleLowerCase("en-IN")
-      .replace(/[^\p{L}\p{N}]+/gu, " ").split(/\s+/)
-      .filter(token => token.length >= 4 && !ignored.has(token) && !/^\d+$/.test(token)));
+    const tokens = value => new Set([...normalizeNewsEventTokens(value)]\n      .filter(token => token.length >= 4 && !ignored.has(token) && !/^\\d+$/.test(token)));
     const titleA = tokens(primary?.title || "");
     const titleB = tokens(secondary?.title || "");
     const titleShared = [...titleA].filter(token => titleB.has(token));
