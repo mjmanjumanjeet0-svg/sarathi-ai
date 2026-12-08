@@ -5116,9 +5116,22 @@ export default {
             }
           }
           const rankedCrossCandidates = [...rankedByUrl.values()].slice(0, 16);
+          const rankingTotals = perPrimaryRanking.reduce((totals, item) => {
+            for (const key of [
+              "eligibleCandidates", "relevancePassedCandidates", "rejectedForLowRelevance",
+              "independentPublisherCandidates", "selectedCandidates",
+              "rejectedByPublisherCap", "rejectedByFetchLimit"
+            ]) totals[key] = (totals[key] || 0) + (Number(item[key]) || 0);
+            return totals;
+          }, {});
           const rankingDiagnostics = {
+            ...rankingTotals,
             perPrimary: perPrimaryRanking,
-            selectedAcrossPrimaryEvents: rankedCrossCandidates.length
+            selectedAcrossPrimaryEvents: rankedCrossCandidates.length,
+            selectedArticles: rankedCrossCandidates.map(item => ({
+              publisher: getNewsPublisherKey(item?.url || "") || "अज्ञात",
+              title: cleanText(item?.title || "").slice(0, 140)
+            }))
           };
           crossCandidateStageCounts.rankedCandidates = rankedCrossCandidates.length;
           crossCandidates.splice(0, crossCandidates.length, ...rankedCrossCandidates);
@@ -5195,13 +5208,57 @@ export default {
                 httpStatus: attempted?.articleHttpStatus ?? null,
                 articleRead: attempted?.articleBodyRead === true,
                 acceptedAsPrimary: Boolean(accepted),
-                rejectionReason: accepted ? null : attempted
-                  ? (attempted.articleFetchError || attempted.articleFetchStatus || "PRIMARY_PAGE_EVIDENCE_GATE_REJECTED")
-                  : "NOT_SELECTED_FOR_PRIMARY_PAGE_READ"
+                rejectionReason: accepted ? null : !attempted
+                  ? "NOT_SELECTED_FOR_PRIMARY_PAGE_READ"
+                  : attempted.articleFetchStatus !== "opened"
+                    ? (attempted.articleFetchError || attempted.articleFetchStatus || "ORIGINAL_PAGE_NOT_OPENED")
+                    : attempted.articleBodyRead !== true
+                      ? "ARTICLE_BODY_NOT_READ"
+                      : cleanText(attempted.articleEvidence || "").length < 180
+                        ? "ARTICLE_EVIDENCE_TOO_SHORT"
+                        : !cleanText(attempted.pageTitle || "")
+                          ? "PAGE_TITLE_MISSING"
+                          : isNewsResultPageTitleMismatch(attempted)
+                            ? "PAGE_TITLE_MISMATCH"
+                            : !isNewsItemWithinRequestedScope(attempted, requestedNewsScope || "India")
+                              ? "OUTSIDE_REQUESTED_SCOPE"
+                              : detectNewsWireAgency(attempted)
+                                ? "WIRE_OR_AGENCY_ATTRIBUTION"
+                                : "PRIMARY_ACCEPTANCE_GATE_REJECTED"
               };
             }),
             primaryArticles: baseItems.length,
             primaryPageFetchAttempts: enrichedPrimaryCandidates.length,
+            primaryCandidateGateAudit: enrichedPrimaryCandidates.map(item => ({
+              title: cleanText(item.title || "").slice(0, 160),
+              url: item.url || "",
+              publisher: item.publisher || getNewsPublisherKey(item.url || ""),
+              fetchStatus: item.articleFetchStatus || "NOT_FETCHED",
+              httpStatus: item.articleHttpStatus ?? null,
+              articleRead: item.articleBodyRead === true,
+              evidenceLength: cleanText(item.articleEvidence || "").length,
+              pageTitle: cleanText(item.pageTitle || "").slice(0, 160) || null,
+              acceptedAsPrimary: baseItems.some(primary =>
+                canonicalNewsUrl(primary.url) === canonicalNewsUrl(item.url)
+              ),
+              rejectionReason: baseItems.some(primary =>
+                canonicalNewsUrl(primary.url) === canonicalNewsUrl(item.url)
+              ) ? null : item.articleFetchStatus !== "opened"
+                ? (item.articleFetchError || item.articleFetchStatus || "ORIGINAL_PAGE_NOT_OPENED")
+                : item.articleBodyRead !== true
+                  ? "ARTICLE_BODY_NOT_READ"
+                  : cleanText(item.articleEvidence || "").length < 180
+                    ? "ARTICLE_EVIDENCE_TOO_SHORT"
+                    : !cleanText(item.pageTitle || "")
+                      ? "PAGE_TITLE_MISSING"
+                      : isNewsResultPageTitleMismatch(item)
+                        ? "PAGE_TITLE_MISMATCH"
+                        : !isNewsItemWithinRequestedScope(item, requestedNewsScope || "India")
+                          ? "OUTSIDE_REQUESTED_SCOPE"
+                          : detectNewsWireAgency(item)
+                            ? "WIRE_OR_AGENCY_ATTRIBUTION"
+                            : "PRIMARY_ACCEPTANCE_GATE_REJECTED"
+            })),
             perPrimaryRanking,
             secondaryCandidateAudit: uniqueCrossCandidates.slice(0, 24).map(candidate => {
               const key = canonicalNewsUrl(candidate.url);
