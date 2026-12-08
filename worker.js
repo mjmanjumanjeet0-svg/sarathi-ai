@@ -5129,6 +5129,7 @@ export default {
               };
             }),
             // Audit every discovered secondary candidate, including candidates
+            // This audit is emitted on strict early-stop responses as well as normal replies.
             // rejected before fetch/ranking. Never label a search snippet as page evidence.
             secondaryCandidateAudit: eligibleCrossCandidates.map(candidate => {
               const key = canonicalNewsUrl(candidate.url);
