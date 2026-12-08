@@ -74,8 +74,18 @@ const executionLogHelperEnd = source.indexOf("\n}\n", executionLogHelperStart) +
 assert.ok(executionLogHelperStart >= 0 && executionLogHelperEnd > executionLogHelperStart,
   "news execution-log detector must exist");
 const isNewsExecutionLogQuery = new Function(source.slice(executionLogHelperStart, executionLogHelperEnd) + "\nreturn isNewsExecutionLogQuery;")();
+
 assert.equal(isNewsExecutionLogQuery("आज भारत की 2 ताज़ा खबरें खोजो। पूरा तकनीकी खोज और सत्यापन लॉग भी दिखाना।"), true,
   "the user's natural Hindi request for the complete technical search and verification log must be recognized");
+
+// For India news, retain trusted publishers during discovery; enforce geography
+// only after the original article has been fetched and its text is available.
+assert.match(source, /function filterRelevantSearchResults\(query, results, allowGlobalNews = false, requestedScope = "India", deferIndiaScopeCheck = false\)/,
+  "news relevance filtering must support deferred India-scope checks");
+assert.match(source, /!deferIndiaScopeCheck && !isIndiaFocusedNewsItem\(item\)/,
+  "the initial discovery stage must be able to retain alternate headlines");
+assert.match(source, /const readablePrimaryCandidates = enrichedPrimaryCandidates\.filter\(item =>[\s\S]{0,700}isNewsItemWithinRequestedScope\(item, requestedNewsScope \|\| "India"\)/,
+  "strict primary candidates must pass geography validation using fetched article evidence");
 
 // Primary news pages must be opened, contain readable article evidence, and match the search headline.
 assert.match(source, /const enrichedPrimaryCandidates = await enrichNewsArticleEvidence\(searchResults\.slice\(0, 6\), 6\)/,
