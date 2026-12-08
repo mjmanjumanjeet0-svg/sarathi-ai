@@ -1648,15 +1648,15 @@ function filterRelevantSearchResults(query, results, allowGlobalNews = false, re
 
 function auditNewsSearchCandidates(query, results, allowGlobalNews = false, requestedScope = "India", deferIndiaScopeCheck = false) {
   const q = String(query || "").toLocaleLowerCase("hi-IN");
-  const isNewsQuery = /(?:पिछले|गत|last)\\s*48\\s*(?:घंटों?|घंटे|hours?).{0,110}(?:खबर|समाचार|न्यूज़|न्यूज|news)|(?:ताज़ा|ताजा|प्रमुख|मुख्य|latest|breaking|current|today).{0,90}(?:खबर|समाचार|न्यूज़|न्यूज|news)|(?:खबर|समाचार|न्यूज़|न्यूज|news).{0,60}(?:आज|ताज़ा|ताजा|latest|भारत की)|(?:आज की खबर|आज की न्यूज़|आज की न्यूज|today.?s news|current news|breaking news)/i.test(q);
-  const trustedNewsHost = /(^|\\.)(indianexpress\\.com|thehindu\\.com|ndtv\\.com|hindustantimes\\.com|bbc\\.com|bbc\\.co\\.uk|reuters\\.com|apnews\\.com|news18\\.com|aajtak\\.in|abplive\\.com|amarujala\\.com|jagran\\.com|zeenews\\.india\\.com|indiatoday\\.in|theprint\\.in|livemint\\.com|timesofindia\\.indiatimes\\.com|pti\\.in|aninews\\.in|business-standard\\.com|economictimes\\.indiatimes\\.com|financialexpress\\.com|moneycontrol\\.com|cnbctv18\\.com|deccanherald\\.com|tribuneindia\\.com|telegraphindia\\.com|pib\\.gov\\.in|ddnews\\.gov\\.in|newsonair\\.gov\\.in|scroll\\.in|theweek\\.in|thequint\\.com|livehindustan\\.com|prabhatkhabar\\.com|bhaskar\\.com|etvbharat\\.com|amarujala\\.com)$/;
+  const isNewsQuery = /(?:पिछले|गत|last)\s*48\s*(?:घंटों?|घंटे|hours?).{0,110}(?:खबर|समाचार|न्यूज़|न्यूज|news)|(?:ताज़ा|ताजा|प्रमुख|मुख्य|latest|breaking|current|today).{0,90}(?:खबर|समाचार|न्यूज़|न्यूज|news)|(?:खबर|समाचार|न्यूज़|न्यूज|news).{0,60}(?:आज|ताज़ा|ताजा|latest|भारत की)|(?:आज की खबर|आज की न्यूज़|आज की न्यूज|today.?s news|current news|breaking news)/i.test(q);
+  const trustedNewsHost = /(^|\.)(indianexpress\.com|thehindu\.com|ndtv\.com|hindustantimes\.com|bbc\.com|bbc\.co\.uk|reuters\.com|apnews\.com|news18\.com|aajtak\.in|abplive\.com|amarujala\.com|jagran\.com|zeenews\.india\.com|indiatoday\.in|theprint\.in|livemint\.com|timesofindia\.indiatimes\.com|pti\.in|aninews\.in|business-standard\.com|economictimes\.indiatimes\.com|financialexpress\.com|moneycontrol\.com|cnbctv18\.com|deccanherald\.com|tribuneindia\.com|telegraphindia\.com|pib\.gov\.in|ddnews\.gov\.in|newsonair\.gov\.in|scroll\.in|theweek\.in|thequint\.com|livehindustan\.com|prabhatkhabar\.com|bhaskar\.com|etvbharat\.com|amarujala\.com)$/;
   return (Array.isArray(results) ? results : []).map((item, index) => {
     let host = "";
     let reason = "ACCEPTED";
     try {
       const url = new URL(item?.url || "");
       if (!/^https?:$/.test(url.protocol)) throw new Error("invalid protocol");
-      host = url.hostname.toLowerCase().replace(/^www\\./, "");
+      host = url.hostname.toLowerCase().replace(/^www\./, "");
     } catch {
       reason = "INVALID_URL";
     }
@@ -1665,7 +1665,7 @@ function auditNewsSearchCandidates(query, results, allowGlobalNews = false, requ
     if (reason === "ACCEPTED" && isNewsQuery) {
       if (!allowGlobalNews && requestedScope === "India" && !deferIndiaScopeCheck && !isIndiaFocusedNewsItem(item)) reason = "INDIA_SCOPE_NOT_IN_HEADLINE_OR_SNIPPET";
       else if (/(राशिफल|राशि फल|पंचांग|मुहूर्त|राहु.?काल|horoscope|zodiac|astrology|panchang)/i.test(headline)) reason = "ASTROLOGY_OR_CALENDAR";
-      else if (/(?:^|[^a-z])upsc\\s*key|upsc[- ]current[- ]affairs|current affairs news|daily current affairs|exam preparation|exam prep|for upsc aspirants/i.test(title)) reason = "EXAM_PREPARATION_CONTENT";
+      else if (/(?:^|[^a-z])upsc\s*key|upsc[- ]current[- ]affairs|current affairs news|daily current affairs|exam preparation|exam prep|for upsc aspirants/i.test(title)) reason = "EXAM_PREPARATION_CONTENT";
       else if (/(मुख्य और ताजा समाचार|मुख्य और ताज़ा समाचार|लाइव ब्रेकिंग न्यूज|लाइव ब्रेकिंग न्यूज़|latest and breaking news today|latest news live|live news updates|india news live updates|news live updates|live updates|live blog|liveblogs|sports wrap|news roundup|evening brief|morning brief|daily brief|top stories|दिनभर की खबर|दिनभर के समाचार)/i.test(title)) reason = "LIVE_BLOG_OR_ROUNDUP";
       else if (!trustedNewsHost.test(host)) reason = "UNTRUSTED_PUBLISHER_DOMAIN";
     }
