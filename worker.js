@@ -3238,8 +3238,12 @@ function isCurrentNewsQuery(text) {
 
 function requestsIndependentNewsConfirmation(query) {
   const value = String(query || "");
-  return /(?:दो|2|two)\s+(?:अलग|स्वतंत्र|independent)\s+(?:स्रोत(?:ों)?|sources?|reports?)/i.test(value) ||
-    /(?:independent|स्वतंत्र).{0,35}(?:confirmation|पुष्टि|sources?|स्रोत)/i.test(value) ||
+  // Match natural Hindi variants such as "कम-से-कम दो अलग-अलग समाचार
+  // संस्थानों के मूल लेख" and explicit fact-comparison instructions.
+  return /(?:दो|2|two)\\s*(?:[-–—]\\s*)?(?:अलग|स्वतंत्र|independent)(?:\\s*[-–—]\\s*(?:अलग|स्वतंत्र))?\\s*(?:समाचार\\s*)?(?:संस्थान(?:ों)?|प्रकाशक(?:ों)?|स्रोत(?:ों)?|मीडिया|अखबार|sources?|reports?)/i.test(value) ||
+    /(?:independent|स्वतंत्र).{0,45}(?:confirmation|पुष्टि|sources?|स्रोत|प्रकाशक|संस्थान)/i.test(value) ||
+    /तथ्यों?\\s*(?:का|की)\\s*(?:मिलान|तुलना|जाँच|जांच)/i.test(value) ||
+    /(?:मूल लेख|मूल रिपोर्ट).{0,80}(?:दो|2|अलग|स्वतंत्र).{0,50}(?:मिलान|जाँच|जांच|पुष्टि)/i.test(value) ||
     /प्रमाण.{0,35}पर्याप्त.{0,65}(?:खबर|समाचार).{0,30}(?:मत|नहीं).{0,24}(?:दिखाओ|दिखाना|जोड़ो|बताओ)/i.test(value);
 }
 
@@ -6607,7 +6611,7 @@ export default {
           " | Error: " + (item.errorCode || "कोई दर्ज त्रुटि नहीं")
       ]),
       "सभी द्वितीयक उम्मीदवारों का ऑडिट:",
-      ...(newsCrossCheckDiagnostics?.candidateAudit || []).flatMap((item, index) => [
+      ...(newsCrossCheckDiagnostics?.secondaryCandidateAudit || []).flatMap((item, index) => [
         "उम्मीदवार " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं"),
         "URL: " + item.url,
         "प्रकाशक: " + item.publisher + " | प्रकाशित: " + (item.publishedAt || "उपलब्ध नहीं"),
