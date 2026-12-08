@@ -1044,6 +1044,22 @@ async function postChatWithRetry(url, token, payload) {
   throw lastError || new Error("सर्वर से संपर्क नहीं हो सका।");
 }
 
+function hasRecentNewsSearchContext(prompt) {
+  const q = String(prompt || "").toLocaleLowerCase("hi-IN").trim();
+  const isNewsFollowUp = /(?:खबर|समाचार|news|headlines?).{0,35}(?:क्यों|कहाँ|कहां|बताओ|बताइए|दिखाओ|नहीं|और|अपडेट|विस्तार)|(?:क्यों|और|तो).{0,30}(?:खबर|समाचार|news)|(?:उन्हें|इन्हें|उसकी|उनकी).{0,20}(?:खबर|समाचार|news)/i.test(q);
+  if (!isNewsFollowUp) return false;
+
+  // Carry forward a recent explicit news-search request in this same chat.
+  // This prevents follow-up questions from silently switching back to offline chat.
+  const recent = (activeChat()?.messages || []).slice(-10);
+  return recent.some(item =>
+    item?.role === "user" &&
+    /(?:खबर|समाचार|news|headlines?)/i.test(String(item.content || "")) &&
+    (explicitlyRequestsWebSearch(item.content) ||
+      /(?:आज|ताज़ा|ताजा|लेटेस्ट|latest|breaking|खोज|सर्च|ढूँढ|ढूंढ|search)/i.test(String(item.content || "")))
+  );
+}
+
 function explicitlyRequestsWebSearch(prompt) {
   const q = String(prompt || "").toLocaleLowerCase("hi-IN").trim();
   return /(?:इंटरनेट|वेब|online)\s*(?:पर\s*)?(?:खोज(?:ो|ें|ना)?|सर्च(?:ो| करें| करना)?|search(?:\s+for)?|ढूँढ(?:ो|ें)?|देख(?:ो|ें)?)/i.test(q)
@@ -1269,7 +1285,8 @@ async function sendMessage(text) {
   // The Worker separately detects clearly time-sensitive requests (news, weather, live rates, train status).
   // A saved/left-on web toggle must never turn ordinary chat into an internet search.
   const useWebSearch = !isSimpleGreeting(prompt) && !isStableGeneralKnowledge &&
-    !isTinyFollowUp && !isBasicArithmetic && explicitlyRequestsWebSearch(prompt);
+    !isTinyFollowUp && !isBasicArithmetic &&
+    (explicitlyRequestsWebSearch(prompt) || hasRecentNewsSearchContext(prompt));
 
   addMessage("user", prompt);
   setBusy(true);
