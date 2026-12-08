@@ -17,6 +17,20 @@ assert.match(appSource, /data\.sources = \[\];/,
 assert.match(source, /const matchedPrimary = fetched \? rawBaseItems\.find\(primary =>/,
   "secondary audit must match each candidate against every primary story, not only the first");
 
+// Strict-news diagnostic sections must use real line breaks, not visible \\n text.
+const strictUiLogStart = appSource.indexOf("if (requiresIndependentConfirmation) {");
+const strictUiLogEnd = appSource.indexOf("data.sources = [];", strictUiLogStart);
+assert.ok(strictUiLogStart >= 0 && strictUiLogEnd > strictUiLogStart,
+  "strict confirmation UI log section must exist");
+assert.equal(appSource.slice(strictUiLogStart, strictUiLogEnd).includes('"\\\\n'), false,
+  "strict confirmation UI log must not emit literal backslash-n separators");
+const strictWorkerLogStart = source.indexOf("const strictNoCorroborationReply =");
+const strictWorkerLogEnd = source.indexOf("console.info(\"Strict news request stopped", strictWorkerLogStart);
+assert.ok(strictWorkerLogStart >= 0 && strictWorkerLogEnd > strictWorkerLogStart,
+  "strict no-corroboration Worker reply section must exist");
+assert.equal(source.slice(strictWorkerLogStart, strictWorkerLogEnd).includes('"\\\\n'), false,
+  "strict Worker diagnostic reply must not emit literal backslash-n separators");
+
 // Both the Worker root and the documented /health path expose the public health check.
 assert.ok(source.includes('(url.pathname === "/" || url.pathname === "" || url.pathname === "/health")'), "GET and HEAD health check must be available at /health as well as root");
 
