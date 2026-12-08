@@ -1239,6 +1239,8 @@ const normalizeNewsEventTokens = new Function(
   "cleanText",
   source.slice(eventTokensStart, eventTokensEnd + 2) + "\nreturn normalizeNewsEventTokens;"
 )(value => String(value || "").replace(/<[^>]*>/g, " ").trim());
+assert.ok(normalizeNewsEventTokens("दिल्ली में शराब की नई आबकारी नीति").has("excise"),
+  "Hindi event vocabulary must normalize into shared English anchors");
 const candidateRankStart = source.indexOf("function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8, diagnostics = null) {");
 const candidateRankEnd = source.indexOf("\nfunction buildNewsCrossCheckQueries", candidateRankStart);
 assert.ok(candidateRankStart >= 0 && candidateRankEnd > candidateRankStart,
