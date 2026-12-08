@@ -960,8 +960,13 @@ assert.equal(unopenedStats.candidatePagesNotOpened, 1,
 const qualifiedStart = source.indexOf("function getQualifiedNewsCorroborators(item) {");
 const qualifiedEnd = source.indexOf("\n}", qualifiedStart);
 assert.ok(qualifiedStart >= 0 && qualifiedEnd > qualifiedStart, "qualified corroborator helper must exist");
+const strongMatchStart = source.indexOf("function hasStrongEventMatch(primary, secondary) {");
+const strongMatchEnd = source.indexOf("\n}", strongMatchStart);
+assert.ok(strongMatchStart >= 0 && strongMatchEnd > strongMatchStart,
+  "global event-match helper must exist");
 const getQualifiedNewsCorroborators = new Function(
   "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "cleanText", "Date", "URL",
+  source.slice(strongMatchStart, strongMatchEnd + 2) + "\n" +
   source.slice(qualifiedStart, qualifiedEnd + 2) + "\nreturn getQualifiedNewsCorroborators;"
 )(
   value => {
