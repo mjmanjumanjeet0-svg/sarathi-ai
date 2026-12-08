@@ -2217,12 +2217,7 @@ function groupNewsByEvent(results, diagnostics = null) {
   return groups;
 }
 
-function getQualifiedNewsCorroborators(item) {
-  // Final semantic gate: a different domain and a fresh readable page do not
-  // establish that two articles describe the same event. Require matching
-  // distinctive title anchors AND matching publisher-page evidence anchors.
-  // Person/brand names alone (for example, Rahul Gandhi) are never event proof.
-  const hasStrongEventMatch = (primary, secondary) => {
+function hasStrongEventMatch(primary, secondary) {
     const ignored = new Set([
       "latest", "news", "today", "india", "indian", "report", "reports", "update",
       "breaking", "says", "said", "after", "over", "with", "from", "the", "and",
@@ -2240,7 +2235,14 @@ function getQualifiedNewsCorroborators(item) {
     const evidenceShared = [...evidenceA].filter(token => evidenceB.has(token));
     return (titleShared.length >= 2 && evidenceShared.length >= 2) ||
       (titleShared.length >= 1 && evidenceShared.length >= 4);
-  };
+}
+
+function getQualifiedNewsCorroborators(item) {
+  // Final semantic gate: a different domain and a fresh readable page do not
+  // establish that two articles describe the same event. Require matching
+  // distinctive title anchors AND matching publisher-page evidence anchors.
+  // Person/brand names alone (for example, Rahul Gandhi) are never event proof.
+
   const primaryPublisher = getNewsPublisherKey(item?.url || "");
   const primaryPublishedAt = Date.parse(item?.publishedAt || "");
   // A second URL is not current corroboration unless its own publication date
