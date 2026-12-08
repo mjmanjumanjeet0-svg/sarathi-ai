@@ -1799,6 +1799,15 @@ assert.match(source, /खोज जाँच: मुख्य लेख /,
 assert.match(source, /newsCrossCheckDiagnostics,\s*$/m,
   "strict no-corroboration API responses must include structured cross-check diagnostics");
 
+assert.match(source, /primaryArticlePages:\s*baseItems\.map/,
+  "strict news logs must list every fetched primary original-page candidate");
+assert.match(source, /secondaryCandidateAudit:\s*eligibleCrossCandidates\.map/,
+  "strict news logs must audit every discovered secondary candidate, including pre-fetch rejections");
+assert.match(source, /rejectionReason,\s*accepted:\s*rejectionReason === "योग्य स्वतंत्र पुष्टि"/,
+  "secondary candidate logs must provide an explicit accept/reject decision");
+assert.match(source, /eventMatched,\s*accepted:/,
+  "secondary candidate audit must expose same-event matching separately from page-fetch success");
+
 assert.ok(source.includes("const rssPrimaryDiscovery = await searchPublisherRssFallback();") &&
   source.includes("rssCrossCheck.results || []") &&
   source.includes("const gdeltResponses = [];"),
