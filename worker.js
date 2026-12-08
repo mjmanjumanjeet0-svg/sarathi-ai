@@ -1645,6 +1645,40 @@ function filterRelevantSearchResults(query, results, allowGlobalNews = false, re
   return required ? list.filter(item => required.test(textOf(item))) : list;
 }
 
+
+function auditNewsSearchCandidates(query, results, allowGlobalNews = false, requestedScope = "India", deferIndiaScopeCheck = false) {
+  const q = String(query || "").toLocaleLowerCase("hi-IN");
+  const isNewsQuery = /(?:पिछले|गत|last)\\s*48\\s*(?:घंटों?|घंटे|hours?).{0,110}(?:खबर|समाचार|न्यूज़|न्यूज|news)|(?:ताज़ा|ताजा|प्रमुख|मुख्य|latest|breaking|current|today).{0,90}(?:खबर|समाचार|न्यूज़|न्यूज|news)|(?:खबर|समाचार|न्यूज़|न्यूज|news).{0,60}(?:आज|ताज़ा|ताजा|latest|भारत की)|(?:आज की खबर|आज की न्यूज़|आज की न्यूज|today.?s news|current news|breaking news)/i.test(q);
+  const trustedNewsHost = /(^|\\.)(indianexpress\\.com|thehindu\\.com|ndtv\\.com|hindustantimes\\.com|bbc\\.com|bbc\\.co\\.uk|reuters\\.com|apnews\\.com|news18\\.com|aajtak\\.in|abplive\\.com|amarujala\\.com|jagran\\.com|zeenews\\.india\\.com|indiatoday\\.in|theprint\\.in|livemint\\.com|timesofindia\\.indiatimes\\.com|pti\\.in|aninews\\.in|business-standard\\.com|economictimes\\.indiatimes\\.com|financialexpress\\.com|moneycontrol\\.com|cnbctv18\\.com|deccanherald\\.com|tribuneindia\\.com|telegraphindia\\.com|pib\\.gov\\.in|ddnews\\.gov\\.in|newsonair\\.gov\\.in|scroll\\.in|theweek\\.in|thequint\\.com|livehindustan\\.com|prabhatkhabar\\.com|bhaskar\\.com|etvbharat\\.com|amarujala\\.com)$/;
+  return (Array.isArray(results) ? results : []).map((item, index) => {
+    let host = "";
+    let reason = "ACCEPTED";
+    try {
+      const url = new URL(item?.url || "");
+      if (!/^https?:$/.test(url.protocol)) throw new Error("invalid protocol");
+      host = url.hostname.toLowerCase().replace(/^www\\./, "");
+    } catch {
+      reason = "INVALID_URL";
+    }
+    const title = String(item?.title || "");
+    const headline = title + " " + String(item?.snippet || "");
+    if (reason === "ACCEPTED" && isNewsQuery) {
+      if (!allowGlobalNews && requestedScope === "India" && !deferIndiaScopeCheck && !isIndiaFocusedNewsItem(item)) reason = "INDIA_SCOPE_NOT_IN_HEADLINE_OR_SNIPPET";
+      else if (/(राशिफल|राशि फल|पंचांग|मुहूर्त|राहु.?काल|horoscope|zodiac|astrology|panchang)/i.test(headline)) reason = "ASTROLOGY_OR_CALENDAR";
+      else if (/(?:^|[^a-z])upsc\\s*key|upsc[- ]current[- ]affairs|current affairs news|daily current affairs|exam preparation|exam prep|for upsc aspirants/i.test(title)) reason = "EXAM_PREPARATION_CONTENT";
+      else if (/(मुख्य और ताजा समाचार|मुख्य और ताज़ा समाचार|लाइव ब्रेकिंग न्यूज|लाइव ब्रेकिंग न्यूज़|latest and breaking news today|latest news live|live news updates|india news live updates|news live updates|live updates|live blog|liveblogs|sports wrap|news roundup|evening brief|morning brief|daily brief|top stories|दिनभर की खबर|दिनभर के समाचार)/i.test(title)) reason = "LIVE_BLOG_OR_ROUNDUP";
+      else if (!trustedNewsHost.test(host)) reason = "UNTRUSTED_PUBLISHER_DOMAIN";
+    }
+    return {
+      index: index + 1,
+      title: cleanText(title).slice(0, 180),
+      url: typeof item?.url === "string" ? item.url : "",
+      publisher: cleanText(item?.publisher || host || "").slice(0, 100),
+      reason
+    };
+  });
+}
+
 function isSameIndianMarketEvent(a, b) {
   const titleA = cleanText(a?.title || "").toLowerCase();
   const titleB = cleanText(b?.title || "").toLowerCase();
@@ -4685,6 +4719,9 @@ export default {
       search = await searchInternet(searchQuery, env, null, { globalNews: globalNewsDigest, geographicScope: requestedNewsScope || "India" });
       newsSearchFinishedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
       const courtSearchFinishedAt = isSpecificCourtNewsQuery(userText) ? new Date().toISOString() : null;
+      const primarySearchCandidateAudit = isCurrentNewsQuestion
+        ? auditNewsSearchCandidates(userText, search.results, globalNewsDigest, requestedNewsScope || "India", requestedNewsScope === "India")
+        : [];
       searchResults = filterRelevantSearchResults(userText, search.results, globalNewsDigest, requestedNewsScope || "India", isCurrentNewsQuestion && requestedNewsScope === "India");
       const primarySearchRawResultCount = search.rawResultCount ?? search.results?.length ?? 0;
       const primarySearchRelevantResultCount = searchResults.length;
@@ -5439,7 +5476,13 @@ export default {
             fallbackHttpStatus: search.fallbackHttpStatus ?? null,
             fallbackErrorCode: search.fallbackErrorCode ?? null,
             rawSearchResultCount: search.rawResultCount ?? search.results?.length ?? 0,
+            providerReturnedCandidateCount: Array.isArray(search.results) ? search.results.length : 0,
             acceptedArticleCount: 0,
+            initialFilterReasonCounts: primarySearchCandidateAudit.reduce((counts, item) => {
+              counts[item.reason] = (counts[item.reason] || 0) + 1;
+              return counts;
+            }, {}),
+            initialFilterCandidateAudit: primarySearchCandidateAudit.slice(0, 15),
             searchCache: search.attempted === true ? "MISS" : "NOT_RUN",
             // Preserve the provider's raw candidate URLs even when strict filters
             // reject every story. These entries are discovery records, not claims
@@ -5468,8 +5511,18 @@ export default {
             "Error Code: " + (emptyNewsDiagnostics.primaryErrorCode || "कोई दर्ज त्रुटि नहीं"),
             "Fallback: " + (emptyNewsDiagnostics.fallbackAttempted ? emptyNewsDiagnostics.fallbackApi + " (HTTP " + (emptyNewsDiagnostics.fallbackHttpStatus ?? "उपलब्ध नहीं") + ")" : "नहीं चला"),
             "Fallback Error: " + (emptyNewsDiagnostics.fallbackErrorCode || "कोई दर्ज त्रुटि नहीं"),
-            "खोज परिणाम: " + emptyNewsDiagnostics.rawSearchResultCount,
+            "कच्चे खोज परिणाम: " + emptyNewsDiagnostics.rawSearchResultCount,
+            "प्रदाता से मिले URL: " + emptyNewsDiagnostics.providerReturnedCandidateCount,
+            "शुरुआती फ़िल्टर कारण: " + Object.entries(emptyNewsDiagnostics.initialFilterReasonCounts).map(([reason, count]) => reason + "=" + count).join(", "),
             "स्वीकृत मूल लेख: 0",
+            "शुरुआती उम्मीदवारों का फ़िल्टर लॉग:",
+            ...(emptyNewsDiagnostics.initialFilterCandidateAudit.length
+              ? emptyNewsDiagnostics.initialFilterCandidateAudit.flatMap(item => [
+                  "उम्मीदवार " + item.index + ": " + (item.title || "शीर्षक उपलब्ध नहीं"),
+                  "प्रकाशक: " + (item.publisher || "उपलब्ध नहीं") + " | निर्णय: " + item.reason,
+                  "URL: " + (item.url || "उपलब्ध नहीं")
+                ])
+              : ["प्रदाता से कोई उम्मीदवार URL उपलब्ध नहीं हुआ।"]),
             "Search Cache: " + emptyNewsDiagnostics.searchCache,
             "मूल पेज fetch: नहीं किया गया — खाली-परिणाम पथ",
             "उम्मीदवार URL लॉग:",
