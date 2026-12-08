@@ -1932,9 +1932,9 @@ function normalizeNewsEventTokens(value) {
     ["किसानों","farmer"],["व्यापार","trade"],["समझौता","deal"],["करार","deal"],["निवेश","investment"],["प्रस्ताव","proposal"]
   ]);
   return new Set(cleanText(value || "").toLocaleLowerCase("hi-IN")
-    .replace(/[^\\p{L}\\p{N}]+/gu, " ").split(/\\s+/)
+    .replace(/[^\p{L}\p{N}]+/gu, " ").split(/\s+/)
     .map(token => aliases.get(token) || token)
-    .filter(token => token.length >= 3 && !/^20\\d{2}$/.test(token)));
+    .filter(token => token.length >= 3 && !/^20\d{2}$/.test(token)));
 }
 
 function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8, diagnostics = null) {
@@ -1948,7 +1948,8 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     "crore", "lakhs", "lakh", "rupees", "police", "court", "case", "security", "attack", "incident", "reporting",
     "कहा", "बताया", "बुधवार", "मंगलवार", "सोमवार", "गुरुवार", "शुक्रवार"
   ]);
-  const tokensFor = value => new Set([...normalizeNewsEventTokens(value)]\n    .filter(token => !stopWords.has(token)));
+  const tokensFor = value => new Set([...normalizeNewsEventTokens(value)]
+    .filter(token => !stopWords.has(token)));
   const primaryProfiles = (Array.isArray(primaryItems) ? primaryItems : []).map(item => ({
     title: tokensFor(item?.title || ""),
     evidence: tokensFor([item?.articleEvidence || "", item?.snippet || ""].join(" "))
@@ -2287,7 +2288,8 @@ function hasStrongEventMatch(primary, secondary) {
       "for", "that", "this", "was", "were", "has", "have", "had", "into", "their",
       "rahul", "gandhi", "priyanka", "modi", "narendra", "nvidia", "deepseek"
     ]);
-    const tokens = value => new Set([...normalizeNewsEventTokens(value)]\n      .filter(token => token.length >= 4 && !ignored.has(token) && !/^\\d+$/.test(token)));
+    const tokens = value => new Set([...normalizeNewsEventTokens(value)]
+      .filter(token => token.length >= 4 && !ignored.has(token) && !/^\d+$/.test(token)));
     const titleA = tokens(primary?.title || "");
     const titleB = tokens(secondary?.title || "");
     const titleShared = [...titleA].filter(token => titleB.has(token));
