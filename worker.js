@@ -2218,6 +2218,29 @@ function groupNewsByEvent(results, diagnostics = null) {
 }
 
 function getQualifiedNewsCorroborators(item) {
+  // Final semantic gate: a different domain and a fresh readable page do not
+  // establish that two articles describe the same event. Require matching
+  // distinctive title anchors AND matching publisher-page evidence anchors.
+  // Person/brand names alone (for example, Rahul Gandhi) are never event proof.
+  const hasStrongEventMatch = (primary, secondary) => {
+    const ignored = new Set([
+      "latest", "news", "today", "india", "indian", "report", "reports", "update",
+      "breaking", "says", "said", "after", "over", "with", "from", "the", "and",
+      "for", "that", "this", "was", "were", "has", "have", "had", "into", "their",
+      "rahul", "gandhi", "priyanka", "modi", "narendra", "nvidia", "deepseek"
+    ]);
+    const tokens = value => new Set(cleanText(value || "").toLocaleLowerCase("en-IN")
+      .replace(/[^\\p{L}\\p{N}]+/gu, " ").split(/\\s+/)
+      .filter(token => token.length >= 4 && !ignored.has(token) && !/^\\d+$/.test(token)));
+    const titleA = tokens(primary?.title || "");
+    const titleB = tokens(secondary?.title || "");
+    const titleShared = [...titleA].filter(token => titleB.has(token));
+    const evidenceA = tokens(primary?.articleEvidence || "");
+    const evidenceB = tokens(secondary?.articleEvidence || "");
+    const evidenceShared = [...evidenceA].filter(token => evidenceB.has(token));
+    return (titleShared.length >= 2 && evidenceShared.length >= 2) ||
+      (titleShared.length >= 1 && evidenceShared.length >= 4);
+  };
   const primaryPublisher = getNewsPublisherKey(item?.url || "");
   const primaryPublishedAt = Date.parse(item?.publishedAt || "");
   // A second URL is not current corroboration unless its own publication date
@@ -2243,6 +2266,7 @@ function getQualifiedNewsCorroborators(item) {
           Math.abs(sourcePublishedAt - primaryPublishedAt) <= 48 * 60 * 60 * 1000 &&
           source?.articleFetchStatus === "opened" &&
           cleanText(source?.articleEvidence || "").length >= 180 &&
+          hasStrongEventMatch(item, source) &&
           !detectNewsWireAgency(source) && !hasLikelySyndicatedCopy(item, source);
       } catch { return false; }
     })
@@ -3545,6 +3569,7 @@ function formatCurrentNewsSummaryReply(rawReply, results, requireTwoSentences = 
     if (!title || (educationRequest && !/(शिक्षा|शैक्षणिक|स्कूल|विद्यालय|कॉलेज|विश्वविद्यालय|छात्र|विद्यार्थी|परीक्षा|प्रवेश|एडमिट कार्ड|बोर्ड परीक्षा|पाठ्यक्रम|छात्रवृत्ति|शिक्षा मंत्रालय|education|academic|school|university|college|student|exam|entrance|admission|scholarship|curriculum|NTA|UGC|CBSE|NCERT|AISSEE|RIMC|RIMCEE|JEE|NEET|CUET|CAT|IIT|IIM)/i.test(educationEvidence)) ||
         isMultiTopicNewsDigestTitle(title) || isNewsResultPageTitleMismatch(item) || !Number.isFinite(publishedAt) ||
         !filterFreshNewsResults([item], now, newsQuery).length ||
+        (requestsIndependentNewsConfirmation(newsQuery) && !getQualifiedNewsCorroborators(item).length) ||
         (!allowGlobalNews && !isNewsItemWithinRequestedScope(item, requestedScope))) return false;
     try {
       const url = new URL(item?.url || "");
