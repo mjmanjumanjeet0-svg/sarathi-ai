@@ -5189,9 +5189,14 @@ export default {
               const ranked = rankedCrossCandidates.some(item => canonicalNewsUrl(item.url) === key);
               const fresh = crossCheckFreshCandidates.some(item => canonicalNewsUrl(item.url) === key);
               const valid = validCrossCandidates.some(item => canonicalNewsUrl(item.url) === key);
-              const matched = Boolean(fetched && getQualifiedNewsCorroborators({
-                ...rawBaseItems[0], corroboratingSources: [fetched]
-              }).length);
+              // Compare each secondary candidate against every primary story.
+              // The previous first-primary-only check could mislabel unrelated events.
+              const matchedPrimary = fetched ? rawBaseItems.find(primary =>
+                getQualifiedNewsCorroborators({
+                  ...primary, corroboratingSources: [fetched]
+                }).length > 0
+              ) : null;
+              const matched = Boolean(matchedPrimary);
               let rejectionReason = "";
               if (baseUrls.has(key)) rejectionReason = "PRIMARY_DUPLICATE_URL";
               else if (!relevant) rejectionReason = "NOT_RELEVANT_OR_UNTRUSTED_PUBLISHER";
@@ -5218,6 +5223,8 @@ export default {
                 pageTitle: cleanText(fetched?.pageTitle || "").slice(0, 180) || null,
                 titleMatched: fetched?.pageTitle ? !isNewsResultPageTitleMismatch(fetched) : null,
                 eventMatched: matched,
+                matchedPrimaryTitle: matchedPrimary ? cleanText(matchedPrimary.title || "").slice(0, 180) : null,
+                matchedPrimaryPublisher: matchedPrimary ? (matchedPrimary.publisher || getNewsPublisherKey(matchedPrimary.url || "")) : null,
                 rejectionReason
               };
             }),
