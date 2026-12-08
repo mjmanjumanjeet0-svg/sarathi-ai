@@ -1932,7 +1932,7 @@ function normalizeNewsEventTokens(value) {
     ["किसानों","farmer"],["व्यापार","trade"],["समझौता","deal"],["करार","deal"],["निवेश","investment"],["प्रस्ताव","proposal"]
   ]);
   return new Set(cleanText(value || "").toLocaleLowerCase("hi-IN")
-    .replace(/[^\p{L}\p{N}]+/gu, " ").split(/\s+/)
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").split(/\s+/)
     .map(token => aliases.get(token) || token)
     .filter(token => token.length >= 3 && !/^20\d{2}$/.test(token)));
 }
