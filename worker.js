@@ -1724,7 +1724,7 @@ function dedupeNewsResults(results) {
   ]);
   const tokensFor = value => new Set(
     cleanText(value || "").toLocaleLowerCase("hi-IN")
-      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
       .split(/\s+/)
       .filter(token => token.length > 1 && !stopWords.has(token))
   );
