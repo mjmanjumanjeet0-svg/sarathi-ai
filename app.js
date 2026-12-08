@@ -1397,28 +1397,28 @@ async function sendMessage(text) {
           if (Array.isArray(diagnostics.primaryDiscoveryAudit) && diagnostics.primaryDiscoveryAudit.length) {
             cleanAnswer += "\\n\\nप्राथमिक खोज उम्मीदवारों का पूरा लॉग:";
             for (const [index, item] of diagnostics.primaryDiscoveryAudit.entries()) {
-              cleanAnswer += "\\nप्राथमिक " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
-                "\\nप्रकाशक: " + (item.publisher || "अज्ञात") +
-                "\\nURL: " + (item.url || "उपलब्ध नहीं") +
+              cleanAnswer += "\nप्राथमिक " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
+                "\nप्रकाशक: " + (item.publisher || "अज्ञात") +
+                "\nURL: " + (item.url || "उपलब्ध नहीं") +
                 " | पेज पढ़ने के लिए चुना: " + (item.selectedForPageRead ? "हाँ" : "नहीं") +
                 " | कारण: " + (item.rejectionReason || "चुना गया");
             }
           }
           if (Array.isArray(diagnostics.secondaryCandidateAudit) && diagnostics.secondaryCandidateAudit.length) {
-            cleanAnswer += "\\n\\nदूसरे स्रोतों का प्रति-लेख सत्यापन लॉग:";
+            cleanAnswer += "\n\nदूसरे स्रोतों का प्रति-लेख सत्यापन लॉग:";
             for (const [index, item] of diagnostics.secondaryCandidateAudit.entries()) {
-              cleanAnswer += "\\nदूसरा लेख " + (index + 1) + ": " + (item.title || item.searchTitle || "शीर्षक उपलब्ध नहीं") +
-                "\\nप्रकाशक: " + (item.publisher || "अज्ञात") +
-                "\\nURL: " + (item.url || "उपलब्ध नहीं") +
+              cleanAnswer += "\nदूसरा लेख " + (index + 1) + ": " + (item.title || item.searchTitle || "शीर्षक उपलब्ध नहीं") +
+                "\nप्रकाशक: " + (item.publisher || "अज्ञात") +
+                "\nURL: " + (item.url || "उपलब्ध नहीं") +
                 " | HTTP: " + (item.httpStatus ?? "नहीं खुला") +
                 " | पेज: " + (item.fetchStatus || "NOT_FETCHED") +
                 " | पढ़ा: " + (item.articleRead ? "हाँ" : "नहीं") +
                 " | पाठ: " + (item.evidenceLength ?? 0) +
                 " | शीर्षक मिला: " + (item.titleMatched === null || item.pageTitleMatched === null ? "जाँचा नहीं" : (item.titleMatched ?? item.pageTitleMatched) ? "हाँ" : "नहीं") +
                 " | घटना मिली: " + (item.eventMatched ? "हाँ" : "नहीं") +
-                "\\nमिलान वाली प्राथमिक खबर: " + (item.matchedPrimaryTitle || "कोई नहीं") +
+                "\nमिलान वाली प्राथमिक खबर: " + (item.matchedPrimaryTitle || "कोई नहीं") +
                 " | प्रकाशक: " + (item.matchedPrimaryPublisher || "—") +
-                "\\nअस्वीकृति/स्थिति: " + (item.rejectionReason || "कारण उपलब्ध नहीं") +
+                "\nअस्वीकृति/स्थिति: " + (item.rejectionReason || "कारण उपलब्ध नहीं") +
                 " | त्रुटि: " + (item.errorCode || "कोई नहीं");
             }
           }
