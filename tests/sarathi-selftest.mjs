@@ -975,7 +975,6 @@ const currentPrimary = {
   url: "https://publisher-one.example/current",
   publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
   articleFetchStatus: "opened",
-  articleEvidence: "A".repeat(220),
   title: "Foreign investors fret over onerous disclosure rules",
   articleEvidence: "Foreign investors concerned about disclosure requirements and regulatory rules. ".repeat(5),
   corroboratingSources: [
