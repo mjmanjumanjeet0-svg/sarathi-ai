@@ -2000,10 +2000,9 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   // This is discovery-only: the opened original pages must still pass the
   // strict same-event, date, publisher-independence and evidence gates.
   const relevant = ranked.filter(entry =>
-    entry.sharedTitle >= 2 ||
-    entry.sharedEvidence >= 2 ||
+    entry.distinctiveTitle >= 1 ||
     (entry.sharedTitle >= 1 && entry.sharedEvidence >= 1) ||
-    entry.distinctiveTitle >= 1
+    entry.sharedEvidence >= 3
   );
   // Prefer publishers not already represented by the primary articles.
   // Previously, the highest-scoring RSS items could all come from the same
