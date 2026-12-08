@@ -6593,7 +6593,6 @@ export default {
       primaryArticles: newsCrossCheckDiagnostics?.primaryArticles ?? null,
       primaryArticlePages: newsCrossCheckDiagnostics?.primaryArticlePages ?? [],
       primaryDiscoveryAudit: newsCrossCheckDiagnostics?.primaryDiscoveryAudit ?? [],
-      secondaryCandidateAudit: newsCrossCheckDiagnostics?.secondaryCandidateAudit ?? [],
       crossCheckDiagnostics: newsCrossCheckDiagnostics,
       searchCache: search.attempted === true ? "MISS" : "NOT_RUN",
       articlePages: searchResults.map(item => ({
