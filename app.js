@@ -237,6 +237,13 @@ function escapeHTML(value) {
   })[character]);
 }
 
+function formatAuditUrl(value) {
+  return String(value || "")
+    .replace(/(?:\\\\n|\\/n)HTTP:\\s*\\d+.*$/i, "")
+    .replace(/[\\r\\n].*$/s, "")
+    .trim();
+}
+
 function formatInline(text) {
   let safe = escapeHTML(text);
   safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
@@ -1399,7 +1406,7 @@ async function sendMessage(text) {
             for (const [index, item] of diagnostics.primaryDiscoveryAudit.entries()) {
               cleanAnswer += "\nप्राथमिक " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
                 "\nप्रकाशक: " + (item.publisher || "अज्ञात") +
-                "\nURL: " + (item.url || "उपलब्ध नहीं") +
+                "\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं") +
                 " | पेज पढ़ने के लिए चुना: " + (item.selectedForPageRead ? "हाँ" : "नहीं") +
                 " | कारण: " + (item.rejectionReason || "चुना गया");
             }
@@ -1409,7 +1416,7 @@ async function sendMessage(text) {
             for (const [index, item] of diagnostics.secondaryCandidateAudit.entries()) {
               cleanAnswer += "\nदूसरा लेख " + (index + 1) + ": " + (item.title || item.searchTitle || "शीर्षक उपलब्ध नहीं") +
                 "\nप्रकाशक: " + (item.publisher || "अज्ञात") +
-                "\nURL: " + (item.url || "उपलब्ध नहीं") +
+                "\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं") +
                 " | HTTP: " + (item.httpStatus ?? "नहीं खुला") +
                 " | पेज: " + (item.fetchStatus || "NOT_FETCHED") +
                 " | पढ़ा: " + (item.articleRead ? "हाँ" : "नहीं") +
@@ -1454,7 +1461,7 @@ async function sendMessage(text) {
             ", एजेंसी कॉपी " + (diagnostics.agencyAttributionRejected ?? "—") +
             ", मिलती-जुलती कॉपी " + (diagnostics.syndicatedCopyRejected ?? "—") +
             ", जोड़ी में जोड़े " + (diagnostics.attachedCorroborators ?? "—") + ")" +
-            " | भरोसेमंद संबंधित लेख " + (diagnostics.trustedRelevantCandidates ?? "—") +
+            " | विश्वसनीय प्रकाशक वाले RSS उम्मीदवार " + (diagnostics.trustedPublisherCandidates ?? diagnostics.trustedRelevantCandidates ?? "—") +
             " | खुले और पढ़े गए दूसरे स्रोत " + (Array.isArray(diagnostics.secondaryCandidateAudit)
               ? diagnostics.secondaryCandidateAudit.filter(item => item.fetchStatus === "opened" && item.articleRead === true).length
               : (diagnostics.openedCandidates ?? "—")) +
@@ -1467,7 +1474,7 @@ async function sendMessage(text) {
               cleanAnswer += "\nलेख " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
                 "\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") +
                 " | खोज तारीख: " + (item.publishedAt || "उपलब्ध नहीं") +
-                "\nURL: " + (item.url || "उपलब्ध नहीं") +
+                "\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं") +
                 "\nHTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") +
                 " | स्थिति: " + (item.fetchStatus || "NOT_FETCHED") +
                 " | लेख पढ़ा: " + (item.articleRead ? "हाँ" : "नहीं") +
@@ -1489,16 +1496,16 @@ async function sendMessage(text) {
               " | संख्या: " + (pair.sharedTokenCount ?? 0) +
               " | समानता: " + (pair.overlapPercent ?? 0) + "%";
           } else {
-            cleanAnswer += "\\n\\nसबसे नज़दीकी घटना-मिलान: कोई शीर्षक-जोड़ी दर्ज नहीं हुई।";
+            cleanAnswer += "\n\\nसबसे नज़दीकी घटना-मिलान: कोई शीर्षक-जोड़ी दर्ज नहीं हुई।";
           }
           if (Array.isArray(diagnostics.crossCheckTargetTitles) && diagnostics.crossCheckTargetTitles.length) {
-            cleanAnswer += "\\nमुख्य खबरों के जाँच लक्ष्य: " + diagnostics.crossCheckTargetTitles.join(" || ");
+            cleanAnswer += "\nमुख्य खबरों के जाँच लक्ष्य: " + diagnostics.crossCheckTargetTitles.join(" || ");
           }
           if (diagnostics.crossCandidateStageCounts && typeof diagnostics.crossCandidateStageCounts === "object") {
             const stages = diagnostics.crossCandidateStageCounts;
-            cleanAnswer += "\\nदूसरे स्रोतों का चरणवार हिसाब: RSS परिणाम " + (stages.rssResults ?? "—") +
+            cleanAnswer += "\nदूसरे स्रोतों का चरणवार हिसाब: RSS परिणाम " + (stages.rssResults ?? "—") +
               ", यूनिक URL " + (stages.uniqueUrls ?? "—") +
-              ", भरोसेमंद प्रकाशक " + (stages.trustedPublisher ?? "—") +
+              ", विश्वसनीय प्रकाशक वाले उम्मीदवार " + (stages.trustedPublisher ?? "—") +
               ", मुख्य URL से अलग " + (stages.distinctFromPrimary ?? "—") +
               ", एजेंसी कॉपी हटाई " + (stages.rejectedAsWireCopy ?? "—") +
               ", रैंकिंग के बाद चुने " + (stages.rankedCandidates ?? "—") +
@@ -1506,7 +1513,7 @@ async function sendMessage(text) {
               ", तारीख पास " + (stages.secondaryDatePassed ?? "—") +
               ", शीर्षक जाँचे " + (stages.secondaryTitleMatched ?? "—");
             const ranking = stages.ranking || {};
-            cleanAnswer += "\\nउम्मीदवार रैंकिंग: कुल " + (ranking.eligibleCandidates ?? "—") +
+            cleanAnswer += "\nउम्मीदवार रैंकिंग: कुल " + (ranking.eligibleCandidates ?? "—") +
               ", प्रासंगिकता पास " + (ranking.relevancePassedCandidates ?? "—") +
               ", कम प्रासंगिकता से हटे " + (ranking.rejectedForLowRelevance ?? "—") +
               ", स्वतंत्र प्रकाशक वाले " + (ranking.independentPublisherCandidates ?? "—") +
@@ -1514,13 +1521,13 @@ async function sendMessage(text) {
               ", प्रकाशक सीमा से हटे " + (ranking.rejectedByPublisherCap ?? "—") +
               ", fetch सीमा से हटे " + (ranking.rejectedByFetchLimit ?? "—");
             if (Array.isArray(ranking.selectedArticles) && ranking.selectedArticles.length) {
-              cleanAnswer += "\\nचुने गए दूसरे लेख:" + ranking.selectedArticles.map((item, index) =>
-                "\\n" + (index + 1) + ". " + (item.publisher || "अज्ञात") + " — " + (item.title || "शीर्षक उपलब्ध नहीं")
+              cleanAnswer += "\nचुने गए दूसरे लेख:" + ranking.selectedArticles.map((item, index) =>
+                "\n" + (index + 1) + ". " + (item.publisher || "अज्ञात") + " — " + (item.title || "शीर्षक उपलब्ध नहीं")
               ).join("");
             }
             if (Array.isArray(ranking.perPrimary) && ranking.perPrimary.length) {
-              cleanAnswer += "\\nप्रति-प्राथमिक खबर रैंकिंग:" + ranking.perPrimary.map((item, index) =>
-                "\\n" + (index + 1) + ". " + (item.primaryTitle || "शीर्षक उपलब्ध नहीं") +
+              cleanAnswer += "\nप्रति-प्राथमिक खबर रैंकिंग:" + ranking.perPrimary.map((item, index) =>
+                "\n" + (index + 1) + ". " + (item.primaryTitle || "शीर्षक उपलब्ध नहीं") +
                 " | योग्य " + (item.eligibleCandidates ?? 0) +
                 " | प्रासंगिक " + (item.relevancePassedCandidates ?? 0) +
                 " | चुने " + (item.selectedCandidates ?? 0) +
@@ -1535,8 +1542,8 @@ async function sendMessage(text) {
             const primaryGateAudit = diagnostics.primaryCandidateGateAudit ||
               executionDiagnostics.primaryCandidateGateAudit || [];
             if (Array.isArray(primaryGateAudit) && primaryGateAudit.length) {
-              cleanAnswer += "\\nप्राथमिक लेख स्वीकृति-जाँच:" + primaryGateAudit.map((item, index) =>
-                "\\n" + (index + 1) + ". " + (item.title || "शीर्षक उपलब्ध नहीं") +
+              cleanAnswer += "\nप्राथमिक लेख स्वीकृति-जाँच:" + primaryGateAudit.map((item, index) =>
+                "\n" + (index + 1) + ". " + (item.title || "शीर्षक उपलब्ध नहीं") +
                 " | पेज: " + (item.fetchStatus || "अज्ञात") +
                 " | पाठ: " + (item.evidenceLength ?? 0) +
                 " | स्वीकार: " + (item.acceptedAsPrimary ? "हाँ" : "नहीं") +
@@ -1650,7 +1657,7 @@ async function sendMessage(text) {
         for (const [index, item] of diagnostics.articlePages.entries()) {
           cleanAnswer += "\nमुख्य लेख " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
             "\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") +
-            "\nURL: " + (item.url || "उपलब्ध नहीं") +
+            "\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं") +
             "\nHTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") +
             " | fetch: " + (item.fetchStatus || "NOT_FETCHED") +
             " | लेख पढ़ा: " + (item.articleRead === true ? "हाँ" : "नहीं") +
@@ -1666,7 +1673,7 @@ async function sendMessage(text) {
           cleanAnswer += "\nदूसरा लेख " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
             "\nमुख्य खबर: " + (item.primaryTitle || "उपलब्ध नहीं") +
             "\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") +
-            "\nURL: " + (item.url || "उपलब्ध नहीं") +
+            "\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं") +
             "\nHTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") +
             " | fetch: " + (item.fetchStatus || "NOT_FETCHED") +
             " | लेख पढ़ा: " + (item.articleRead === true ? "हाँ" : "नहीं") +
