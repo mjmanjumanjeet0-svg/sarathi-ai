@@ -1890,6 +1890,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     "today", "says", "said", "after", "over", "for", "the", "a", "an", "to",
     "of", "in", "on", "at", "as", "with", "from", "by", "report", "reports",
     "government", "official", "state", "minister", "ministry", "देश", "सरकार",
+    "crore", "lakhs", "lakh", "rupees", "police", "court", "case", "security", "attack", "incident", "reporting",
     "कहा", "बताया", "बुधवार", "मंगलवार", "सोमवार", "गुरुवार", "शुक्रवार"
   ]);
   const tokensFor = value => new Set(cleanText(value || "")
@@ -1909,6 +1910,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     let bestSharedEvidence = 0;
     for (const primary of primaryProfiles) {
       const titleShared = [...candidateTitle].filter(token => primary.title.has(token));
+      const distinctiveTitle = titleShared.filter(token => token.length >= 5);
       const evidenceShared = [...candidateEvidence].filter(token => primary.evidence.has(token));
       const distinctiveEvidence = evidenceShared.filter(token => token.length >= 4);
       // RSS descriptions frequently identify the event more clearly than a
@@ -1923,7 +1925,14 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
         bestSharedEvidence = distinctiveEvidence.length;
       }
     }
-    return { item, index, score: bestScore, sharedTitle: bestSharedTitle, sharedEvidence: bestSharedEvidence };
+    return {
+      item, index, score: bestScore, sharedTitle: bestSharedTitle,
+      sharedEvidence: bestSharedEvidence,
+      distinctiveTitle: bestSharedTitle > 0
+        ? [...candidateTitle].filter(token => token.length >= 5 &&
+            primaryProfiles.some(primary => primary.title.has(token))).length
+        : 0
+    };
   });
   ranked.sort((a, b) =>
     b.score - a.score ||
@@ -1933,13 +1942,16 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   );
   // Do not spend original-page fetches on unrelated RSS items. A single
   // broad word (for example a state name or "coal") is not an event match.
-  // Require multiple title anchors, multiple evidence anchors, or support
-  // from both title and evidence. This is discovery filtering only; all
-  // corroboration gates still run against the opened original pages.
+  // One distinctive headline anchor (for example a cyclone or place name)
+  // may justify opening a candidate page when RSS descriptions are sparse.
+  // Generic terms such as "crore", "police" and "court" are excluded above.
+  // This is discovery-only: the opened original pages must still pass the
+  // strict same-event, date, publisher-independence and evidence gates.
   const relevant = ranked.filter(entry =>
     entry.sharedTitle >= 2 ||
     entry.sharedEvidence >= 2 ||
-    (entry.sharedTitle >= 1 && entry.sharedEvidence >= 1)
+    (entry.sharedTitle >= 1 && entry.sharedEvidence >= 1) ||
+    entry.distinctiveTitle >= 1
   );
   // Prefer publishers not already represented by the primary articles.
   // Previously, the highest-scoring RSS items could all come from the same
