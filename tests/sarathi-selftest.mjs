@@ -781,6 +781,21 @@ assert.equal(localAwareRelevantFilter("भारत की आज की खब�
 assert.equal(localAwareRelevantFilter("भारत की आज की खबरें बताओ", [biharLocalStory], false, "India", true).length, 1,
   "trusted publisher candidates with alternate headlines must reach original-page reading before India scope is enforced");
 
+const candidateAuditStart = source.indexOf("function auditNewsSearchCandidates(query, results, allowGlobalNews = false, requestedScope = \"India\", deferIndiaScopeCheck = false) {");
+const candidateAuditEnd = source.indexOf("\n}\n", candidateAuditStart);
+assert.ok(candidateAuditStart >= 0 && candidateAuditEnd > candidateAuditStart, "initial candidate filter audit must exist");
+const auditCandidates = new Function("URL", "cleanText", "isIndiaFocusedNewsItem", source.slice(candidateAuditStart, candidateAuditEnd + 3) + "\nreturn auditNewsSearchCandidates;")(
+  URL, value => String(value || ""), item => /india|भारतीय|भारत/i.test(String(item.title || "") + " " + String(item.snippet || ""))
+);
+const candidateAudit = auditCandidates("आज भारत की 2 ताज़ा खबरें खोजो", [
+  { title: "District school opens new lab", url: "https://indianexpress.com/article/cities/patna/school-lab/", publisher: "indianexpress.com" },
+  { title: "Latest news live updates", url: "https://ndtv.com/india-news/live-updates/", publisher: "ndtv.com" },
+  { title: "A fresh report", url: "https://unknown.example/story", publisher: "unknown.example" }
+], false, "India", true);
+assert.deepEqual(candidateAudit.map(item => item.reason), ["ACCEPTED", "LIVE_BLOG_OR_ROUNDUP", "UNTRUSTED_PUBLISHER_DOMAIN"],
+  "candidate audit must explain why each initial search result was accepted or rejected");
+
+
 console.log("\nSarathi Worker self-test: court-news regression checks passed.");
 
 const partyParserStart = source.indexOf("function courtRecordPartyNames(value) {");
