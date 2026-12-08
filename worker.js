@@ -5286,6 +5286,48 @@ export default {
             attachedCorroborators: groupingDiagnostics.attachedCorroborators || 0,
             trustedRelevantCandidates: relevantCrossCandidates.length,
             fetchedCandidates: enrichedCrossCandidates.length,
+            candidateAudit: uniqueCrossCandidates.map(candidate => {
+              const key = canonicalNewsUrl(candidate.url);
+              const fetched = enrichedCrossCandidates.find(item => canonicalNewsUrl(item.url) === key);
+              const relevant = relevantCrossCandidates.some(item => canonicalNewsUrl(item.url) === key);
+              const ranked = rankedCrossCandidates.some(item => canonicalNewsUrl(item.url) === key);
+              const primaryMatch = baseItems.find(primary => hasStrongEventMatch(primary, fetched || candidate));
+              const samePublisher = baseItems.some(primary =>
+                getNewsPublisherKey(primary.url || "") === getNewsPublisherKey(candidate.url || "")
+              );
+              const wireAgency = detectNewsWireAgency(fetched || candidate) || "";
+              let rejectionReason = "";
+              if (!relevant) rejectionReason = "प्रासंगिकता/विश्वसनीय प्रकाशक फ़िल्टर में अस्वीकृत";
+              else if (baseUrls.has(key)) rejectionReason = "मुख्य लेख का डुप्लिकेट URL";
+              else if (samePublisher) rejectionReason = "मुख्य लेख जैसा ही प्रकाशक";
+              else if (wireAgency) rejectionReason = "समाचार एजेंसी/सिंडिकेटेड कॉपी: " + wireAgency;
+              else if (!ranked) rejectionReason = "पेज-जाँच के लिए रैंक/चयन नहीं हुआ";
+              else if (!fetched) rejectionReason = "पेज fetch नहीं हुआ";
+              else if (fetched.articleFetchStatus !== "opened" || fetched.articleBodyRead !== true) rejectionReason = "मूल लेख खुला/पढ़ा नहीं गया";
+              else if (cleanText(fetched.articleEvidence || "").length < 180) rejectionReason = "लेख-साक्ष्य 180 अक्षरों से कम";
+              else if (filterFreshNewsResults([fetched], Date.now(), userText).length === 0) rejectionReason = "निर्धारित ताज़गी/तारीख़ सीमा से बाहर";
+              else if (isNewsResultPageTitleMismatch(fetched)) rejectionReason = "पेज शीर्षक खोज शीर्षक से मेल नहीं खाता";
+              else if (!primaryMatch) rejectionReason = "मुख्य घटना से पर्याप्त तथ्य/शीर्षक मिलान नहीं";
+              return {
+                title: cleanText(candidate.title || "").slice(0, 180),
+                url: candidate.url || "",
+                publisher: candidate.publisher || getNewsPublisherKey(candidate.url || ""),
+                publishedAt: candidate.publishedAt || candidate.published_at || null,
+                relevanceAccepted: relevant,
+                pageFetchAttempted: ranked,
+                httpStatus: fetched?.articleHttpStatus ?? null,
+                fetchStatus: fetched?.articleFetchStatus || "NOT_FETCHED",
+                articleRead: fetched?.articleBodyRead === true,
+                pageTitle: cleanText(fetched?.pageTitle || "").slice(0, 180) || null,
+                titleMatched: fetched?.pageTitle ? !isNewsResultPageTitleMismatch(fetched) : null,
+                eventMatchedPrimary: primaryMatch ? cleanText(primaryMatch.title || "").slice(0, 160) : null,
+                qualified: Boolean(primaryMatch && fetched && fetched.articleFetchStatus === "opened" &&
+                  fetched.articleBodyRead === true && cleanText(fetched.articleEvidence || "").length >= 180 &&
+                  !isNewsResultPageTitleMismatch(fetched) &&
+                  filterFreshNewsResults([fetched], Date.now(), userText).length > 0 && !samePublisher && !wireAgency),
+                rejectionReason: rejectionReason || "घटना-मिलान मिला; अंतिम corroboration gate लागू"
+              };
+            }),
             openedCandidates: enrichedCrossCandidates.filter(item =>
               item.articleFetchStatus === "opened" && item.articleBodyRead === true
             ).length,
@@ -6558,6 +6600,21 @@ export default {
           " | शीर्षक मिलान: " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं") +
           " | Cache: " + item.cache +
           " | Error: " + (item.errorCode || "कोई दर्ज त्रुटि नहीं")
+      ]),
+      "सभी द्वितीयक उम्मीदवारों का ऑडिट:",
+      ...(newsCrossCheckDiagnostics?.candidateAudit || []).flatMap((item, index) => [
+        "उम्मीदवार " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं"),
+        "URL: " + item.url,
+        "प्रकाशक: " + item.publisher + " | प्रकाशित: " + (item.publishedAt || "उपलब्ध नहीं"),
+        "प्रासंगिक: " + (item.relevanceAccepted ? "हाँ" : "नहीं") +
+          " | Fetch: " + (item.pageFetchAttempted ? "किया" : "नहीं") +
+          " | HTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") +
+          " | पेज: " + item.fetchStatus + " | लेख पढ़ा: " + (item.articleRead ? "हाँ" : "नहीं"),
+        "पेज शीर्षक: " + (item.pageTitle || "उपलब्ध नहीं") +
+          " | शीर्षक मिलान: " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं") +
+          " | घटना-मिलान: " + (item.eventMatchedPrimary || "नहीं") +
+          " | योग्य: " + (item.qualified ? "हाँ" : "नहीं") +
+          " | अस्वीकृति/स्थिति: " + item.rejectionReason
       ]),
       "दूसरी रिपोर्टों के पेज-जाँच लॉग:",
       ...newsExecutionDiagnostics.crossCheckArticlePages.flatMap((item, index) => [
