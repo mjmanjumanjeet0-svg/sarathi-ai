@@ -12,6 +12,10 @@ assert.equal(strictUiDetector.test(strictUiPrompt), true,
   "UI strict-mode detector must recognize कम-से-कम दो अलग-अलग समाचार संस्थानों");
 assert.match(appSource, /data\.newsExecutionDiagnostics && typeof data\.newsExecutionDiagnostics === "object"/,
   "UI strict-mode gate must recognize execution diagnostics as well as cross-check diagnostics");
+assert.match(appSource, /const normalizedRaw = String\(raw \|\| ""\)\.replace\(\/\\\\\\\\n\/g, "\\n"\)/,
+  "UI must convert escaped newline sequences from Worker responses into real line breaks");
+assert.match(appSource, /function formatAuditUrl\(value\)/,
+  "strict audit URLs must pass through the URL cleanup helper");
 assert.match(appSource, /data\.sources = \[\];/,
   "UI must suppress all fallback source links for strict confirmation requests");
 assert.match(source, /const matchedPrimary = fetched \? rawBaseItems\.find\(primary =>/,
@@ -1384,6 +1388,11 @@ const expandedQueries = buildNewsCrossCheckQueries({
 assert.equal(expandedQueries.length, 2, "cross-check should try a bounded term query and headline phrase query");
 assert.match(expandedQueries[0], /delimitation/i, "expanded term query must preserve the distinctive event term");
 assert.match(expandedQueries[1], /^".+"$/, "second query must use the original headline phrase");
+const strictPrimaryDiscoveryStart = source.indexOf("const primaryDiscoveryCandidates = filterRelevantSearchResults(");
+const strictPrimaryDiscoveryEnd = source.indexOf(";", strictPrimaryDiscoveryStart);
+assert.ok(strictPrimaryDiscoveryStart >= 0 && strictPrimaryDiscoveryEnd > strictPrimaryDiscoveryStart);
+assert.match(source.slice(strictPrimaryDiscoveryStart, strictPrimaryDiscoveryEnd), /\\],\s*false,\s*requestedNewsScope/,
+  "strict India primary discovery must enforce the requested geography instead of admitting global headlines");
 assert.match(source, /const rssPrimaryDiscovery = await searchPublisherRssFallback\(\)/,
   "independent-news cross-check must use publisher-operated RSS");
 assert.match(source, /for \(const primary of crossCheckTargets\)[\s\S]*?rankNewsCrossCheckCandidates\(\s*crossCandidates, \[primary\], 4, localRankingDiagnostics\s*\)/,
