@@ -1388,6 +1388,7 @@ async function sendMessage(text) {
         /(?:मूल लेख|मूल रिपोर्ट).{0,80}(?:दो|2|अलग|स्वतंत्र).{0,50}(?:मिलान|जाँच|जांच|पुष्टि)/i.test(prompt) ||
         /प्रमाण.{0,35}पर्याप्त.{0,65}(?:खबर|समाचार).{0,30}(?:मत|नहीं).{0,24}(?:दिखाओ|दिखाना|जोड़ो|बताओ)/i.test(prompt) ||
         /प्रत्येक\s+खबर.{0,60}मूल\s+स्रोत.{0,60}सत्यापन/i.test(prompt);
+      const diagnostics = data.newsCrossCheckDiagnostics || data.newsExecutionDiagnostics;
       if (requiresIndependentConfirmation) {
         cleanAnswer = "आपकी शर्त के अनुसार मूल लेखों से पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।";
         // Fail closed at the final UI boundary even when only execution diagnostics or raw fallback candidates are present.
@@ -1420,7 +1421,6 @@ async function sendMessage(text) {
             }
           }
         data.sources = [];
-        const diagnostics = data.newsCrossCheckDiagnostics || data.newsExecutionDiagnostics;
         if (diagnostics && typeof diagnostics === "object") {
           const gdeltStatuses = Array.isArray(diagnostics.gdeltHttpStatuses) && diagnostics.gdeltHttpStatuses.length
             ? diagnostics.gdeltHttpStatuses.join("/")
