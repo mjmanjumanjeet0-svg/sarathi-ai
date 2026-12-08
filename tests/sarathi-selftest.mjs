@@ -1835,6 +1835,10 @@ assert.ok(source.includes("const rssPrimaryDiscovery = await searchPublisherRssF
   source.includes("rssCrossCheck.results || []") &&
   source.includes("const gdeltResponses = [];"),
   "strict independent-news cross-check must combine publisher RSS with a bounded GDELT lookup");
+assert.ok(source.includes("प्रारंभिक समूह-मिलान (पुष्टि नहीं)") &&
+  source.includes("प्रारंभिक समूह में संलग्न लेख (पुष्टि नहीं)"),
+  "user-facing diagnostics must distinguish preliminary grouping from independently verified corroboration");
+
 assert.ok(source.includes("News cross-check diagnostics") &&
   source.includes("qualifiedPairs:") &&
   source.includes("gdeltHttpStatuses:") &&
