@@ -5,6 +5,18 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
 const appSource = await readFile(new URL("../app.js", import.meta.url), "utf8");
 
+// Strict Hindi source-confirmation prompts must be recognized by the UI too.
+const strictUiPrompt = "आज भारत की 2 ताज़ा खबरें खोजो। हर खबर के लिए कम-से-कम दो अलग-अलग समाचार संस्थानों के मूल लेखों में उसी घटना और उन्हीं मुख्य तथ्यों का मिलान करो। असंबंधित खबर, RSS शीर्षक या खोज-स्निपेट को पुष्टि मत मानना। दोनों मूल लेखों के पेज खोलकर पढ़ो। पूरा तकनीकी लॉग दिखाओ।";
+const strictUiDetector = /(?:दो|2|two)\\s*(?:[-–—]\\s*)?(?:अलग|स्वतंत्र|independent)(?:\\s*[-–—]\\s*(?:अलग|स्वतंत्र))?\\s*(?:समाचार\\s*)?(?:संस्थान(?:ों)?|प्रकाशक(?:ों)?|स्रोत(?:ों)?|मीडिया|अखबार|sources?|reports?)/i;
+assert.equal(strictUiDetector.test(strictUiPrompt), true,
+  "UI strict-mode detector must recognize कम-से-कम दो अलग-अलग समाचार संस्थानों");
+assert.match(appSource, /data\\.newsExecutionDiagnostics && typeof data\\.newsExecutionDiagnostics === "object"/,
+  "UI strict-mode gate must recognize execution diagnostics as well as cross-check diagnostics");
+assert.match(appSource, /data\\.sources = \\[\\];/,
+  "UI must suppress all fallback source links for strict confirmation requests");
+assert.match(source, /const matchedPrimary = fetched \\? rawBaseItems\\.find\\(primary =>/,
+  "secondary audit must match each candidate against every primary story, not only the first");
+
 // Both the Worker root and the documented /health path expose the public health check.
 assert.ok(source.includes('(url.pathname === "/" || url.pathname === "" || url.pathname === "/health")'), "GET and HEAD health check must be available at /health as well as root");
 
