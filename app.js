@@ -1513,6 +1513,31 @@ async function sendMessage(text) {
                 "\\n" + (index + 1) + ". " + (item.publisher || "अज्ञात") + " — " + (item.title || "शीर्षक उपलब्ध नहीं")
               ).join("");
             }
+            if (Array.isArray(ranking.perPrimary) && ranking.perPrimary.length) {
+              cleanAnswer += "\\nप्रति-प्राथमिक खबर रैंकिंग:" + ranking.perPrimary.map((item, index) =>
+                "\\n" + (index + 1) + ". " + (item.primaryTitle || "शीर्षक उपलब्ध नहीं") +
+                " | योग्य " + (item.eligibleCandidates ?? 0) +
+                " | प्रासंगिक " + (item.relevancePassedCandidates ?? 0) +
+                " | चुने " + (item.selectedCandidates ?? 0) +
+                " | स्वतंत्र प्रकाशक " + (item.independentPublisherCandidates ?? 0) +
+                (Array.isArray(item.selectedArticles) && item.selectedArticles.length
+                  ? " | लेख: " + item.selectedArticles.map(article =>
+                      (article.publisher || "अज्ञात") + " — " + (article.title || "शीर्षक नहीं")
+                    ).join("; ")
+                  : " | कोई उम्मीदवार चयनित नहीं")
+              ).join("");
+            }
+            const primaryGateAudit = diagnostics.primaryCandidateGateAudit ||
+              executionDiagnostics.primaryCandidateGateAudit || [];
+            if (Array.isArray(primaryGateAudit) && primaryGateAudit.length) {
+              cleanAnswer += "\\nप्राथमिक लेख स्वीकृति-जाँच:" + primaryGateAudit.map((item, index) =>
+                "\\n" + (index + 1) + ". " + (item.title || "शीर्षक उपलब्ध नहीं") +
+                " | पेज: " + (item.fetchStatus || "अज्ञात") +
+                " | पाठ: " + (item.evidenceLength ?? 0) +
+                " | स्वीकार: " + (item.acceptedAsPrimary ? "हाँ" : "नहीं") +
+                " | कारण: " + (item.rejectionReason || "स्वीकृत")
+              ).join("");
+            }
         }
       } else {
         // Preserve real source links for ordinary searches, but label them as
