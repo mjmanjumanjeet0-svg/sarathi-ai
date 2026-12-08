@@ -1383,8 +1383,8 @@ function hasUnsupportedNewsLocationClaim(generatedText, sourceEvidence) {
     /(?:पटना|patna)/i, /(?:सिवान|siwan)/i, /(?:रांची|ranchi)/i,
     /(?:मुंबई|mumbai)/i, /(?:दिल्ली|नई दिल्ली|new delhi|delhi)/i,
     /(?:कोलकाता|kolkata)/i, /(?:चेन्नई|chennai)/i, /(?:बेंगलुरु|बेंगलुरू|bengaluru|bangalore)/i,
-    /(?:बिहार|bihar)/i, /(?:झारखंड|jharkhand)/i, /(?:उत्तर प्रदेश|uttar pradesh)/i,
-    /(?:नेपाल|nepal)/i, /(?:बांग्लादेश|bangladesh)/i, /(?:पाकिस्तान|pakistan)/i,
+    /(?:बिहार|bihar)/i, /(?:झारखंड|jharkhand)/i, /(?:उत्तर प्रदेश|uttar pradesh)/i, /(?:तमिलनाडु|tamil\\s*nadu)/i, /(?:चेंगलपट्टू|chengalpattu)/i,
+    /(?:नेपाल|nepal)/i, /(?:श्रीलंका|sri\\s*lanka)/i, /(?:बांग्लादेश|bangladesh)/i, /(?:पाकिस्तान|pakistan)/i,
     /(?:चीन|china)/i, /(?:रूस|रशिया|russia)/i, /(?:यूक्रेन|ukraine)/i,
     /(?:इजराइल|इज़राइल|israel)/i, /(?:गाजा|ग़ाज़ा|gaza)/i, /(?:ईरान|iran)/i,
     /(?:अमेरिका|संयुक्त राज्य|united states|\bUSA\b)/i
@@ -6348,7 +6348,25 @@ export default {
         titleMatched: item.pageTitle ? !isNewsResultPageTitleMismatch(item) : null,
         cache: item.articleCacheStatus || "NOT_FETCHED",
         errorCode: item.articleFetchError || null
-      }))
+      })),
+      // Log every secondary original page separately from primary discovery.
+      crossCheckArticlePages: searchResults.flatMap(primary =>
+        (Array.isArray(primary.corroboratingSources) ? primary.corroboratingSources : []).map(source => ({
+          primaryTitle: cleanText(primary.title || "").slice(0, 180),
+          title: cleanText(source.title || "").slice(0, 180),
+          url: source.url || "",
+          publisher: source.publisher || "",
+          publishedAt: source.publishedAt || "",
+          httpStatus: source.articleHttpStatus ?? null,
+          fetchStatus: source.articleFetchStatus || "NOT_FETCHED",
+          articleRead: source.articleBodyRead === true,
+          pageTitle: source.pageTitle || null,
+          titleMatched: source.pageTitle ? !isNewsResultPageTitleMismatch(source) : null,
+          eventQualified: getQualifiedNewsCorroborators({ ...primary, corroboratingSources: [source] }).length > 0,
+          cache: source.articleCacheStatus || "NOT_FETCHED",
+          errorCode: source.articleFetchError || null
+        }))
+      )
     } : null;
     const diagnosticLines = newsExecutionDiagnostics ? [
       "",
@@ -6365,12 +6383,24 @@ export default {
       "स्वीकृत मूल लेख: " + newsExecutionDiagnostics.acceptedArticleCount,
       "Search Cache: " + newsExecutionDiagnostics.searchCache,
       ...newsExecutionDiagnostics.articlePages.flatMap((item, index) => [
-        "लेख " + (index + 1) + ": " + item.url,
+        "मुख्य लेख " + (index + 1) + ": " + item.url,
         "HTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") + " | स्थिति: " + item.fetchStatus +
           " | लेख पढ़ा: " + (item.articleRead ? "हाँ" : "नहीं") +
           " | शीर्षक मिलान: " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं") +
           " | Cache: " + item.cache +
           " | Error: " + (item.errorCode || "कोई दर्ज त्रुटि नहीं")
+      ]),
+      "दूसरी रिपोर्टों के पेज-जाँच लॉग:",
+      ...newsExecutionDiagnostics.crossCheckArticlePages.flatMap((item, index) => [
+        "दूसरी रिपोर्ट " + (index + 1) + ": " + item.url,
+        "मुख्य खबर: " + item.primaryTitle,
+        "उम्मीदवार शीर्षक: " + item.title,
+        "प्रकाशक: " + item.publisher + " | प्रकाशित: " + (item.publishedAt || "उपलब्ध नहीं"),
+        "HTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") + " | स्थिति: " + item.fetchStatus +
+          " | लेख पढ़ा: " + (item.articleRead ? "हाँ" : "नहीं") +
+          " | पेज शीर्षक मिलान: " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं") +
+          " | घटना-मिलान योग्य: " + (item.eventQualified ? "हाँ" : "नहीं") +
+          " | Cache: " + item.cache + " | Error: " + (item.errorCode || "कोई दर्ज त्रुटि नहीं")
       ])
     ] : [];
     const responseReply = isNewsExecutionLogQuery(userText)
