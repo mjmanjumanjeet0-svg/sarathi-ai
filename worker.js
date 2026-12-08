@@ -4979,7 +4979,7 @@ export default {
         const primaryDiscoveryCandidates = filterRelevantSearchResults(
           userText,
           [...searchResults, ...(rssPrimaryDiscovery.results || [])],
-          true,
+          false,
           requestedNewsScope || "India"
         );
         const freshPrimaryDiscoveryCandidates = sortNewsByPublicationTime(
