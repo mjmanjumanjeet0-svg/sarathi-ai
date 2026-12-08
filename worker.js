@@ -5366,7 +5366,7 @@ export default {
                 ", एजेंसी कॉपी " + newsCrossCheckDiagnostics.agencyAttributionRejected +
                 ", मिलती-जुलती कॉपी " + newsCrossCheckDiagnostics.syndicatedCopyRejected +
                 ", प्रारंभिक समूह में संलग्न लेख (पुष्टि नहीं) " + newsCrossCheckDiagnostics.attachedCorroborators + ")" +
-                " | भरोसेमंद संबंधित लेख " + newsCrossCheckDiagnostics.trustedRelevantCandidates +
+                " | प्रारंभिक प्रासंगिकता/प्रकाशक फ़िल्टर पास उम्मीदवार (पेज-पुष्टि नहीं) " + newsCrossCheckDiagnostics.trustedRelevantCandidates +
                 " | खुले और पढ़े गए लेख " + newsCrossCheckDiagnostics.openedCandidates +
                 " | ताज़ा लेख " + newsCrossCheckDiagnostics.freshCandidates +
                 " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + newsCrossCheckDiagnostics.qualifiedPairs +
