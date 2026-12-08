@@ -1083,6 +1083,12 @@ assert.equal(requestsIndependentNewsConfirmation("verify with two independent so
   "English request for two independent sources must trigger cross-checking");
 assert.equal(requestsIndependentNewsConfirmation("आज की ताज़ा खबरें बताओ"), false,
   "ordinary news requests must not trigger additional cross-check searches");
+assert.equal(requestsIndependentNewsConfirmation("आज भारत की 2 ताज़ा खबरें खोजो। हर खबर के लिए कम-से-कम दो अलग-अलग समाचार संस्थानों के मूल लेखों में उसी घटना और उन्हीं मुख्य तथ्यों का मिलान करो।"), true,
+  "Hindi minimum-two-publishers wording with अलग-अलग and fact matching must trigger strict corroboration");
+assert.equal(requestsIndependentNewsConfirmation("तथ्यों का मिलान करो और दोनों मूल लेख पढ़ो"), true,
+  "explicit original-article fact matching must trigger strict corroboration");
+assert.match(source, /newsCrossCheckDiagnostics\?\.secondaryCandidateAudit\s*\|\|\s*\[\]/,
+  "full secondary-candidate audit must render from the populated diagnostic field");
 
 const fallbackStart = source.indexOf("function formatNewsFallbackEntry(item, index) {");
 const fallbackEnd = source.indexOf("\n\nfunction hasUnsupportedNumericClaim", fallbackStart);
