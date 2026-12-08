@@ -1391,7 +1391,7 @@ assert.match(expandedQueries[1], /^".+"$/, "second query must use the original h
 const strictPrimaryDiscoveryStart = source.indexOf("const primaryDiscoveryCandidates = filterRelevantSearchResults(");
 const strictPrimaryDiscoveryEnd = source.indexOf(";", strictPrimaryDiscoveryStart);
 assert.ok(strictPrimaryDiscoveryStart >= 0 && strictPrimaryDiscoveryEnd > strictPrimaryDiscoveryStart);
-assert.match(source.slice(strictPrimaryDiscoveryStart, strictPrimaryDiscoveryEnd), /\\],\s*false,\s*requestedNewsScope/,
+assert.ok(source.slice(strictPrimaryDiscoveryStart, strictPrimaryDiscoveryEnd).includes('          false,\n          requestedNewsScope'),
   "strict India primary discovery must enforce the requested geography instead of admitting global headlines");
 assert.match(source, /const rssPrimaryDiscovery = await searchPublisherRssFallback\(\)/,
   "independent-news cross-check must use publisher-operated RSS");
