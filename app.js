@@ -239,7 +239,7 @@ function escapeHTML(value) {
 
 function formatAuditUrl(value) {
   return String(value || "")
-    .replace(/(?:\\n|\/n)HTTP:\s*\d+.*$/i, "")
+    .replace(/(?:\\n|\/n|\\\/n)HTTP:\s*\d+[\s\S]*$/i, "")
     .replace(/[\r\n].*$/s, "")
     .trim();
 }
@@ -261,7 +261,8 @@ function formatInline(text) {
   return safe;
 }
 function formatText(raw) {
-  const lines = String(raw || "").replace(/\r/g, "").split("\n");
+  const normalizedRaw = String(raw || "").replace(/\\n/g, "\n").replace(/\r/g, "");
+  const lines = normalizedRaw.split("\n");
   const output = [];
   let listType = null;
   let codeMode = false;
