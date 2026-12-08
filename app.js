@@ -1604,11 +1604,43 @@ async function sendMessage(text) {
         "Fallback Error: " + (diagnostics.fallbackErrorCode || searchDiagnostics.fallbackErrorCode || "कोई दर्ज त्रुटि नहीं"),
         "कच्चे खोज परिणाम: " + (diagnostics.rawSearchResultCount ?? searchDiagnostics.rawResultCount ?? "—"),
         "प्रारंभिक प्रासंगिकता फ़िल्टर के बाद लेख: " + (searchDiagnostics.acceptedAfterRelevanceFilter ?? "—"),
-        "स्वीकृत मूल लेख: " + (diagnostics.acceptedArticleCount ?? "—"),
+        "मुख्य लेख परिणाम (अंतिम फ़िल्टर के बाद): " + (diagnostics.acceptedArticleCount ?? "—"),
         "Search Cache: " + (diagnostics.searchCache || "उपलब्ध नहीं"),
         "हर उम्मीदवार पेज का लॉग: " + (diagnostics.articlePageLogNote || (diagnostics.articlePageLogsAvailable ? "उपलब्ध" : "इस चरण में उपलब्ध नहीं"))
       ];
       cleanAnswer = cleanAnswer.trim() + "\n\n" + auditLines.join("\n");
+
+      // Show the per-URL evidence that the Worker already collected. A count
+      // alone must never imply that an original publisher page was opened/read.
+      if (Array.isArray(diagnostics.articlePages) && diagnostics.articlePages.length) {
+        cleanAnswer += "\\n\\nमुख्य लेखों के मूल पेज का विवरण:";
+        for (const [index, item] of diagnostics.articlePages.entries()) {
+          cleanAnswer += "\\nमुख्य लेख " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
+            "\\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") +
+            "\\nURL: " + (item.url || "उपलब्ध नहीं") +
+            "\\nHTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") +
+            " | fetch: " + (item.fetchStatus || "NOT_FETCHED") +
+            " | लेख पढ़ा: " + (item.articleRead === true ? "हाँ" : "नहीं") +
+            " | cache: " + (item.cache || "उपलब्ध नहीं") +
+            "\\nपेज शीर्षक: " + (item.pageTitle || "उपलब्ध नहीं") +
+            " | शीर्षक मिलान: " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं") +
+            " | त्रुटि: " + (item.errorCode || "कोई दर्ज त्रुटि नहीं");
+        }
+      }
+      if (Array.isArray(diagnostics.crossCheckArticlePages) && diagnostics.crossCheckArticlePages.length) {
+        cleanAnswer += "\\n\\nदूसरे प्रकाशकों के मूल पेज का विवरण:";
+        for (const [index, item] of diagnostics.crossCheckArticlePages.entries()) {
+          cleanAnswer += "\\nदूसरा लेख " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
+            "\\nमुख्य खबर: " + (item.primaryTitle || "उपलब्ध नहीं") +
+            "\\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") +
+            "\\nURL: " + (item.url || "उपलब्ध नहीं") +
+            "\\nHTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") +
+            " | fetch: " + (item.fetchStatus || "NOT_FETCHED") +
+            " | लेख पढ़ा: " + (item.articleRead === true ? "हाँ" : "नहीं") +
+            "\\nप्रकाशित: " + (item.publishedAt || "उपलब्ध नहीं") +
+            " | त्रुटि: " + (item.errorCode || "कोई दर्ज त्रुटि नहीं");
+        }
+      }
     }
 
     // Structured court-search diagnostics must be rendered in the visible chat;
