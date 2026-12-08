@@ -5095,10 +5095,31 @@ export default {
           });
           crossCandidateStageCounts.eligibleBeforeRanking = crossCandidates.length;
           const eligibleCrossCandidates = [...crossCandidates];
-          const rankingDiagnostics = {};
-          const rankedCrossCandidates = rankNewsCrossCheckCandidates(
-            crossCandidates, baseItems, 12, rankingDiagnostics
-          );
+          // Rank independently for each primary event. A global score across all
+          // primary headlines lets unrelated stories compete for one shared fetch
+          // budget; per-primary selection guarantees each event gets its own
+          // independent-publisher candidates inspected.
+          const perPrimaryRanking = [];
+          const rankedByUrl = new Map();
+          for (const primary of crossCheckTargets) {
+            const localRankingDiagnostics = {};
+            const localRanked = rankNewsCrossCheckCandidates(
+              crossCandidates, [primary], 4, localRankingDiagnostics
+            );
+            perPrimaryRanking.push({
+              primaryTitle: cleanText(primary.title || "").slice(0, 160),
+              ...localRankingDiagnostics
+            });
+            for (const candidate of localRanked) {
+              const key = canonicalNewsUrl(candidate.url);
+              if (key && !rankedByUrl.has(key)) rankedByUrl.set(key, candidate);
+            }
+          }
+          const rankedCrossCandidates = [...rankedByUrl.values()].slice(0, 16);
+          const rankingDiagnostics = {
+            perPrimary: perPrimaryRanking,
+            selectedAcrossPrimaryEvents: rankedCrossCandidates.length
+          };
           crossCandidateStageCounts.rankedCandidates = rankedCrossCandidates.length;
           crossCandidates.splice(0, crossCandidates.length, ...rankedCrossCandidates);
           let enrichedCrossCandidates = [];
@@ -5144,8 +5165,8 @@ export default {
           newsCrossCheckDiagnostics = {
             primarySearchRawResultCount,
             primarySearchRelevantResultCount,
-            primaryArticleCandidatesFetched: baseItems.length,
-            primaryArticlePages: baseItems.map(item => ({
+            primaryArticleCandidatesFetched: enrichedPrimaryCandidates.length,
+            primaryArticlePages: enrichedPrimaryCandidates.map(item => ({
               title: cleanText(item.title || "").slice(0, 180),
               url: item.url || "",
               publisher: item.publisher || getNewsPublisherKey(item.url || ""),
@@ -5162,16 +5183,26 @@ export default {
             // candidate, including items rejected before a page fetch.
             primaryDiscoveryAudit: freshPrimaryDiscoveryCandidates.slice(0, 12).map(item => {
               const key = canonicalNewsUrl(item.url);
-              const opened = baseItems.find(candidate => canonicalNewsUrl(candidate.url) === key);
+              const attempted = enrichedPrimaryCandidates.find(candidate => canonicalNewsUrl(candidate.url) === key);
+              const accepted = baseItems.find(candidate => canonicalNewsUrl(candidate.url) === key);
               return {
                 title: cleanText(item.title || "").slice(0, 180),
                 url: item.url || "",
                 publisher: item.publisher || getNewsPublisherKey(item.url || ""),
                 publishedAt: item.publishedAt || item.published_at || item.feedPublishedAt || null,
-                selectedForPageRead: Boolean(opened),
-                rejectionReason: opened ? null : "NOT_SELECTED_FOR_PRIMARY_PAGE_READ"
+                selectedForPageRead: Boolean(attempted),
+                fetchStatus: attempted?.articleFetchStatus || "NOT_SELECTED",
+                httpStatus: attempted?.articleHttpStatus ?? null,
+                articleRead: attempted?.articleBodyRead === true,
+                acceptedAsPrimary: Boolean(accepted),
+                rejectionReason: accepted ? null : attempted
+                  ? (attempted.articleFetchError || attempted.articleFetchStatus || "PRIMARY_PAGE_EVIDENCE_GATE_REJECTED")
+                  : "NOT_SELECTED_FOR_PRIMARY_PAGE_READ"
               };
             }),
+            primaryArticles: baseItems.length,
+            primaryPageFetchAttempts: enrichedPrimaryCandidates.length,
+            perPrimaryRanking,
             secondaryCandidateAudit: uniqueCrossCandidates.slice(0, 24).map(candidate => {
               const key = canonicalNewsUrl(candidate.url);
               const fetched = enrichedCrossCandidates.find(item => canonicalNewsUrl(item.url) === key);
@@ -6556,6 +6587,14 @@ export default {
       fallbackErrorCode: search.fallbackErrorCode ?? null,
       rawSearchResultCount: search.rawResultCount ?? search.results?.length ?? 0,
       acceptedArticleCount: searchResults.length,
+      primarySearchRawResultCount: newsCrossCheckDiagnostics?.primarySearchRawResultCount ?? null,
+      primarySearchRelevantResultCount: newsCrossCheckDiagnostics?.primarySearchRelevantResultCount ?? null,
+      primaryArticleCandidatesFetched: newsCrossCheckDiagnostics?.primaryArticleCandidatesFetched ?? null,
+      primaryArticles: newsCrossCheckDiagnostics?.primaryArticles ?? null,
+      primaryArticlePages: newsCrossCheckDiagnostics?.primaryArticlePages ?? [],
+      primaryDiscoveryAudit: newsCrossCheckDiagnostics?.primaryDiscoveryAudit ?? [],
+      secondaryCandidateAudit: newsCrossCheckDiagnostics?.secondaryCandidateAudit ?? [],
+      crossCheckDiagnostics: newsCrossCheckDiagnostics,
       searchCache: search.attempted === true ? "MISS" : "NOT_RUN",
       articlePages: searchResults.map(item => ({
         url: item.url,
