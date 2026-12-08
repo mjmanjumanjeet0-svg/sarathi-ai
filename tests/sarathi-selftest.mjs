@@ -767,7 +767,7 @@ assert.match(source, /Limit only after verification/, "a single-story limit must
 // Local news must reach the exact-place and freshness filters even when its
 // headline does not contain a broad India signal (for example, a district-only
 // Bihar story). India-wide requests retain the stricter India relevance gate.
-const relevantFilterStart = source.indexOf("function filterRelevantSearchResults(query, results, allowGlobalNews = false, requestedScope = \"India\") {");
+const relevantFilterStart = source.indexOf("function filterRelevantSearchResults(query, results, allowGlobalNews = false, requestedScope = \"India\", deferIndiaScopeCheck = false) {");
 const relevantFilterEnd = source.indexOf("\n}\n", relevantFilterStart);
 assert.ok(relevantFilterStart >= 0 && relevantFilterEnd > relevantFilterStart, "news relevance filter must accept requested geographic scope");
 const localAwareRelevantFilter = new Function("URL", "isIndiaFocusedNewsItem", source.slice(relevantFilterStart, relevantFilterEnd + 3) + "\nreturn filterRelevantSearchResults;")(
@@ -778,6 +778,8 @@ assert.equal(localAwareRelevantFilter("बिहार की आज की ख�
   "Bihar-local stories must not be discarded by the broader India-headline heuristic");
 assert.equal(localAwareRelevantFilter("भारत की आज की खबरें बताओ", [biharLocalStory], false, "India").length, 0,
   "India-wide requests must retain the stricter India relevance heuristic");
+assert.equal(localAwareRelevantFilter("भारत की आज की खबरें बताओ", [biharLocalStory], false, "India", true).length, 1,
+  "trusted publisher candidates with alternate headlines must reach original-page reading before India scope is enforced");
 
 console.log("\nSarathi Worker self-test: court-news regression checks passed.");
 
