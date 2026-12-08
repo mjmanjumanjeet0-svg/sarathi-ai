@@ -5093,7 +5093,7 @@ export default {
                 rejectionReason: opened ? null : "NOT_SELECTED_FOR_PRIMARY_PAGE_READ"
               };
             }),
-            secondaryCandidateAudit: uniqueCrossCandidates.slice(0, 24).map(candidate => {
+            secondaryCandidateAudit: eligibleCrossCandidates.map(candidate => {
               const key = canonicalNewsUrl(candidate.url);
               const relevant = relevantCrossCandidates.some(item => canonicalNewsUrl(item.url) === key);
               const ranked = rankedCrossCandidates.some(item => canonicalNewsUrl(item.url) === key);
@@ -5111,6 +5111,8 @@ export default {
               else if (!passedFresh) rejectionReason = "PUBLICATION_DATE_NOT_FRESH_OR_UNVERIFIED";
               else if (!passedTitle) rejectionReason = "PAGE_TITLE_MISMATCH";
               else if (!attached) rejectionReason = "NO_QUALIFIED_SAME_EVENT_MATCH_OR_INDEPENDENCE_GATE_FAILED";
+              else rejectionReason = "योग्य स्वतंत्र पुष्टि";
+              const eventMatched = Boolean(fetched && groupingDiagnostics.eventMatchedCandidates > 0 && passedTitle);
               return {
                 title: cleanText(candidate.title || "").slice(0, 180),
                 url: candidate.url || "",
@@ -5123,8 +5125,9 @@ export default {
                 articleRead: fetched?.articleBodyRead === true,
                 pageTitle: cleanText(fetched?.pageTitle || "").slice(0, 180) || null,
                 titleMatched: fetched?.pageTitle ? !isNewsResultPageTitleMismatch(fetched) : null,
-                eventMatched: attached,
+                eventMatched,
                 rejectionReason,
+                accepted: rejectionReason === "योग्य स्वतंत्र पुष्टि",
                 errorCode: fetched?.articleFetchError || null
               };
             }),
