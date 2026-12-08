@@ -1946,7 +1946,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     "of", "in", "on", "at", "as", "with", "from", "by", "report", "reports",
     "government", "official", "state", "minister", "ministry", "देश", "सरकार",
     "crore", "lakhs", "lakh", "rupees", "police", "court", "case", "security", "attack", "incident", "reporting",
-    "कहा", "बताया", "बुधवार", "मंगलवार", "सोमवार", "गुरुवार", "शुक्रवार"
+    "कहा", "बताया", "बुधवार", "मंगलवार", "सोमवार", "गुरुवार", "शुक्रवार", "bjp", "demand", "action", "session", "members", "raise", "political", "polls", "quota", "waters", "tribal"
   ]);
   const tokensFor = value => new Set([...normalizeNewsEventTokens(value)]
     .filter(token => !stopWords.has(token)));
@@ -2000,9 +2000,10 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   // This is discovery-only: the opened original pages must still pass the
   // strict same-event, date, publisher-independence and evidence gates.
   const relevant = ranked.filter(entry =>
-    entry.distinctiveTitle >= 2 ||
-    (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 2) ||
-    entry.sharedEvidence >= 3
+    entry.sharedTitle >= 2 ||
+    entry.sharedEvidence >= 2 ||
+    (entry.sharedTitle >= 1 && entry.sharedEvidence >= 1) ||
+    entry.distinctiveTitle >= 1
   );
   // Prefer publishers not already represented by the primary articles.
   // Previously, the highest-scoring RSS items could all come from the same
