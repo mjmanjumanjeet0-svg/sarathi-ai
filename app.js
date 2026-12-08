@@ -1462,7 +1462,7 @@ async function sendMessage(text) {
             " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + (diagnostics.qualifiedPairs ?? "—");
           const primaryPageAudit = diagnostics.primaryArticlePages || executionDiagnostics.primaryArticlePages || diagnostics.articlePages || []; 
           if (Array.isArray(primaryPageAudit) && primaryPageAudit.length) {
-            cleanAnswer += "\n\\nमूल लेख पेज जाँच:";
+            cleanAnswer += "\n\nमूल लेख पेज जाँच:";
             for (const [index, item] of primaryPageAudit.entries()) {
               cleanAnswer += "\nलेख " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
                 "\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") +
@@ -1480,7 +1480,7 @@ async function sendMessage(text) {
         data.sources = [];
           if (diagnostics.bestPair && typeof diagnostics.bestPair === "object") {
             const pair = diagnostics.bestPair;
-            cleanAnswer += "\n\\nसबसे नज़दीकी घटना-मिलान (यह पुष्टि नहीं है):" +
+            cleanAnswer += "\n\nसबसे नज़दीकी घटना-मिलान (यह पुष्टि नहीं है):" +
               "\nमुख्य शीर्षक: " + (pair.primaryTitle || "उपलब्ध नहीं") +
               "\nदूसरा शीर्षक: " + (pair.candidateTitle || "उपलब्ध नहीं") +
               "\nप्रकाशक: " + (pair.primaryPublisher || "अज्ञात") + " बनाम " +
