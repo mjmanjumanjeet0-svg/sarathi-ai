@@ -1230,16 +1230,25 @@ assert.match(targetedNewsQuery, /delimitation/i, "cross-check query must retain 
 assert.ok(targetedNewsQuery.split(/\s+/).length >= 3, "cross-check query must contain enough distinctive terms");
 
 
+const eventTokensStart = source.indexOf("function normalizeNewsEventTokens(value) {");
+const eventTokensEnd = source.indexOf("\n}", eventTokensStart);
+assert.ok(eventTokensStart >= 0 && eventTokensEnd > eventTokensStart,
+  "Hindi-English event token normalizer must exist");
+const normalizeNewsEventTokens = new Function(
+  "cleanText",
+  source.slice(eventTokensStart, eventTokensEnd + 2) + "\nreturn normalizeNewsEventTokens;"
+)(value => String(value || "").replace(/<[^>]*>/g, " ").trim());
 const candidateRankStart = source.indexOf("function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 8, diagnostics = null) {");
 const candidateRankEnd = source.indexOf("\nfunction buildNewsCrossCheckQueries", candidateRankStart);
 assert.ok(candidateRankStart >= 0 && candidateRankEnd > candidateRankStart,
   "cross-check candidate ranking helper must exist");
 const rankNewsCrossCheckCandidates = new Function(
-  "cleanText", "getNewsPublisherKey",
+  "cleanText", "getNewsPublisherKey", "normalizeNewsEventTokens",
   source.slice(candidateRankStart, candidateRankEnd) + "\nreturn rankNewsCrossCheckCandidates;"
 )(
   value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim(),
-  value => { try { return new URL(value).hostname.replace(/^www\\./, "").split(".").slice(-2).join("."); } catch { return ""; } }
+  value => { try { return new URL(value).hostname.replace(/^www\\./, "").split(".").slice(-2).join("."); } catch { return ""; } },
+  normalizeNewsEventTokens
 );
 const rankedCandidates = rankNewsCrossCheckCandidates([
   { title: "Weather forecast and temperature update", url: "https://indianexpress.com/weather" },
@@ -1252,6 +1261,33 @@ assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimit
   "cross-check should prioritize RSS candidates sharing distinctive primary headline terms");
 assert.equal(rankedCandidates.length, 1,
   "candidate ranking must exclude unrelated RSS articles instead of filling the fetch budget");
+const hindiExciseCandidates = rankNewsCrossCheckCandidates([
+  { title: "दिल्ली में शराब 25% तक महंगी होगी; नई आबकारी नीति मंजूर",
+    snippet: "दिल्ली सरकार की नई आबकारी नीति को कैबिनेट ने मंजूरी दी। शराब की कीमतों में बढ़ोतरी होगी।",
+    url: "https://bhaskar.com/delhi/excise-policy" },
+  { title: "Two years after Assad, optimism gives way to realism in Syria",
+    snippet: "Developments in Syria after Assad.", url: "https://bbc.co.uk/news/syria" }
+], [
+  { title: "Liquor price hike to licensing rules: Delhi approves new excise policy",
+    snippet: "Delhi cabinet approves new excise policy; liquor prices are expected to rise.",
+    url: "https://hindustantimes.com/delhi/excise-policy" }
+], 4);
+assert.ok(hindiExciseCandidates.some(item => item.url === "https://bhaskar.com/delhi/excise-policy"),
+  "Hindi alternate headline about Delhi liquor/excise policy must rank against its English primary headline");
+const strongEventStart = source.indexOf("function hasStrongEventMatch(primary, secondary) {");
+const strongEventEnd = source.indexOf("\n}", strongEventStart);
+assert.ok(strongEventStart >= 0 && strongEventEnd > strongEventStart,
+  "strict same-event matcher must exist");
+const hasStrongEventMatch = new Function(
+  "cleanText", "normalizeNewsEventTokens",
+  source.slice(strongEventStart, strongEventEnd + 2) + "\nreturn hasStrongEventMatch;"
+)(value => String(value || "").replace(/<[^>]*>/g, " ").trim(), normalizeNewsEventTokens);
+assert.equal(hasStrongEventMatch(
+  { title: "Liquor price hike: Delhi approves new excise policy",
+    articleEvidence: "Delhi cabinet approved a new excise policy. Liquor prices are expected to rise under the policy." },
+  { title: "दिल्ली में शराब महंगी होगी, नई आबकारी नीति मंजूर",
+    articleEvidence: "दिल्ली सरकार की नई आबकारी नीति को कैबिनेट ने मंजूरी दी। शराब की कीमतों में बढ़ोतरी होगी।" }
+), true, "strict event matching must recognize Hindi-English reports of the same event using shared event anchors");
 const sparseHeadlineCandidate = rankNewsCrossCheckCandidates([
   { title: "Cyclone Kaani likely to form tomorrow", url: "https://indianexpress.com/story/kaani" },
   { title: "Delhi police seize contraband worth crore", url: "https://bbc.com/story/crore" }
