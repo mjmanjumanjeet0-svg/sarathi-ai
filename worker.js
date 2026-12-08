@@ -1586,7 +1586,7 @@ function filterFreshPreciousMetalResults(results, now = Date.now()) {
   });
 }
 
-function filterRelevantSearchResults(query, results, allowGlobalNews = false, requestedScope = "India") {
+function filterRelevantSearchResults(query, results, allowGlobalNews = false, requestedScope = "India", deferIndiaScopeCheck = false) {
   const q = String(query || "").toLocaleLowerCase("hi-IN");
   const textOf = (item) => `${item.title || ""} ${item.url || ""} ${item.snippet || ""}`.toLocaleLowerCase("hi-IN");
   const list = Array.isArray(results) ? results : [];
@@ -1604,7 +1604,7 @@ function filterRelevantSearchResults(query, results, allowGlobalNews = false, re
         // requested place, not by the broader India-headline heuristic. That
         // heuristic incorrectly discarded local RSS stories before the exact
         // geography filter and same-day date check could run.
-        if (!allowGlobalNews && requestedScope === "India" && !isIndiaFocusedNewsItem(item)) return false;
+        if (!allowGlobalNews && requestedScope === "India" && !deferIndiaScopeCheck && !isIndiaFocusedNewsItem(item)) return false;
         // Do not treat astrology, calendar pages, or generic daily live-feed indexes
         // as independent reported articles. They often repeat headlines without
         // providing a distinct, date-stamped story.
@@ -4685,7 +4685,7 @@ export default {
       search = await searchInternet(searchQuery, env, null, { globalNews: globalNewsDigest, geographicScope: requestedNewsScope || "India" });
       newsSearchFinishedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
       const courtSearchFinishedAt = isSpecificCourtNewsQuery(userText) ? new Date().toISOString() : null;
-      searchResults = filterRelevantSearchResults(userText, search.results, globalNewsDigest, requestedNewsScope || "India");
+      searchResults = filterRelevantSearchResults(userText, search.results, globalNewsDigest, requestedNewsScope || "India", isCurrentNewsQuestion && requestedNewsScope === "India");
       const primarySearchRawResultCount = search.rawResultCount ?? search.results?.length ?? 0;
       const primarySearchRelevantResultCount = searchResults.length;
       if (isHistoricalQuestion) searchResults = filterHistoricalSources(userText, searchResults);
@@ -4941,7 +4941,8 @@ export default {
           item?.articleBodyRead === true &&
           cleanText(item?.articleEvidence || "").length >= 180 &&
           Boolean(cleanText(item?.pageTitle || "")) &&
-          !isNewsResultPageTitleMismatch(item)
+          !isNewsResultPageTitleMismatch(item) &&
+          isNewsItemWithinRequestedScope(item, requestedNewsScope || "India")
         );
         const originalPublisherCandidates = readablePrimaryCandidates.filter(item =>
           !detectNewsWireAgency(item)
