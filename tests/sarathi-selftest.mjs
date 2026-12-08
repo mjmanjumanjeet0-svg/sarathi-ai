@@ -1942,9 +1942,9 @@ assert.ok(source.includes("if (validCount === translationItems.length) break"),
 assert.match(source, /!hasHeadlineTranslationSemanticMismatch\(item\.title, hindiTitle\)/,
   "headline translation semantic guard must run before a generated translation is displayed");
 // Diagnostics must expose the actual per-candidate page evidence and only one audit key.
-assert.equal((source.match(/secondaryCandidateAudit\\s*:/g) || []).length, 1,
+assert.equal((source.match(/secondaryCandidateAudit\s*:/g) || []).length, 1,
   "Worker diagnostics object must define secondaryCandidateAudit only once");
-assert.match(source, /matchedPrimaryTitle:[\\s\\S]{0,180}matchedPrimaryPublisher:/,
+assert.match(source, /matchedPrimaryTitle:[\s\S]{0,180}matchedPrimaryPublisher:/,
   "secondary candidate audit must identify the primary story it was compared against");
 assert.match(appSource, /दूसरे स्रोतों का प्रति-लेख सत्यापन लॉग:/,
   "strict news UI must render per-secondary-article audit records");
