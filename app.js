@@ -239,8 +239,8 @@ function escapeHTML(value) {
 
 function formatAuditUrl(value) {
   return String(value || "")
-    .replace(/(?:\\\\n|\\/n)HTTP:\\s*\\d+.*$/i, "")
-    .replace(/[\\r\\n].*$/s, "")
+    .replace(/(?:\\n|\\/n)HTTP:\\s*\\d+.*$/i, "")
+    .replace(/[\r\n].*$/s, "")
     .trim();
 }
 
