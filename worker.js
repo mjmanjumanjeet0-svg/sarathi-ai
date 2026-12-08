@@ -5115,6 +5115,7 @@ export default {
                 }).length > 0
               ) : null;
               const matched = Boolean(matchedPrimary);
+              const eventMatched = matched;
               let rejectionReason = "";
               if (baseUrls.has(key)) rejectionReason = "PRIMARY_DUPLICATE_URL";
               else if (!relevant) rejectionReason = "NOT_RELEVANT_OR_UNTRUSTED_PUBLISHER";
@@ -5144,7 +5145,7 @@ export default {
                 evidenceLength: cleanText(fetched?.articleEvidence || "").length,
                 pageTitle: cleanText(fetched?.pageTitle || "").slice(0, 180) || null,
                 titleMatched: fetched?.pageTitle ? !isNewsResultPageTitleMismatch(fetched) : null,
-                eventMatched: matched,
+                eventMatched,
                 accepted: auditDecision.accepted,
                 matchedPrimaryTitle: matchedPrimary ? cleanText(matchedPrimary.title || "").slice(0, 180) : null,
                 matchedPrimaryPublisher: matchedPrimary ? (matchedPrimary.publisher || getNewsPublisherKey(matchedPrimary.url || "")) : null,
