@@ -24,6 +24,10 @@ assert.ok(strictUiLogStart >= 0 && strictUiLogEnd > strictUiLogStart,
   "strict confirmation UI log section must exist");
 assert.equal(appSource.slice(strictUiLogStart, strictUiLogEnd).includes('"\\\\n'), false,
   "strict confirmation UI log must not emit literal backslash-n separators");
+assert.equal(appSource.slice(strictUiLogStart, appSource.indexOf("      } else {", strictUiLogStart)).includes('"\\\\n\\\\nमूल लेख पेज जाँच:'), false,
+  "strict page-audit log must use real line breaks");
+assert.equal(appSource.slice(strictUiLogStart, appSource.indexOf("      } else {", strictUiLogStart)).includes('"\\\\n\\\\nसबसे नज़दीकी घटना-मिलान'), false,
+  "strict event-match log must use real line breaks");
 const strictWorkerLogStart = source.indexOf("const strictNoCorroborationReply =");
 const strictWorkerLogEnd = source.indexOf("console.info(\"Strict news request stopped", strictWorkerLogStart);
 assert.ok(strictWorkerLogStart >= 0 && strictWorkerLogEnd > strictWorkerLogStart,
