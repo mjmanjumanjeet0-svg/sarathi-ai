@@ -2286,7 +2286,10 @@ function hasStrongEventMatch(primary, secondary) {
       "latest", "news", "today", "india", "indian", "report", "reports", "update",
       "breaking", "says", "said", "after", "over", "with", "from", "the", "and",
       "for", "that", "this", "was", "were", "has", "have", "had", "into", "their",
-      "rahul", "gandhi", "priyanka", "modi", "narendra", "nvidia", "deepseek"
+      "rahul", "gandhi", "priyanka", "modi", "narendra", "nvidia", "deepseek",
+      // Common newsroom phrasing must never act as an event identifier.
+      "tells", "told", "says", "said", "lawyer", "congress", "top", "made",
+      "agreement", "china", "public", "nonpublic", "deal", "report", "reports"
     ]);
     const tokens = value => new Set([...normalizeNewsEventTokens(value)]
       .filter(token => token.length >= 4 && !ignored.has(token) && !/^\d+$/.test(token)));
@@ -2296,8 +2299,11 @@ function hasStrongEventMatch(primary, secondary) {
     const evidenceA = tokens(primary?.articleEvidence || "");
     const evidenceB = tokens(secondary?.articleEvidence || "");
     const evidenceShared = [...evidenceA].filter(token => evidenceB.has(token));
-    return (titleShared.length >= 2 && evidenceShared.length >= 2) ||
-      (titleShared.length >= 1 && evidenceShared.length >= 4);
+    // A single overlapping title word (for example "tells", "deal" or
+    // a person's surname) is not an event match, even when article bodies
+    // contain generic newsroom language. Require at least two shared,
+    // non-generic title anchors and independent body-evidence overlap.
+    return titleShared.length >= 2 && evidenceShared.length >= 2;
 }
 
 function getQualifiedNewsCorroborators(item) {
