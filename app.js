@@ -1478,6 +1478,7 @@ async function sendMessage(text) {
         data.sources = fallbackSources;
       }
     }
+    }
 
     // Recover a known truncated news-fallback prefix when source metadata survived.
     // This keeps the chat from showing only "आज की खबरों की खोज में 2".
