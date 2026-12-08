@@ -5128,6 +5128,10 @@ export default {
               else if (!valid) rejectionReason = "PAGE_TITLE_MISMATCH";
               else if (!matched) rejectionReason = "NO_STRONG_SAME_EVENT_MATCH";
               else rejectionReason = "योग्य स्वतंत्र पुष्टि";
+              const auditDecision = {
+                rejectionReason,
+                accepted: rejectionReason === "योग्य स्वतंत्र पुष्टि"
+              };
               return {
                 title: cleanText(candidate.title || "").slice(0, 180),
                 url: candidate.url || "",
@@ -5141,7 +5145,7 @@ export default {
                 pageTitle: cleanText(fetched?.pageTitle || "").slice(0, 180) || null,
                 titleMatched: fetched?.pageTitle ? !isNewsResultPageTitleMismatch(fetched) : null,
                 eventMatched: matched,
-                accepted: rejectionReason === "योग्य स्वतंत्र पुष्टि",
+                accepted: auditDecision.accepted,
                 matchedPrimaryTitle: matchedPrimary ? cleanText(matchedPrimary.title || "").slice(0, 180) : null,
                 matchedPrimaryPublisher: matchedPrimary ? (matchedPrimary.publisher || getNewsPublisherKey(matchedPrimary.url || "")) : null,
                 rejectionReason
