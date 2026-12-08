@@ -5079,6 +5079,55 @@ export default {
               titleMatched: item.pageTitle ? !isNewsResultPageTitleMismatch(item) : null,
               errorCode: item.articleFetchError || null
             })),
+            // Keep a compact audit trail for every discovered primary and secondary
+            // candidate, including items rejected before a page fetch.
+            primaryDiscoveryAudit: freshPrimaryDiscoveryCandidates.slice(0, 12).map(item => {
+              const key = canonicalNewsUrl(item.url);
+              const opened = baseItems.find(candidate => canonicalNewsUrl(candidate.url) === key);
+              return {
+                title: cleanText(item.title || "").slice(0, 180),
+                url: item.url || "",
+                publisher: item.publisher || getNewsPublisherKey(item.url || ""),
+                publishedAt: item.publishedAt || item.published_at || item.feedPublishedAt || null,
+                selectedForPageRead: Boolean(opened),
+                rejectionReason: opened ? null : "NOT_SELECTED_FOR_PRIMARY_PAGE_READ"
+              };
+            }),
+            secondaryCandidateAudit: uniqueCrossCandidates.slice(0, 24).map(candidate => {
+              const key = canonicalNewsUrl(candidate.url);
+              const relevant = relevantCrossCandidates.some(item => canonicalNewsUrl(item.url) === key);
+              const ranked = rankedCrossCandidates.some(item => canonicalNewsUrl(item.url) === key);
+              const fetched = enrichedCrossCandidates.find(item => canonicalNewsUrl(item.url) === key);
+              const passedFresh = Boolean(fetched && crossCheckFreshCandidates.some(item => canonicalNewsUrl(item.url) === key));
+              const passedTitle = Boolean(fetched && validCrossCandidates.some(item => canonicalNewsUrl(item.url) === key));
+              const attached = Boolean(fetched && searchResults.some(primary =>
+                getQualifiedNewsCorroborators(primary).some(source => canonicalNewsUrl(source.url) === key)
+              ));
+              let rejectionReason = null;
+              if (!relevant) rejectionReason = "REJECTED_BY_RELEVANCE_OR_PUBLISHER_FILTER";
+              else if (!ranked) rejectionReason = "NOT_SELECTED_FOR_PAGE_FETCH";
+              else if (!fetched) rejectionReason = "PAGE_FETCH_RESULT_MISSING";
+              else if (fetched.articleFetchStatus !== "opened" || fetched.articleBodyRead !== true) rejectionReason = "ORIGINAL_PAGE_NOT_OPENED_AND_READ";
+              else if (!passedFresh) rejectionReason = "PUBLICATION_DATE_NOT_FRESH_OR_UNVERIFIED";
+              else if (!passedTitle) rejectionReason = "PAGE_TITLE_MISMATCH";
+              else if (!attached) rejectionReason = "NO_QUALIFIED_SAME_EVENT_MATCH_OR_INDEPENDENCE_GATE_FAILED";
+              return {
+                title: cleanText(candidate.title || "").slice(0, 180),
+                url: candidate.url || "",
+                publisher: candidate.publisher || getNewsPublisherKey(candidate.url || ""),
+                publishedAt: candidate.publishedAt || candidate.published_at || candidate.feedPublishedAt || null,
+                relevant,
+                selectedForPageRead: ranked,
+                httpStatus: fetched?.articleHttpStatus ?? null,
+                fetchStatus: fetched?.articleFetchStatus || "NOT_FETCHED",
+                articleRead: fetched?.articleBodyRead === true,
+                pageTitle: cleanText(fetched?.pageTitle || "").slice(0, 180) || null,
+                titleMatched: fetched?.pageTitle ? !isNewsResultPageTitleMismatch(fetched) : null,
+                eventMatched: attached,
+                rejectionReason,
+                errorCode: fetched?.articleFetchError || null
+              };
+            }),
             // Audit every discovered secondary candidate, including candidates
             // rejected before fetch/ranking. Never label a search snippet as page evidence.
             secondaryCandidateAudit: eligibleCrossCandidates.map(candidate => {
@@ -6480,6 +6529,27 @@ export default {
       "खोज परिणाम: " + newsExecutionDiagnostics.rawSearchResultCount,
       "स्वीकृत मूल लेख: " + newsExecutionDiagnostics.acceptedArticleCount,
       "Search Cache: " + newsExecutionDiagnostics.searchCache,
+      ...(newsCrossCheckDiagnostics ? [
+        "प्राथमिक उम्मीदवारों का पूरा संक्षिप्त ऑडिट:",
+        ...newsCrossCheckDiagnostics.primaryDiscoveryAudit.flatMap((item, index) => [
+          "प्राथमिक उम्मीदवार " + (index + 1) + ": " + item.title,
+          "URL: " + item.url + " | प्रकाशक: " + item.publisher + " | प्रकाशित: " + (item.publishedAt || "उपलब्ध नहीं") +
+            " | पेज-पठन हेतु चुना: " + (item.selectedForPageRead ? "हाँ" : "नहीं") +
+            (item.rejectionReason ? " | अस्वीकृति: " + item.rejectionReason : "")
+        ]),
+        "दूसरे स्रोत के सभी खोज उम्मीदवारों का ऑडिट:",
+        ...newsCrossCheckDiagnostics.secondaryCandidateAudit.flatMap((item, index) => [
+          "दूसरा उम्मीदवार " + (index + 1) + ": " + item.title,
+          "URL: " + item.url + " | प्रकाशक: " + item.publisher + " | प्रकाशित: " + (item.publishedAt || "उपलब्ध नहीं") +
+            " | प्रासंगिक: " + (item.relevant ? "हाँ" : "नहीं") +
+            " | पेज-पठन हेतु चुना: " + (item.selectedForPageRead ? "हाँ" : "नहीं") +
+            " | HTTP: " + (item.httpStatus ?? "नहीं चला") +
+            " | पेज पढ़ा: " + (item.articleRead ? "हाँ" : "नहीं") +
+            " | पेज शीर्षक: " + (item.pageTitle || "उपलब्ध नहीं") +
+            " | घटना-मिलान: " + (item.eventMatched ? "हाँ" : "नहीं") +
+            (item.rejectionReason ? " | अस्वीकृति: " + item.rejectionReason : " | योग्य जोड़ी में शामिल")
+        ])
+      ] : []),
       ...newsExecutionDiagnostics.articlePages.flatMap((item, index) => [
         "मुख्य लेख " + (index + 1) + ": " + item.url,
         "HTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") + " | स्थिति: " + item.fetchStatus +
