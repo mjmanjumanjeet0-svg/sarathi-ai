@@ -2042,6 +2042,14 @@ assert.ok(source.includes("if (validCount === translationItems.length) break"),
   "translation retry may stop early only when every headline passes validation");
 assert.match(source, /!hasHeadlineTranslationSemanticMismatch\(item\.title, hindiTitle\)/,
   "headline translation semantic guard must run before a generated translation is displayed");
+// Ranking diagnostics must expose aggregate counters as well as per-primary event selections.
+assert.match(source, /const rankingTotals = perPrimaryRanking\\.reduce/);
+assert.match(source, /selectedArticles: rankedCrossCandidates\\.map/);
+assert.match(source, /primaryCandidateGateAudit: enrichedPrimaryCandidates\\.map/);
+assert.match(source, /OUTSIDE_REQUESTED_SCOPE/);
+assert.match(appSource, /प्रति-प्राथमिक खबर रैंकिंग:/);
+assert.match(appSource, /प्राथमिक लेख स्वीकृति-जाँच:/);
+
 // Diagnostics must expose the actual per-candidate page evidence and only one audit key.
 assert.equal((source.match(/secondaryCandidateAudit\s*:/g) || []).length, 1,
   "Worker diagnostics object must define secondaryCandidateAudit only once");
