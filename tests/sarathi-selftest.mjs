@@ -37,7 +37,7 @@ assert.equal(source.slice(strictWorkerLogStart, strictWorkerLogEnd).includes('"\
 
 // Secondary fetch ranking must require event-specific anchors rather than generic shared words.
 const secondaryRankStart = source.indexOf("function rankNewsCrossCheckCandidates(");
-const secondaryRankEnd = source.indexOf("\\nfunction buildNewsCrossCheckQueries", secondaryRankStart);
+const secondaryRankEnd = source.indexOf("\nfunction buildNewsCrossCheckQueries", secondaryRankStart);
 assert.ok(secondaryRankStart >= 0 && secondaryRankEnd > secondaryRankStart,
   "secondary candidate ranking helper must exist");
 const secondaryRankSource = source.slice(secondaryRankStart, secondaryRankEnd);
