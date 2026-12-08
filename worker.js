@@ -5348,7 +5348,7 @@ export default {
                 " | RSS फीड " + newsCrossCheckDiagnostics.rssFeedCount +
                 " (" + Object.entries(newsCrossCheckDiagnostics.rssFeedStatusCounts).map(([status, count]) => status + "×" + count).join(", ") +
                 ") परिणाम " + newsCrossCheckDiagnostics.rssCandidates +
-                " | घटना-मिलान " + newsCrossCheckDiagnostics.eventMatchedCandidates +
+                " | प्रारंभिक समूह-मिलान (पुष्टि नहीं) " + newsCrossCheckDiagnostics.eventMatchedCandidates +
                 " (शीर्षक तुलना " + newsCrossCheckDiagnostics.comparedPairs +
                 ", अधिकतम समान शब्द " + newsCrossCheckDiagnostics.maxSharedTitleTokens +
                 ", अधिकतम शीर्षक-मिलान " + newsCrossCheckDiagnostics.maxTitleOverlapPercent + "%" +
