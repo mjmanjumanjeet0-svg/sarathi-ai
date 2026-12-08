@@ -1919,8 +1919,8 @@ assert.match(source, /खोज जाँच: मुख्य लेख /,
 assert.match(source, /newsCrossCheckDiagnostics,\s*$/m,
   "strict no-corroboration API responses must include structured cross-check diagnostics");
 
-assert.match(source, /primaryArticlePages:\s*baseItems\.map/,
-  "strict news logs must list every fetched primary original-page candidate");
+assert.match(source, /primaryArticlePages:\s*enrichedPrimaryCandidates\.map/,
+  "strict news logs must list every attempted primary original-page candidate");
 assert.match(source, /secondaryCandidateAudit:\s*uniqueCrossCandidates\.slice\(0, 24\)\.map/,
   "strict news logs must audit every discovered secondary candidate, including pre-fetch rejections");
 assert.match(source, /rejectionReason,\s*accepted:\s*rejectionReason === "योग्य स्वतंत्र पुष्टि"/,
