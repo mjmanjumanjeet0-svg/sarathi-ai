@@ -42,9 +42,9 @@ assert.ok(secondaryRankStart >= 0 && secondaryRankEnd > secondaryRankStart,
   "secondary candidate ranking helper must exist");
 const secondaryRankSource = source.slice(secondaryRankStart, secondaryRankEnd);
 assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1/);
-assert.match(secondaryRankSource, /entry\.sharedTitle >= 2/);
+assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1/);
 assert.match(secondaryRankSource, /"bjp", "demand", "action", "session", "members"/);
-assert.doesNotMatch(secondaryRankSource, /entry\.sharedTitle >= 2 \|\|\s*entry\.sharedEvidence/);
+assert.doesNotMatch(secondaryRankSource, /entry\.sharedTitle >= 2/);
 
 // Both the Worker root and the documented /health path expose the public health check.
 assert.ok(source.includes('(url.pathname === "/" || url.pathname === "" || url.pathname === "/health")'), "GET and HEAD health check must be available at /health as well as root");
