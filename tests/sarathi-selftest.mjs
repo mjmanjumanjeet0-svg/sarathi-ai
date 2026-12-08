@@ -1016,7 +1016,7 @@ const getQualifiedNewsCorroborators = new Function(
   value => String(value || "").trim(),
   Date,
   URL,
-  value => new Set(String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(/\\s+/).filter(token => token.length >= 3))
+  value => new Set(String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(/\s+/).filter(token => token.length >= 3))
 );
 const currentPrimary = {
   url: "https://publisher-one.example/current",
