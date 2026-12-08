@@ -1388,7 +1388,9 @@ async function sendMessage(text) {
         /(?:मूल लेख|मूल रिपोर्ट).{0,80}(?:दो|2|अलग|स्वतंत्र).{0,50}(?:मिलान|जाँच|जांच|पुष्टि)/i.test(prompt) ||
         /प्रमाण.{0,35}पर्याप्त.{0,65}(?:खबर|समाचार).{0,30}(?:मत|नहीं).{0,24}(?:दिखाओ|दिखाना|जोड़ो|बताओ)/i.test(prompt) ||
         /प्रत्येक\s+खबर.{0,60}मूल\s+स्रोत.{0,60}सत्यापन/i.test(prompt);
-      const diagnostics = data.newsCrossCheckDiagnostics || data.newsExecutionDiagnostics;
+      const executionDiagnostics = data.newsExecutionDiagnostics || {};
+      const diagnostics = data.newsCrossCheckDiagnostics ||
+        executionDiagnostics.crossCheckDiagnostics || executionDiagnostics;
       if (requiresIndependentConfirmation) {
         cleanAnswer = "आपकी शर्त के अनुसार मूल लेखों से पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।";
         // Fail closed at the final UI boundary even when only execution diagnostics or raw fallback candidates are present.
@@ -1430,10 +1432,10 @@ async function sendMessage(text) {
             : "";
           const rssStatuses = Object.entries(diagnostics.rssFeedStatusCounts || {})
             .map(([status, count]) => status + "×" + count).join(", ") || "स्थिति उपलब्ध नहीं";
-          cleanAnswer += "\n\nखोज जाँच: कच्चे Exa परिणाम " + (diagnostics.primarySearchRawResultCount ?? "—") +
-            " | शुरुआती प्रासंगिक परिणाम " + (diagnostics.primarySearchRelevantResultCount ?? "—") +
-            " | मूल पेज fetch किए " + (diagnostics.primaryArticleCandidatesFetched ?? "—") +
-            " | पढ़े गए प्राथमिक लेख " + (diagnostics.primaryArticles ?? "—") +
+          cleanAnswer += "\n\nखोज जाँच: कच्चे Exa परिणाम " + (diagnostics.primarySearchRawResultCount ?? executionDiagnostics.primarySearchRawResultCount ?? "—") +
+            " | शुरुआती प्रासंगिक परिणाम " + (diagnostics.primarySearchRelevantResultCount ?? executionDiagnostics.primarySearchRelevantResultCount ?? "—") +
+            " | मूल पेज fetch किए " + (diagnostics.primaryArticleCandidatesFetched ?? executionDiagnostics.primaryArticleCandidatesFetched ?? "—") +
+            " | पढ़े गए प्राथमिक लेख " + (diagnostics.primaryArticles ?? executionDiagnostics.primaryArticles ?? "—") +
             " | GDELT अनुरोध " + (diagnostics.gdeltRequests ?? "—") +
             " (HTTP " + gdeltStatuses + gdeltErrors + ") परिणाम " + (diagnostics.gdeltCandidates ?? "—") +
             " | RSS फीड " + (diagnostics.rssFeedCount ?? "—") + " (" + rssStatuses +
@@ -1453,9 +1455,10 @@ async function sendMessage(text) {
             " | खुले और पढ़े गए लेख " + (diagnostics.openedCandidates ?? "—") +
             " | ताज़ा लेख " + (diagnostics.freshCandidates ?? "—") +
             " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + (diagnostics.qualifiedPairs ?? "—");
-          if (Array.isArray(diagnostics.primaryArticlePages) && diagnostics.primaryArticlePages.length) {
+          const primaryPageAudit = diagnostics.primaryArticlePages || executionDiagnostics.primaryArticlePages || diagnostics.articlePages || []; 
+          if (Array.isArray(primaryPageAudit) && primaryPageAudit.length) {
             cleanAnswer += "\\n\\nमूल लेख पेज जाँच:";
-            for (const [index, item] of diagnostics.primaryArticlePages.entries()) {
+            for (const [index, item] of primaryPageAudit.entries()) {
               cleanAnswer += "\\nलेख " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
                 "\\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") +
                 " | खोज तारीख: " + (item.publishedAt || "उपलब्ध नहीं") +
