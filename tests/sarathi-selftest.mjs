@@ -1043,6 +1043,23 @@ assert.equal(getQualifiedNewsCorroborators({
   ...currentPrimary,
   corroboratingSources: currentPrimary.corroboratingSources.filter(source => source.url.includes("publisher-six"))
 }).length, 0, "a shared person's name without matching event facts must not count as corroboration");
+
+const tinaAmbaniPrimary = {
+  url: "https://thehindu.com/tina-ambani-ed-delhi-high-court",
+  publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+  articleFetchStatus: "opened",
+  title: "No existing look-out circular against Tina Ambani, ED tells Delhi High Court",
+  articleEvidence: "The Enforcement Directorate told the Delhi High Court that no existing look-out circular was in place against Tina Ambani. The court hearing concerned the petition and the agency's position. ".repeat(4),
+  corroboratingSources: [{
+    url: "https://bbc.co.uk/nvidia-china-congress",
+    title: "Nvidia made non-public agreement with China, top lawyer tells Congress",
+    publishedAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+    articleFetchStatus: "opened",
+    articleEvidence: "A senior lawyer discussed Nvidia's non-public agreement with China before members of Congress. The matter concerned technology exports and commercial arrangements. ".repeat(4)
+  }]
+};
+assert.equal(getQualifiedNewsCorroborators(tinaAmbaniPrimary).length, 0,
+  "Nvidia-China article must never corroborate the unrelated Tina Ambani court report");
 assert.equal(getQualifiedNewsCorroborators({
   ...currentPrimary,
   publishedAt: "",
