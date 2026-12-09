@@ -1,0 +1,78 @@
+name: Sarathi AI Safe Self-Healing
+
+on:
+  workflow_run:
+    workflows:
+      - "Sarathi AI self-test"
+      - "Validate Sarathi AI"
+      - "Build Sarathi AI Android APK"
+      - "Deploy Sarathi AI Worker to Cloudflare"
+    types:
+      - completed
+
+permissions:
+  actions: write
+  issues: write
+
+concurrency:
+  group: sarathi-safe-self-heal-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Retry one failed run, then open a diagnostic issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const attempt = Number(run.run_attempt || 1);
+            const runUrl = run.html_url || `https://github.com/${owner}/${repo}/actions/runs/${run.id}`;
+
+            // A single retry can recover transient GitHub runner, network,
+            // package-registry, or provider outages. Never loop indefinitely.
+            if (attempt === 1) {
+              core.warning(`Attempting one safe retry for failed workflow: ${run.name}`);
+              await github.rest.actions.reRunFailedJobs({
+                owner,
+                repo,
+                run_id: run.id
+              });
+              core.notice(`One retry was requested: ${runUrl}`);
+              return;
+            }
+
+            // A repeated failure is not safe to "fix" by editing production
+            // code automatically. Preserve evidence and ask for a reviewed fix.
+            const title = `[Sarathi self-heal] Repeated failure: ${run.name} (#${run.id})`;
+            const body = [
+              "## स्वचालित समस्या-जाँच रिपोर्ट",
+              "",
+              "एक बार सुरक्षित retry करने के बाद भी workflow विफल हुआ। कोई production code अपने-आप नहीं बदला गया।",
+              "",
+              `- Workflow: **${run.name}**`,
+              `- निष्कर्ष: **${run.conclusion}**`,
+              `- Retry attempt: **${attempt}**`,
+              `- Event: **${run.event}**`,
+              `- Branch: **${run.head_branch || "unknown"}**`,
+              `- Commit: **${run.head_sha || "unknown"}**`,
+              `- Run log: ${runUrl}`,
+              "",
+              "### अगला सुरक्षित कदम",
+              "इस run के failed job logs देखें, मूल कारण ठीक करें, फिर सभी संबंधित tests चलाएँ। समाचार सत्यापन के fail-closed नियमों को कमजोर करके समस्या छिपाएँ नहीं।",
+              "",
+              "_यह issue Sarathi AI Safe Self-Healing workflow ने बनाया है._"
+            ].join("\n");
+
+            await github.rest.issues.create({
+              owner,
+              repo,
+              title,
+              body
+            });
+            core.notice(`Repeated failure recorded as a diagnostic issue: ${runUrl}`);
