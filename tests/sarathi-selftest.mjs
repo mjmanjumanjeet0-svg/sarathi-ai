@@ -1419,7 +1419,7 @@ assert.ok(publisherDiversified.some(item => item.url === "https://indianexpress.
 assert.ok(!publisherDiversified.slice(0, 2).every(item => item.url.startsWith("https://thehindu.com/")),
   "primary publisher duplicates must not consume the initial cross-check fetch slots");
 
-assert.match(source, /rankNewsCrossCheckCandidates\(\s*crossCandidates, \\[primary\\], 8, localRankingDiagnostics\s*\\)/,
+assert.ok(source.includes("crossCandidates, [primary], 8, localRankingDiagnostics"),
   "RSS candidates must be ranked separately for each primary event before original-page fetching");
 assert.match(source, /primaryArticlePages: enrichedPrimaryCandidates\.map/,
   "primary page audit must include every attempted fetch, not only accepted readable pages");
