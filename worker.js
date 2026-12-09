@@ -2360,11 +2360,11 @@ function getQualifiedNewsCorroborators(item) {
 
 function getNewsCorroborationGateDiagnostics(items) {
   const stats = {
-    primaryCount: 0, primaryPageNotOpened: 0, primaryEvidenceTooShort: 0,
+    primaryCount: 0, primaryPageNotOpened: 0, primaryBodyNotRead: 0, primaryEvidenceTooShort: 0,
     primaryDateMissing: 0, primaryDateOutsideWindow: 0, primaryAgencyRejected: 0,
     primaryAgencyNames: [],
     secondaryCandidates: 0, secondaryPublisherSame: 0, secondaryDateMissing: 0,
-    secondaryDateOutsideWindow: 0, secondaryPageNotOpened: 0,
+    secondaryDateOutsideWindow: 0, secondaryPageNotOpened: 0, secondaryBodyNotRead: 0,
     secondaryEvidenceTooShort: 0, secondaryAgencyRejected: 0,
     secondarySyndicatedRejected: 0, qualifiedSecondaryArticles: 0
   };
@@ -2374,6 +2374,7 @@ function getNewsCorroborationGateDiagnostics(items) {
     const primaryPublisher = getNewsPublisherKey(item?.url || "");
     const primaryDate = Date.parse(item?.publishedAt || "");
     if (item?.articleFetchStatus !== "opened") stats.primaryPageNotOpened++;
+    if (item?.articleBodyRead !== true) stats.primaryBodyNotRead++;
     if (cleanText(item?.articleEvidence || "").length < 180) stats.primaryEvidenceTooShort++;
     if (!Number.isFinite(primaryDate)) stats.primaryDateMissing++;
     else if (primaryDate > Date.now() + 5 * 60 * 1000) stats.primaryDateOutsideWindow++;
@@ -2397,6 +2398,7 @@ function getNewsCorroborationGateDiagnostics(items) {
       else if (!Number.isFinite(primaryDate) || date > Date.now() + 5 * 60 * 1000 ||
           Math.abs(date - primaryDate) > 48 * 60 * 60 * 1000) stats.secondaryDateOutsideWindow++;
       if (source?.articleFetchStatus !== "opened") stats.secondaryPageNotOpened++;
+      if (source?.articleBodyRead !== true) stats.secondaryBodyNotRead++;
       if (cleanText(source?.articleEvidence || "").length < 180) stats.secondaryEvidenceTooShort++;
       if (detectNewsWireAgency(source)) stats.secondaryAgencyRejected++;
       if (hasLikelySyndicatedCopy(item, source)) stats.secondarySyndicatedRejected++;
