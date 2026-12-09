@@ -18,6 +18,8 @@ on:
       - "style.css"
       - "android-app/app/src/main/AndroidManifest.xml"
       - ".github/workflows/validate.yml"
+      - ".github/workflows/self-heal.yml"
+      - "tests/self-heal-workflow-selftest.mjs"
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -55,6 +57,7 @@ jobs:
           node tests/android-webview-security-selftest.mjs
           node tests/android-voice-lifecycle-selftest.mjs
           node tests/worker-url-security-selftest.mjs
+          node tests/self-heal-workflow-selftest.mjs
 
       - name: Check required web files
         run: |
