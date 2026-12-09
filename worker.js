@@ -2330,6 +2330,7 @@ function getQualifiedNewsCorroborators(item) {
   // opened. Require readable publisher-page evidence for BOTH sides before
   // exposing a secondary report as a qualified cross-check.
   const primaryArticleOpened = item?.articleFetchStatus === "opened" &&
+    item?.articleBodyRead === true &&
     cleanText(item?.articleEvidence || "").length >= 180;
   if (!primaryPublisher || !Number.isFinite(primaryPublishedAt) ||
       primaryPublishedAt > Date.now() + 5 * 60 * 1000 || detectNewsWireAgency(item) ||
@@ -2345,6 +2346,7 @@ function getQualifiedNewsCorroborators(item) {
           sourcePublishedAt <= Date.now() + 5 * 60 * 1000 &&
           Math.abs(sourcePublishedAt - primaryPublishedAt) <= 48 * 60 * 60 * 1000 &&
           source?.articleFetchStatus === "opened" &&
+          source?.articleBodyRead === true &&
           cleanText(source?.articleEvidence || "").length >= 180 &&
           hasStrongEventMatch(item, source) &&
           !detectNewsWireAgency(source) && !hasLikelySyndicatedCopy(item, source);
