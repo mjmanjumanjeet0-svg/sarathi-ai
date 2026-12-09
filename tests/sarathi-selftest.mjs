@@ -1350,7 +1350,7 @@ assert.ok(hindiExciseCandidates.some(item => item.url === "https://bhaskar.com/d
 const strongEventStart = source.indexOf("function hasStrongEventMatch(primary, secondary) {");
 
 const unrelatedCrossPrimaryMix = {
-  title: "Bengaluru commercial roads and Punjab political campaign update",
+  title: "Bengaluru Punjab campaign update",
   snippet: "Bengaluru civic amenities and Punjab political leaders discussed a separate issue.",
   url: "https://independent-news.test/mixed/unrelated"
 };
