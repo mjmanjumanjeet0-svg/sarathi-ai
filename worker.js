@@ -4298,6 +4298,10 @@ export default {
       return jsonResponse({ success: false, error: "API रास्ता उपलब्ध नहीं है।" }, 404);
     }
 
+    if (url.pathname === "/api/repair/proposal" && Number(request.headers.get("Content-Length") || 0) > 12000) {
+      return jsonResponse({ success: false, error: "विफलता विवरण बहुत बड़ा है।" }, 413);
+    }
+
     let body;
     try {
       body = await request.json();
