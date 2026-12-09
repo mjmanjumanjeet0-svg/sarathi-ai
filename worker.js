@@ -2012,13 +2012,15 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     b.sharedTitle - a.sharedTitle ||
     a.index - b.index
   );
-  // Only event-specific title anchors tied to one different-publisher primary
-  // may reach page fetching. RSS snippets help rank, but never prove a match.
+  // Discovery is intentionally more permissive than verification: one
+  // distinctive title anchor may justify fetching a page, but RSS metadata
+  // never confirms a story. The opened article must still pass the unchanged
+  // full-text same-event, freshness, publisher, and independence gates below.
+  // Generic anchors are removed by stopWords and distinctiveTitle length.
   const relevant = ranked.filter(entry =>
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
-    (entry.distinctiveTitle >= 2 ||
-      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 3))
+    entry.distinctiveTitle >= 1
   );
   const selected = [];
   const publisherCounts = new Map();
