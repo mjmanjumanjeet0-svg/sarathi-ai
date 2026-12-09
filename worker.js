@@ -1955,7 +1955,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
       const url = new URL(value);
       url.hash = "";
       url.search = "";
-      url.pathname = url.pathname.replace(/\\/+$/, "");
+      url.pathname = url.pathname.replace(/\/+$/, "");
       return url.toString().toLowerCase();
     } catch { return ""; }
   };
