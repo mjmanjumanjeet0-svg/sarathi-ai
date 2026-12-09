@@ -1345,7 +1345,7 @@ const hindiExciseCandidates = rankNewsCrossCheckCandidates([
 assert.ok(hindiExciseCandidates.some(item => item.url === "https://bhaskar.com/delhi/excise-policy"),
   "Hindi alternate headline about Delhi liquor/excise policy must rank against its English primary headline");
 const strongEventStart = source.indexOf("function hasStrongEventMatch(primary, secondary) {");
-const strongEventEnd = source.indexOf("\
+
 const unrelatedCrossPrimaryMix = {
   title: "Bengaluru commercial roads and Punjab political campaign update",
   snippet: "Bengaluru civic amenities and Punjab political leaders discussed a separate issue.",
@@ -1376,7 +1376,7 @@ assert.deepEqual(rankNewsCrossCheckCandidates([duplicatePrimaryCandidate], [
     url: "https://thehindu.com/weather/cyclone-kaani" }
 ], 4), [],
   "canonical primary URLs must be excluded before secondary page fetching");
-n}", strongEventStart);
+const strongEventEnd = source.indexOf("\n}", strongEventStart);
 assert.ok(strongEventStart >= 0 && strongEventEnd > strongEventStart,
   "strict same-event matcher must exist");
 const hasStrongEventMatch = new Function(
