@@ -46,7 +46,9 @@ assert.ok(secondaryRankStart >= 0 && secondaryRankEnd > secondaryRankStart,
   "secondary candidate ranking helper must exist");
 const secondaryRankSource = source.slice(secondaryRankStart, secondaryRankEnd);
 assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 2/);
-assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1 && entry\.sharedEvidence >= 2/);
+assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1 && entry\.sharedEvidence >= 3/);
+assert.match(secondaryRankSource, /"visit", "visited", "message", "leader", "leaders"/);
+assert.match(source, /secondaryCandidateAudit: \[\.\.\.new Map\(\[/);
 assert.match(secondaryRankSource, /"bjp", "demand", "action", "session", "members"/);
 assert.match(secondaryRankSource, /!entry\.duplicatePrimaryUrl/);
 assert.match(secondaryRankSource, /entry\.matchedPrimary/);
