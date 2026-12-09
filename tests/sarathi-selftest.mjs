@@ -1305,6 +1305,7 @@ const rankNewsCrossCheckCandidates = new Function(
 );
 const cyclonePrimary = {
   title: "Cyclone Kaani formed over East Equatorial Indian Ocean to turn severe later today",
+  url: "https://thehindu.com/weather/cyclone-kaani-primary",
   articleEvidence: "Cyclone Kaani formed over the East Equatorial Indian Ocean and is expected to intensify."
 };
 const unrelatedTurnCandidate = {
@@ -1326,7 +1327,8 @@ const rankedCandidates = rankNewsCrossCheckCandidates([
   { title: "AAP seeks Lok Sabha MP disqualification over Delimitation Bill", url: "https://thehindu.com/politics/aap-delimitation" },
   { title: "Local cricket tournament results", url: "https://bbc.com/sport/cricket" }
 ], [
-  { title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill" }
+  { title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill",
+    url: "https://hindustantimes.com/politics/aap-delimitation-primary" }
 ], 2);
 assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimitation",
   "cross-check should prioritize RSS candidates sharing distinctive primary headline terms");
@@ -1353,8 +1355,8 @@ const unrelatedCrossPrimaryMix = {
   url: "https://independent-news.test/mixed/unrelated"
 };
 assert.deepEqual(rankNewsCrossCheckCandidates([unrelatedCrossPrimaryMix], [
-  { title: "Bengaluru commercial growth needs roads and public transport" },
-  { title: "AAP-BJP trade barbs over PM Punjab visit" }
+  { title: "Bengaluru commercial growth needs roads and public transport", url: "https://thehindu.com/karnataka/roads" },
+  { title: "AAP-BJP trade barbs over PM Punjab visit", url: "https://timesofindia.com/punjab/aap-bjp" }
 ], 4), [],
   "distinctive words from separate primary headlines must never be combined into a false match");
 const samePublisherCandidate = {
