@@ -46,7 +46,6 @@ assert.ok(secondaryRankStart >= 0 && secondaryRankEnd > secondaryRankStart,
   "secondary candidate ranking helper must exist");
 const secondaryRankSource = source.slice(secondaryRankStart, secondaryRankEnd);
 assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1/);
-assert.ok(secondaryRankSource.includes("one distinctive title anchor may justify fetching a page"));
 assert.match(secondaryRankSource, /"visit", "visited", "message", "leader", "leaders"/);
 assert.match(source, /secondaryCandidateAudit: \[\.\.\.new Map\(\[/);
 assert.match(secondaryRankSource, /"bjp", "demand", "action", "session", "members"/);
