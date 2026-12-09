@@ -1446,7 +1446,7 @@ assert.ok(source.slice(strictPrimaryDiscoveryStart, strictPrimaryDiscoveryEnd).i
   "strict India primary discovery must enforce the requested geography instead of admitting global headlines");
 assert.match(source, /const rssPrimaryDiscovery = await searchPublisherRssFallback\(\)/,
   "independent-news cross-check must use publisher-operated RSS");
-assert.match(source, /for \(const primary of crossCheckTargets\)[\s\S]*?rankNewsCrossCheckCandidates\(\s*crossCandidates, \\[primary\\], 8, localRankingDiagnostics\s*\\)/,
+assert.match(source, /for \(const primary of crossCheckTargets\)[\s\S]*?rankNewsCrossCheckCandidates\(\s*crossCandidates, \[primary\], 8, localRankingDiagnostics\s*\)/,
   "RSS candidates must be ranked separately for each primary event before original-page fetching");
 assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 24\)/,
   "RSS cross-check must open up to 24 selected original articles");
