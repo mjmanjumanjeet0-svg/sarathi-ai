@@ -2000,8 +2000,14 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   // This is discovery-only: the opened original pages must still pass the
   // strict same-event, date, publisher-independence and evidence gates.
   const relevant = ranked.filter(entry =>
-    entry.distinctiveTitle >= 1 ||
-    (entry.sharedTitle >= 1 && entry.sharedEvidence >= 1) ||
+    // One generic shared word (for example "turn", "power" or "police")
+    // is not enough to spend a publisher-page fetch. Require either two
+    // distinctive headline anchors, or one anchor backed by several
+    // distinctive RSS-evidence anchors. Body-level same-event checks remain
+    // mandatory after the original page is opened.
+    entry.distinctiveTitle >= 2 ||
+    (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 3) ||
+    (entry.sharedTitle >= 2 && entry.sharedEvidence >= 2) ||
     entry.sharedEvidence >= 3
   );
   // Prefer publishers not already represented by the primary articles.
