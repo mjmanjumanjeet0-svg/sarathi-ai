@@ -2016,7 +2016,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
     (entry.distinctiveTitle >= 2 ||
-      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 3))
+      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 2))
   );
   const selected = [];
   const publisherCounts = new Map();
@@ -5108,7 +5108,7 @@ export default {
           for (const primary of crossCheckTargets) {
             const localRankingDiagnostics = {};
             const localRanked = rankNewsCrossCheckCandidates(
-              crossCandidates, [primary], 4, localRankingDiagnostics
+              crossCandidates, [primary], 8, localRankingDiagnostics
             );
             perPrimaryRanking.push({
               primaryTitle: cleanText(primary.title || "").slice(0, 160),
@@ -5119,7 +5119,7 @@ export default {
               if (key && !rankedByUrl.has(key)) rankedByUrl.set(key, candidate);
             }
           }
-          const rankedCrossCandidates = [...rankedByUrl.values()].slice(0, 16);
+          const rankedCrossCandidates = [...rankedByUrl.values()].slice(0, 32);
           const rankingTotals = perPrimaryRanking.reduce((totals, item) => {
             for (const key of [
               "eligibleCandidates", "relevancePassedCandidates", "rejectedForLowRelevance",
@@ -5146,7 +5146,7 @@ export default {
           // Keep this object in the enclosing scope so an empty result cannot throw.
           const groupingDiagnostics = {};
           if (crossCandidates.length) {
-            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 12);
+            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 24);
             // The primary article already establishes the requested geography.
             // An alternate headline need not repeat "India" to report the same
             // event; event grouping below is the cross-check relevance gate.
