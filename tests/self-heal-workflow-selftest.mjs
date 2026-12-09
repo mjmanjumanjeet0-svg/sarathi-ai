@@ -21,6 +21,11 @@ assert.match(workflow, /reRunFailedJobs/);
 assert.match(workflow, /listJobsForWorkflowRun/);
 assert.match(workflow, /step\.conclusion === "failure"/);
 assert.match(workflow, /issues\.create/);
+assert.match(workflow, /const failedStepNames = failedJobs\.flatMap/);
+assert.match(workflow, /संभावित deployment समस्या/);
+assert.match(workflow, /संभावित Android build समस्या/);
+assert.match(workflow, /संभावित code\/test regression/);
+assert.match(workflow, /अंतिम निष्कर्ष नहीं/);
 
 // The workflow may retry runs and create diagnostic issues, but it must not
 // receive contents-write permission or merge/deploy permissions.
