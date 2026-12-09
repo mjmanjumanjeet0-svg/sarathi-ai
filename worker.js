@@ -5317,7 +5317,6 @@ export default {
                 rejectionReason
               };
             }),
-            primaryArticles: baseItems.length,
             targetQueries: gdeltResponses.length,
             crossCheckTargetCount: crossCheckTargets.length,
             crossCheckTargetTitles: crossCheckTargets.slice(0, 3).map(item =>
