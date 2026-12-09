@@ -45,8 +45,8 @@ const secondaryRankEnd = source.indexOf("\nfunction buildNewsCrossCheckQueries",
 assert.ok(secondaryRankStart >= 0 && secondaryRankEnd > secondaryRankStart,
   "secondary candidate ranking helper must exist");
 const secondaryRankSource = source.slice(secondaryRankStart, secondaryRankEnd);
-assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 2/);
-assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1 && entry\.sharedEvidence >= 3/);
+assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1/);
+assert.match(secondaryRankSource, /one\\s+distinctive title anchor may justify fetching a page/);
 assert.match(secondaryRankSource, /"visit", "visited", "message", "leader", "leaders"/);
 assert.match(source, /secondaryCandidateAudit: \[\.\.\.new Map\(\[/);
 assert.match(secondaryRankSource, /"bjp", "demand", "action", "session", "members"/);
@@ -1317,6 +1317,13 @@ const unrelatedTurnCandidate = {
 };
 assert.deepEqual(rankNewsCrossCheckCandidates([unrelatedTurnCandidate], [cyclonePrimary], 4), [],
   "a single generic shared word such as 'turn' must not qualify an unrelated secondary article");
+const singleAnchorCandidate = {
+  title: "Kaani update issued by meteorological office",
+  snippet: "Weather department issued an update.",
+  url: "https://independent-news.test/weather/kaani-update"
+};
+assert.equal(rankNewsCrossCheckCandidates([singleAnchorCandidate], [cyclonePrimary], 4).length, 1,
+  "one distinctive event-name anchor should reach full-page verification even when RSS snippets lack shared evidence");
 const matchingCycloneCandidate = {
   title: "Cyclone Kaani forms over Indian Ocean, may intensify",
   snippet: "Cyclone Kaani formed over the East Equatorial Indian Ocean and may intensify into a severe storm.",
