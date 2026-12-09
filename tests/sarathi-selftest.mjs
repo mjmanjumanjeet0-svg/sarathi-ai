@@ -2012,8 +2012,8 @@ assert.match(source, /newsCrossCheckDiagnostics,\s*$/m,
 
 assert.match(source, /primaryArticlePages:\s*enrichedPrimaryCandidates\.map/,
   "strict news logs must list every attempted primary original-page candidate");
-assert.match(source, /secondaryCandidateAudit:\s*uniqueCrossCandidates\.slice\(0, 24\)\.map/,
-  "strict news logs must audit every discovered secondary candidate, including pre-fetch rejections");
+assert.match(source, /secondaryCandidateAudit:\s*\[\.\.\.new Map\(\[/,
+  "strict news logs must put every attempted secondary page before the bounded discovery sample");
 assert.match(source, /rejectionReason,\s*accepted:\s*rejectionReason === "योग्य स्वतंत्र पुष्टि"/,
   "secondary candidate logs must provide an explicit accept/reject decision");
 assert.match(source, /eventMatched,\s*accepted:/,
