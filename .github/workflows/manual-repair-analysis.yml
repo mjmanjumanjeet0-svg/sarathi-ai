@@ -1,0 +1,154 @@
+name: Sarathi AI Manual Repair Analysis
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "असफल GitHub Actions run ID"
+        required: true
+        type: string
+      confirm_ai_analysis:
+        description: "Groq AI विश्लेषण और संभावित API उपयोग की स्पष्ट अनुमति"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: sarathi-manual-repair-analysis
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    if: inputs.confirm_ai_analysis == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate failed run and request read-only proposal
+        uses: actions/github-script@v7
+        env:
+          SARATHI_REPAIR_TOKEN: ${{ secrets.SARATHI_REPAIR_TOKEN }}
+          SARATHI_WORKER_URL: ${{ vars.SARATHI_WORKER_URL }}
+          REQUESTED_RUN_ID: ${{ inputs.run_id }}
+        with:
+          script: |
+            const rawRunId = process.env.REQUESTED_RUN_ID || "";
+            if (!/^\\d{1,20}$/.test(rawRunId)) {
+              core.setFailed("run_id केवल संख्यात्मक GitHub Actions run ID होना चाहिए।");
+              return;
+            }
+            const runId = Number(rawRunId);
+            if (!Number.isSafeInteger(runId) || runId <= 0) {
+              core.setFailed("run_id मान्य सीमा में नहीं है।");
+              return;
+            }
+
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const runResponse = await github.rest.actions.getWorkflowRun({
+              owner, repo, run_id: runId
+            });
+            const run = runResponse.data;
+            const allowedNames = new Set([
+              "Sarathi AI self-test",
+              "Validate Sarathi AI",
+              "Build Sarathi AI Android APK",
+              "Deploy Sarathi AI Worker to Cloudflare"
+            ]);
+            if (run.repository?.full_name !== `${owner}/${repo}`) {
+              core.setFailed("यह run इस repository का नहीं है।");
+              return;
+            }
+            if (run.status !== "completed" || run.conclusion !== "failure") {
+              core.setFailed("केवल पूरी तरह समाप्त और असफल run का विश्लेषण किया जा सकता है।");
+              return;
+            }
+            if (!allowedNames.has(run.name)) {
+              core.setFailed("यह workflow Sarathi की स्वीकृत सूची में नहीं है।");
+              return;
+            }
+
+            const token = process.env.SARATHI_REPAIR_TOKEN || "";
+            if (token.length < 32) {
+              core.setFailed("SARATHI_REPAIR_TOKEN GitHub Actions secret सेट नहीं है या 32 अक्षरों से छोटा है। Secret को chat या logs में साझा न करें।");
+              return;
+            }
+            const workerBase = (process.env.SARATHI_WORKER_URL || "https://sarathi-ai.mjmanjumanjeet0.workers.dev").replace(/\\/+$/, "");
+            if (!/^https:\\/\\/[a-z0-9.-]+$/i.test(workerBase)) {
+              core.setFailed("SARATHI_WORKER_URL केवल सुरक्षित HTTPS hostname होना चाहिए।");
+              return;
+            }
+
+            const jobsResponse = await github.rest.actions.listJobsForWorkflowRun({
+              owner, repo, run_id: runId, per_page: 100
+            });
+            const failedJobs = (jobsResponse.data.jobs || [])
+              .filter(job => job.conclusion === "failure")
+              .slice(0, 12);
+            const failedSteps = failedJobs.flatMap(job =>
+              (job.steps || [])
+                .filter(step => step.conclusion === "failure")
+                .map(step => `${job.name}: ${step.name}`)
+            ).slice(0, 20);
+
+            if (!failedJobs.length) {
+              core.setFailed("GitHub API से कोई failed job नहीं मिला; AI अनुरोध नहीं भेजा गया।");
+              return;
+            }
+
+            // केवल workflow/job/step के नाम भेजे जाते हैं। Raw logs, source code,
+            // repository contents और secrets किसी बाहरी AI सेवा को नहीं भेजे जाते।
+            const payload = {
+              runName: String(run.name).slice(0, 120),
+              failedJobs: failedJobs.map(job => String(job.name).slice(0, 160)),
+              failedSteps: failedSteps.map(step => String(step).slice(0, 160))
+            };
+            const response = await fetch(`${workerBase}/api/repair/proposal`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+              },
+              body: JSON.stringify(payload),
+              signal: AbortSignal.timeout(25000)
+            });
+            if (!response.ok) {
+              core.setFailed(`Sarathi repair endpoint ने HTTP ${response.status} लौटाया। जाँचें कि Cloudflare में SARATHI_REPAIR_ENABLED=true और SARATHI_REPAIR_TOKEN सेट हैं।`);
+              return;
+            }
+            const result = await response.json();
+            if (!result.success || result.mode !== "proposal-only" ||
+                result.applied !== false || result.pullRequestCreated !== false ||
+                result.deployed !== false || !result.proposal) {
+              core.setFailed("AI endpoint से सुरक्षित proposal-only उत्तर नहीं मिला। कोई बदलाव लागू नहीं हुआ।");
+              return;
+            }
+
+            const proposal = {
+              runId,
+              runName: payload.runName,
+              runUrl: run.html_url,
+              diagnosis: String(result.proposal.diagnosis || "").slice(0, 1200),
+              likelyCause: String(result.proposal.likelyCause || "").slice(0, 800),
+              safeNextSteps: Array.isArray(result.proposal.safeNextSteps)
+                ? result.proposal.safeNextSteps.slice(0, 6).map(x => String(x).slice(0, 240))
+                : [],
+              suggestedFiles: Array.isArray(result.proposal.suggestedFiles)
+                ? result.proposal.suggestedFiles.slice(0, 8).map(x => String(x).slice(0, 160))
+                : []
+            };
+            await core.summary
+              .addHeading("Sarathi AI — केवल सुधार प्रस्ताव")
+              .addRaw("यह रिपोर्ट केवल सुझाव है। कोई file edit, commit, PR, merge या deployment नहीं किया गया।")
+              .addHeading("विश्लेषण", 2)
+              .addRaw(JSON.stringify(proposal, null, 2), true)
+              .addHeading("भेजा गया डेटा", 2)
+              .addRaw("केवल असफल workflow/job/step के नाम भेजे गए। Raw logs, source code और secrets नहीं भेजे गए।")
+              .write();
+            core.notice("Read-only AI proposal तैयार है; कोई code परिवर्तन लागू नहीं हुआ।");
