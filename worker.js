@@ -1946,6 +1946,8 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     "of", "in", "on", "at", "as", "with", "from", "by", "report", "reports",
     "government", "official", "state", "minister", "ministry", "देश", "सरकार",
     "crore", "lakhs", "lakh", "rupees", "police", "court", "case", "security", "attack", "incident", "reporting",
+    "visit", "visited", "message", "leader", "leaders", "worker", "workers", "difference", "differences",
+    "asks", "asked", "says", "said", "over", "amid", "ahead", "calls", "called",
     "कहा", "बताया", "बुधवार", "मंगलवार", "सोमवार", "गुरुवार", "शुक्रवार", "bjp", "demand", "action", "session", "members", "raise", "political", "polls", "quota", "waters", "tribal"
   ]);
   const tokensFor = value => new Set([...normalizeNewsEventTokens(value)]
@@ -2016,7 +2018,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
     (entry.distinctiveTitle >= 2 ||
-      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 2))
+      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 3))
   );
   const selected = [];
   const publisherCounts = new Map();
@@ -5264,7 +5266,14 @@ export default {
                             : "PRIMARY_ACCEPTANCE_GATE_REJECTED"
             })),
             perPrimaryRanking,
-            secondaryCandidateAudit: uniqueCrossCandidates.slice(0, 24).map(candidate => {
+            // Put every attempted page first in the audit, then add a bounded
+            // sample of discovery-only candidates. Slicing the raw RSS list first
+            // hid fetched candidates that appeared later in the feed order.
+            secondaryCandidateAudit: [...new Map([
+              ...rankedCrossCandidates,
+              ...uniqueCrossCandidates.slice(0, 24)
+            ].map(candidate => [canonicalNewsUrl(candidate.url), candidate])
+              .filter(([key]) => Boolean(key))).values()].slice(0, 56).map(candidate => {
               const key = canonicalNewsUrl(candidate.url);
               const fetched = enrichedCrossCandidates.find(item => canonicalNewsUrl(item.url) === key);
               const relevant = relevantCrossCandidates.some(item => canonicalNewsUrl(item.url) === key);
