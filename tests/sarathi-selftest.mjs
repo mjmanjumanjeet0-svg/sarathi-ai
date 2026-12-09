@@ -46,7 +46,7 @@ assert.ok(secondaryRankStart >= 0 && secondaryRankEnd > secondaryRankStart,
   "secondary candidate ranking helper must exist");
 const secondaryRankSource = source.slice(secondaryRankStart, secondaryRankEnd);
 assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 2/);
-assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1 && entry\.sharedEvidence >= 3/);
+assert.match(secondaryRankSource, /entry\\.distinctiveTitle >= 1 && entry\\.sharedEvidence >= 2/);
 assert.match(secondaryRankSource, /"bjp", "demand", "action", "session", "members"/);
 assert.match(secondaryRankSource, /!entry\.duplicatePrimaryUrl/);
 assert.match(secondaryRankSource, /entry\.matchedPrimary/);
@@ -1449,7 +1449,7 @@ assert.match(source, /const rssPrimaryDiscovery = await searchPublisherRssFallba
 assert.match(source, /for \(const primary of crossCheckTargets\)[\s\S]*?rankNewsCrossCheckCandidates\(\s*crossCandidates, \[primary\], 4, localRankingDiagnostics\s*\)/,
   "RSS candidates must be ranked separately for each primary event before original-page fetching");
 assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 12\)/,
-  "RSS cross-check must open up to six original articles");
+  "RSS cross-check must open up to 24 selected original articles");
 assert.match(source, /const gdeltResponses = \[\];[\s\S]*for \(const target of gdeltTargets\)/,
   "event-specific GDELT cross-check must avoid parallel rate-limit bursts");
 
@@ -1526,7 +1526,7 @@ assert.match(rssFallbackSource, /indianexpress\.com[\s\S]*thehindu\.com[\s\S]*bb
 assert.equal((rssFallbackSource.match(/url: "https:\/\//g) || []).length, 10, "RSS fallback must retain ten publisher feeds while batching requests in groups of at most six");
 assert.match(rssFallbackSource, /for \(let offset = 0; offset < feeds\.length; offset \+= 6\)[\s\S]*feeds\.slice\(offset, offset \+ 6\)/, "RSS requests must run in batches of at most six");
 assert.match(source, /for \(const primary of crossCheckTargets\)[\s\S]*?rankNewsCrossCheckCandidates\(\s*crossCandidates, \[primary\], 4, localRankingDiagnostics\s*\)/, "RSS cross-check must prioritize relevant candidates independently for each primary event");
-assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 12\)/, "RSS cross-check must verify up to six original article pages");
+assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 12\)/, "RSS cross-check must verify up to 24 selected original article pages");
 const crossCheckBlockStart = source.indexOf("const crossCheckTargets = baseItems.filter");
 const crossCheckBlockEnd = source.indexOf("const rssFeedStatusCounts = {}", crossCheckBlockStart);
 assert.ok(crossCheckBlockStart >= 0 && crossCheckBlockEnd > crossCheckBlockStart, "event-specific secondary discovery block must exist");
