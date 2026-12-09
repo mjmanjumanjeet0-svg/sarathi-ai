@@ -56,6 +56,19 @@ jobs:
                   .map(step => step.name)
               }));
 
+            const failedStepNames = failedJobs.flatMap(job => job.failedSteps).join(" ").toLowerCase();
+            const failedJobNames = failedJobs.map(job => job.name).join(" ").toLowerCase();
+            let diagnosis = "कारण अभी स्पष्ट नहीं है। नीचे दिए गए failed step logs को देखकर ही बदलाव करें।";
+            if (/deploy|cloudflare|wrangler/.test(failedStepNames + " " + failedJobNames)) {
+              diagnosis = "संभावित deployment समस्या: Cloudflare deploy step और उसके credentials/configuration की जाँच करें। Secret values को logs या issue में कभी न डालें।";
+            } else if (/gradle|android|assemble|apk/.test(failedStepNames + " " + failedJobNames)) {
+              diagnosis = "संभावित Android build समस्या: Gradle output, Java version और dependency resolution जाँचें।";
+            } else if (/test|self-test|assert|validate/.test(failedStepNames + " " + failedJobNames)) {
+              diagnosis = "संभावित code/test regression: असफल assertion और संबंधित test fixture जाँचें; समाचार सत्यापन की सुरक्षा शर्तें ढीली न करें।";
+            } else if (/checkout|setup|download|network|timeout/.test(failedStepNames + " " + failedJobNames)) {
+              diagnosis = "संभावित runner/network समस्या: एक retry के बाद भी विफल होने पर runner/network logs जाँचें।";
+            }
+
             const details = failedJobs.length
               ? failedJobs.map(job => [
                   `### ${job.name}`,
@@ -78,6 +91,10 @@ jobs:
               `- Branch: **${run.head_branch || "unknown"}**`,
               `- Commit: **${run.head_sha || "unknown"}**`,
               `- Run: ${runUrl}`,
+              "",
+              "## शुरुआती कारण-वर्गीकरण (स्वचालित संकेत, अंतिम निष्कर्ष नहीं)",
+              "",
+              diagnosis,
               "",
               "## विफल jobs और steps",
               "",
