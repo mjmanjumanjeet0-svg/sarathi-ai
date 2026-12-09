@@ -1371,10 +1371,10 @@ assert.ok(!sparseHeadlineCandidate.some(item => item.url.endsWith("/crore")),
 assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimitation",
   "only an event-relevant candidate should reach original-page verification");
 const publisherDiversified = rankNewsCrossCheckCandidates([
-  { title: "Same event AAP Delimitation Bill report", url: "https://thehindu.com/story/a" },
-  { title: "Same event AAP Delimitation Bill report", url: "https://thehindu.com/story/b" },
-  { title: "Same event AAP Delimitation Bill report", url: "https://indianexpress.com/story/c" },
-  { title: "Same event AAP Delimitation Bill report", url: "https://bbc.co.uk/story/d" }
+  { title: "AAP disqualification over Delimitation Bill report", url: "https://thehindu.com/story/a" },
+  { title: "AAP disqualification over Delimitation Bill report", url: "https://thehindu.com/story/b" },
+  { title: "AAP disqualification over Delimitation Bill report", url: "https://indianexpress.com/story/c" },
+  { title: "AAP disqualification over Delimitation Bill report", url: "https://bbc.co.uk/story/d" }
 ], [
   { title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill",
     url: "https://thehindu.com/story/primary" }
