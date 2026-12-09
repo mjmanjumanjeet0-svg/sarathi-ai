@@ -49,31 +49,6 @@ assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 2/);
 assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1 && entry\.sharedEvidence >= 3/);
 assert.match(secondaryRankSource, /"bjp", "demand", "action", "session", "members"/);
 assert.match(secondaryRankSource, /entry\.sharedTitle >= 2 && entry\.sharedEvidence >= 2/);
-const rankNewsCrossCheckCandidates = new Function(
-  "normalizeNewsEventTokens", "getNewsPublisherKey", "cleanText",
-  secondaryRankSource + "\nreturn rankNewsCrossCheckCandidates;"
-)((value) => String(value || "").toLowerCase().match(/[a-z0-9]+/g) || [],
-(url) => { try { return new URL(url).hostname; } catch { return ""; } },
-(value) => String(value || "").replace(/\\s+/g, " ").trim());
-const cyclonePrimary = {
-  title: "Cyclone Kaani formed over East Equatorial Indian Ocean to turn severe later today",
-  articleEvidence: "Cyclone Kaani formed over the East Equatorial Indian Ocean and is expected to intensify."
-};
-const unrelatedTurnCandidate = {
-  title: "Talks over proposed Defence Park turn violent in Assam",
-  snippet: "Talks over a proposed Defence Park turned violent after disagreements between local groups.",
-  url: "https://example-news.test/assam/defence-park"
-};
-assert.deepEqual(rankNewsCrossCheckCandidates([unrelatedTurnCandidate], [cyclonePrimary], 4), [],
-  "a single generic shared word such as 'turn' must not qualify an unrelated secondary article");
-const matchingCycloneCandidate = {
-  title: "Cyclone Kaani forms over Indian Ocean, may intensify",
-  snippet: "Cyclone Kaani formed over the East Equatorial Indian Ocean and may intensify into a severe storm.",
-  url: "https://independent-news.test/weather/cyclone-kaani"
-};
-assert.equal(rankNewsCrossCheckCandidates([matchingCycloneCandidate], [cyclonePrimary], 4).length, 1,
-  "a candidate with multiple distinctive event anchors must remain eligible for page verification");
-
 // Both the Worker root and the documented /health path expose the public health check.
 assert.ok(source.includes('(url.pathname === "/" || url.pathname === "" || url.pathname === "/health")'), "GET and HEAD health check must be available at /health as well as root");
 
@@ -1327,6 +1302,24 @@ const rankNewsCrossCheckCandidates = new Function(
   value => { try { return new URL(value).hostname.replace(/^www\\./, "").split(".").slice(-2).join("."); } catch { return ""; } },
   normalizeNewsEventTokens
 );
+const cyclonePrimary = {
+  title: "Cyclone Kaani formed over East Equatorial Indian Ocean to turn severe later today",
+  articleEvidence: "Cyclone Kaani formed over the East Equatorial Indian Ocean and is expected to intensify."
+};
+const unrelatedTurnCandidate = {
+  title: "Talks over proposed Defence Park turn violent in Assam",
+  snippet: "Talks over a proposed Defence Park turned violent after disagreements between local groups.",
+  url: "https://example-news.test/assam/defence-park"
+};
+assert.deepEqual(rankNewsCrossCheckCandidates([unrelatedTurnCandidate], [cyclonePrimary], 4), [],
+  "a single generic shared word such as 'turn' must not qualify an unrelated secondary article");
+const matchingCycloneCandidate = {
+  title: "Cyclone Kaani forms over Indian Ocean, may intensify",
+  snippet: "Cyclone Kaani formed over the East Equatorial Indian Ocean and may intensify into a severe storm.",
+  url: "https://independent-news.test/weather/cyclone-kaani"
+};
+assert.equal(rankNewsCrossCheckCandidates([matchingCycloneCandidate], [cyclonePrimary], 4).length, 1,
+  "a candidate with multiple distinctive event anchors must remain eligible for page verification");
 const rankedCandidates = rankNewsCrossCheckCandidates([
   { title: "Weather forecast and temperature update", url: "https://indianexpress.com/weather" },
   { title: "AAP seeks Lok Sabha MP disqualification over Delimitation Bill", url: "https://thehindu.com/politics/aap-delimitation" },
