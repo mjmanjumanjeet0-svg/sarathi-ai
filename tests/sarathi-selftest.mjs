@@ -2049,6 +2049,15 @@ assert.ok(source.includes("प्रारंभिक समूह-मिला
   source.includes("प्रारंभिक समूह में संलग्न लेख (पुष्टि नहीं)"),
   "user-facing diagnostics must distinguish preliminary grouping from independently verified corroboration");
 
+assert.match(source, /primaryBodyNotRead:\s*0/,
+  "corroboration diagnostics must count primary pages whose actual article body was not read");
+assert.match(source, /secondaryBodyNotRead:\s*0/,
+  "corroboration diagnostics must count secondary pages whose actual article body was not read");
+assert.match(source, /if \(item\?\.articleBodyRead !== true\) stats\.primaryBodyNotRead\+\+/,
+  "primary metadata-only pages must be visible in the unread-body diagnostic");
+assert.match(source, /if \(source\?\.articleBodyRead !== true\) stats\.secondaryBodyNotRead\+\+/,
+  "secondary metadata-only pages must be visible in the unread-body diagnostic");
+
 assert.ok(source.includes("News cross-check diagnostics") &&
   source.includes("qualifiedPairs:") &&
   source.includes("gdeltHttpStatuses:") &&
