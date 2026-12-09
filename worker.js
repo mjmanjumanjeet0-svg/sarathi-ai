@@ -1950,24 +1950,42 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   ]);
   const tokensFor = value => new Set([...normalizeNewsEventTokens(value)]
     .filter(token => !stopWords.has(token)));
+  const normalizeUrl = value => {
+    try {
+      const url = new URL(value);
+      url.hash = "";
+      url.search = "";
+      url.pathname = url.pathname.replace(/\\/+$/, "");
+      return url.toString().toLowerCase();
+    } catch { return ""; }
+  };
   const primaryProfiles = (Array.isArray(primaryItems) ? primaryItems : []).map(item => ({
+    item,
+    publisher: getNewsPublisherKey(item?.url || ""),
+    url: normalizeUrl(item?.url || ""),
     title: tokensFor(item?.title || ""),
     evidence: tokensFor([item?.articleEvidence || "", item?.snippet || ""].join(" "))
   })).filter(profile => profile.title.size || profile.evidence.size);
+  const primaryUrls = new Set(primaryProfiles.map(profile => profile.url).filter(Boolean));
   const ranked = (Array.isArray(candidates) ? candidates : []).map((item, index) => {
+    const candidateUrl = normalizeUrl(item?.url || "");
+    const candidatePublisher = getNewsPublisherKey(item?.url || "");
     const candidateTitle = tokensFor(item?.title || "");
     const candidateEvidence = tokensFor(item?.snippet || "");
     let bestScore = 0;
     let bestSharedTitle = 0;
     let bestSharedEvidence = 0;
+    let bestDistinctiveTitle = 0;
+    let bestMatchedPrimary = null;
     for (const primary of primaryProfiles) {
+      // A candidate can only corroborate a different publisher's primary story.
+      if (!candidatePublisher || !primary.publisher || candidatePublisher === primary.publisher) continue;
       const titleShared = [...candidateTitle].filter(token => primary.title.has(token));
       const distinctiveTitle = titleShared.filter(token => token.length >= 5);
       const evidenceShared = [...candidateEvidence].filter(token => primary.evidence.has(token));
       const distinctiveEvidence = evidenceShared.filter(token => token.length >= 4);
-      // RSS descriptions frequently identify the event more clearly than a
-      // short alternate headline. Rank using both, but never treat this score
-      // as proof: the fetched original pages still pass all final gates.
+      // Keep every anchor comparison tied to one primary article. Never combine
+      // unrelated words taken from several different primary headlines.
       const score = titleShared.length * 3 +
         distinctiveEvidence.length * 2 +
         Math.min(1, evidenceShared.length / Math.max(1, candidateEvidence.size)) * 5;
@@ -1975,15 +1993,15 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
         bestScore = score;
         bestSharedTitle = titleShared.length;
         bestSharedEvidence = distinctiveEvidence.length;
+        bestDistinctiveTitle = distinctiveTitle.length;
+        bestMatchedPrimary = primary.item;
       }
     }
     return {
       item, index, score: bestScore, sharedTitle: bestSharedTitle,
-      sharedEvidence: bestSharedEvidence,
-      distinctiveTitle: bestSharedTitle > 0
-        ? [...candidateTitle].filter(token => token.length >= 5 &&
-            primaryProfiles.some(primary => primary.title.has(token))).length
-        : 0
+      sharedEvidence: bestSharedEvidence, distinctiveTitle: bestDistinctiveTitle,
+      matchedPrimary: bestMatchedPrimary,
+      duplicatePrimaryUrl: Boolean(candidateUrl && primaryUrls.has(candidateUrl))
     };
   });
   ranked.sort((a, b) =>
@@ -1992,42 +2010,20 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     b.sharedTitle - a.sharedTitle ||
     a.index - b.index
   );
-  // Do not spend original-page fetches on unrelated RSS items. A single
-  // broad word (for example a state name or "coal") is not an event match.
-  // One distinctive headline anchor (for example a cyclone or place name)
-  // may justify opening a candidate page when RSS descriptions are sparse.
-  // Generic terms such as "crore", "police" and "court" are excluded above.
-  // This is discovery-only: the opened original pages must still pass the
-  // strict same-event, date, publisher-independence and evidence gates.
+  // Only event-specific title anchors tied to one different-publisher primary
+  // may reach page fetching. RSS snippets help rank, but never prove a match.
   const relevant = ranked.filter(entry =>
-    // One generic shared word (for example "turn", "power" or "police")
-    // is not enough to spend a publisher-page fetch. Require either two
-    // distinctive headline anchors, or one anchor backed by several
-    // distinctive RSS-evidence anchors. Body-level same-event checks remain
-    // mandatory after the original page is opened.
-    entry.distinctiveTitle >= 2 ||
-    (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 3) ||
-    (entry.sharedTitle >= 2 && entry.sharedEvidence >= 2) ||
-    entry.sharedEvidence >= 3
+    !entry.duplicatePrimaryUrl &&
+    entry.matchedPrimary &&
+    (entry.distinctiveTitle >= 2 ||
+      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 3))
   );
-  // Prefer publishers not already represented by the primary articles.
-  // Previously, the highest-scoring RSS items could all come from the same
-  // primary outlets, consuming the six-page fetch budget without any chance
-  // of finding an independent corroborator.
-  const primaryPublishers = new Set((Array.isArray(primaryItems) ? primaryItems : [])
-    .map(item => getNewsPublisherKey(item?.url || ""))
-    .filter(Boolean));
-  const independentFirst = relevant.filter(entry => {
-    const publisher = getNewsPublisherKey(entry.item?.url || "");
-    return publisher && !primaryPublishers.has(publisher);
-  });
-  const remaining = relevant.filter(entry => !independentFirst.includes(entry));
   const selected = [];
   const publisherCounts = new Map();
   const selectionLimit = Math.max(1, Math.min(24, maxCandidates));
   let rejectedByPublisherCap = 0;
   let rejectedByFetchLimit = 0;
-  for (const entry of [...independentFirst, ...remaining]) {
+  for (const entry of relevant) {
     const publisher = getNewsPublisherKey(entry.item?.url || "");
     const count = publisherCounts.get(publisher) || 0;
     if (publisher && count >= 2) {
@@ -2045,7 +2041,11 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     eligibleCandidates: ranked.length,
     relevancePassedCandidates: relevant.length,
     rejectedForLowRelevance: ranked.length - relevant.length,
-    independentPublisherCandidates: independentFirst.length,
+    duplicatePrimaryUrlCandidates: ranked.filter(entry => entry.duplicatePrimaryUrl).length,
+    noIndependentPrimaryPublisherMatch: ranked.filter(entry =>
+      !entry.duplicatePrimaryUrl && !entry.matchedPrimary
+    ).length,
+    independentPublisherCandidates: relevant.length,
     selectedCandidates: selected.length,
     rejectedByPublisherCap,
     rejectedByFetchLimit,
@@ -2056,7 +2056,6 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   });
   return selected;
 }
-
 function buildNewsCrossCheckQueries(item) {
   const primary = buildNewsCrossCheckQuery(item);
   const title = cleanText(item?.title || "").replace(/[“”"]/g, " ").replace(/\s+/g, " ").trim();
