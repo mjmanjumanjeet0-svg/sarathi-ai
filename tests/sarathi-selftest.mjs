@@ -1345,7 +1345,38 @@ const hindiExciseCandidates = rankNewsCrossCheckCandidates([
 assert.ok(hindiExciseCandidates.some(item => item.url === "https://bhaskar.com/delhi/excise-policy"),
   "Hindi alternate headline about Delhi liquor/excise policy must rank against its English primary headline");
 const strongEventStart = source.indexOf("function hasStrongEventMatch(primary, secondary) {");
-const strongEventEnd = source.indexOf("\n}", strongEventStart);
+const strongEventEnd = source.indexOf("\
+const unrelatedCrossPrimaryMix = {
+  title: "Bengaluru commercial roads and Punjab political campaign update",
+  snippet: "Bengaluru civic amenities and Punjab political leaders discussed a separate issue.",
+  url: "https://independent-news.test/mixed/unrelated"
+};
+assert.deepEqual(rankNewsCrossCheckCandidates([unrelatedCrossPrimaryMix], [
+  { title: "Bengaluru commercial growth needs roads and public transport" },
+  { title: "AAP-BJP trade barbs over PM Punjab visit" }
+], 4), [],
+  "distinctive words from separate primary headlines must never be combined into a false match");
+const samePublisherCandidate = {
+  title: "Bengal police anti-corruption branch arrests top KMC official",
+  snippet: "Kolkata Municipal Corporation official arrested in bribery case.",
+  url: "https://thehindu.com/kolkata/kmc-arrest"
+};
+assert.deepEqual(rankNewsCrossCheckCandidates([samePublisherCandidate], [
+  { title: "Bengal police anti-corruption branch arrest top KMC official over bribery allegations",
+    url: "https://thehindu.com/kolkata/kmc-arrest-primary" }
+], 4), [],
+  "a same-publisher article cannot be selected as an independent corroborator");
+const duplicatePrimaryCandidate = {
+  title: "Cyclone Kaani forms over Indian Ocean",
+  snippet: "Cyclone Kaani formed over the East Equatorial Indian Ocean.",
+  url: "https://thehindu.com/weather/cyclone-kaani?utm_source=rss"
+};
+assert.deepEqual(rankNewsCrossCheckCandidates([duplicatePrimaryCandidate], [
+  { title: "Cyclone Kaani formed over East Equatorial Indian Ocean",
+    url: "https://thehindu.com/weather/cyclone-kaani" }
+], 4), [],
+  "canonical primary URLs must be excluded before secondary page fetching");
+n}", strongEventStart);
 assert.ok(strongEventStart >= 0 && strongEventEnd > strongEventStart,
   "strict same-event matcher must exist");
 const hasStrongEventMatch = new Function(
