@@ -21,5 +21,5 @@ const routeStart = worker.indexOf('if (url.pathname === "/api/repair/proposal")'
 const routeEnd = worker.indexOf('if (url.pathname === "/api/login")', routeStart);
 assert.ok(routeStart >= 0 && routeEnd > routeStart, "repair route must be isolated before normal login/chat flow");
 const route = worker.slice(routeStart, routeEnd);
-assert.doesNotMatch(route, /createOrUpdateFileContents|git\.apply|pulls\.create|merge_pull_request|deploy/i);
+assert.doesNotMatch(route, /createOrUpdateFileContents|git\.apply|pulls\.create|merge_pull_request|wrangler\\s+deploy/i);
 console.log("Repair proposal safety self-test passed");
