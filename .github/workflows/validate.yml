@@ -21,6 +21,8 @@ on:
       - ".github/workflows/self-heal.yml"
       - "tests/self-heal-workflow-selftest.mjs"
       - "tests/repair-proposal-selftest.mjs"
+      - ".github/workflows/manual-repair-analysis.yml"
+      - "tests/manual-repair-analysis-selftest.mjs"
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -60,6 +62,7 @@ jobs:
           node tests/worker-url-security-selftest.mjs
           node tests/self-heal-workflow-selftest.mjs
           node tests/repair-proposal-selftest.mjs
+          node tests/manual-repair-analysis-selftest.mjs
 
       - name: Check required web files
         run: |
