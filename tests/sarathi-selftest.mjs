@@ -1318,7 +1318,7 @@ assert.deepEqual(rankNewsCrossCheckCandidates([unrelatedTurnCandidate], [cyclone
   "a single generic shared word such as 'turn' must not qualify an unrelated secondary article");
 const singleAnchorCandidate = {
   title: "Kaani update issued by meteorological office",
-  snippet: "Weather department issued an update.",
+  snippet: "Cyclone Kaani formed over East Equatorial Ocean and may intensify.",
   url: "https://independent-news.test/weather/kaani-update"
 };
 assert.equal(rankNewsCrossCheckCandidates([singleAnchorCandidate], [cyclonePrimary], 4).length, 1,
