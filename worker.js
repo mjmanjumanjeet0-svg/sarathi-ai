@@ -2020,7 +2020,8 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   const relevant = ranked.filter(entry =>
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
-    entry.distinctiveTitle >= 1
+    (entry.distinctiveTitle >= 2 ||
+      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 3))
   );
   const selected = [];
   const publisherCounts = new Map();
