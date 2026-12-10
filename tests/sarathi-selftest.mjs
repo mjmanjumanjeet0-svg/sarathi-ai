@@ -1473,9 +1473,9 @@ const strongEventEnd = source.indexOf("\n}", strongEventStart);
 assert.ok(strongEventStart >= 0 && strongEventEnd > strongEventStart,
   "strict same-event matcher must exist");
 const hasStrongEventMatch = new Function(
-  "cleanText", "normalizeNewsEventTokens",
+  "cleanText", "normalizeNewsEventTokens", "isSameBjpElectionInChargeEvent",
   source.slice(strongEventStart, strongEventEnd + 2) + "\nreturn hasStrongEventMatch;"
-)(value => String(value || "").replace(/<[^>]*>/g, " ").trim(), normalizeNewsEventTokens);
+)(value => String(value || "").replace(/<[^>]*>/g, " ").trim(), normalizeNewsEventTokens, isSameBjpElectionInChargeEvent);
 assert.equal(hasStrongEventMatch(
   { title: "Liquor price hike: Delhi approves new excise policy",
     articleEvidence: "Delhi cabinet approved a new excise policy. Liquor prices are expected to rise under the policy." },
