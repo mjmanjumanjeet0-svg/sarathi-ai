@@ -499,6 +499,12 @@ assert.match(busyFallback, /qualifiedPairCount <= 0/,
   "app must preserve a Worker-formatted partial digest when at least one final qualified pair exists");
 assert.match(busyFallback, /पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ[\s\S]{0,100}कोई अपुष्ट खबर नहीं दिखाई गई/,
   "strict news fallback must show a no-unverified-news message instead of raw search results");
+assert.match(busyFallback, /qualifiedPrimaryArticles \|\| diagnostics\.qualifiedPairs \|\| 0/,
+  "app must retain partial strict-news results when a positive qualified-pair count is available");
+assert.match(busyFallback, /requiresIndependentConfirmation && qualifiedPairCount <= 0/,
+  "app must suppress only when no strictly qualified news pair exists");
+assert.match(source, /if \(requestsIndependentNewsConfirmation\(userText\)\) \{[\s\S]{0,500}searchResults = finalQualifiedItems/,
+  "strict news requests must pass only final page-verified independently corroborated primary stories to the formatter");
 assert.match(source, /const claimsCause = .*test\(generatedText\)/, "news summaries must detect unsupported causal claims");
 assert.match(source, /reason: "mixedScript"[\s\S]*?sourceTitle:[\s\S]*?headline:[\s\S]*?summary:/, "mixed-script rejections must log bounded public story details");
 assert.match(source, /pricedLines\.some\(line => city\.re\.test\(line\)\)/, "city-specific bullion guard must reject foreign cities only on priced lines");
