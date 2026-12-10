@@ -2075,7 +2075,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   const relevant = ranked.filter(entry =>
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
-    ((entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 1) ||
+    (entry.distinctiveTitle >= 1 ||
       sameBjpFiveStateAppointment(entry.matchedPrimary, entry.item))
   );
   const selected = [];
