@@ -2411,6 +2411,71 @@ function hasStrongEventMatch(primary, secondary) {
       (bjpFiveStateAppointment && evidenceShared.length >= 3);
 }
 
+
+function diagnoseNewsCorroborationPair(primary, source) {
+  const primaryPublisher = getNewsPublisherKey(primary?.url || "");
+  const sourcePublisher = getNewsPublisherKey(source?.url || "");
+  const primaryDate = Date.parse(primary?.publishedAt || "");
+  const sourceDate = Date.parse(source?.publishedAt || "");
+  const primaryEvidenceLength = cleanText(primary?.articleEvidence || "").length;
+  const sourceEvidenceLength = cleanText(source?.articleEvidence || "").length;
+  const primaryPageRead = primary?.articleFetchStatus === "opened" &&
+    Number.isInteger(Number(primary?.articleHttpStatus)) &&
+    Number(primary?.articleHttpStatus) >= 200 && Number(primary?.articleHttpStatus) < 300 &&
+    primary?.articleBodyRead === true && primaryEvidenceLength >= 180;
+  const sourcePageRead = source?.articleFetchStatus === "opened" &&
+    Number.isInteger(Number(source?.articleHttpStatus)) &&
+    Number(source?.articleHttpStatus) >= 200 && Number(source?.articleHttpStatus) < 300 &&
+    source?.articleBodyRead === true && sourceEvidenceLength >= 180;
+  const titleTokens = value => new Set([...normalizeNewsEventTokens(value)]
+    .filter(token => token.length >= 4 && !/^\d+$/.test(token)));
+  const primaryTitleTokens = titleTokens(primary?.title || "");
+  const sourceTitleTokens = titleTokens(source?.title || "");
+  const primaryBodyTokens = titleTokens(primary?.articleEvidence || "");
+  const sourceBodyTokens = titleTokens(source?.articleEvidence || "");
+  const sharedTitleAnchors = [...primaryTitleTokens].filter(token => sourceTitleTokens.has(token));
+  const sharedBodyAnchors = [...primaryBodyTokens].filter(token => sourceBodyTokens.has(token));
+  const factComparison = compareNewsAuditFacts(primary, source);
+  const agencyRejected = detectNewsWireAgency(primary) || detectNewsWireAgency(source);
+  const syndicatedCopy = hasLikelySyndicatedCopy(primary, source);
+  const dateWithin48Hours = Number.isFinite(primaryDate) && Number.isFinite(sourceDate) &&
+    sourceDate <= Date.now() + 5 * 60 * 1000 &&
+    primaryDate <= Date.now() + 5 * 60 * 1000 &&
+    Math.abs(sourceDate - primaryDate) <= 48 * 60 * 60 * 1000;
+  const publisherDifferent = Boolean(primaryPublisher && sourcePublisher && primaryPublisher !== sourcePublisher);
+  const strongEventMatch = hasStrongEventMatch(primary, source);
+  const checks = {
+    publisherDifferent,
+    dateWithin48Hours,
+    primaryPageRead,
+    sourcePageRead,
+    strongEventMatch,
+    factsAligned: factComparison.status === "aligned",
+    agencyRejected,
+    syndicatedCopy
+  };
+  const qualified = Object.entries(checks)
+    .every(([key, value]) => key === "agencyRejected" || key === "syndicatedCopy" ? !value : value);
+  const failedChecks = Object.entries(checks)
+    .filter(([key, value]) => key === "agencyRejected" || key === "syndicatedCopy" ? value : !value)
+    .map(([key]) => key);
+  return {
+    qualified,
+    checks,
+    failedChecks,
+    primaryPublisher,
+    sourcePublisher,
+    primaryEvidenceLength,
+    sourceEvidenceLength,
+    sharedTitleAnchorCount: sharedTitleAnchors.length,
+    sharedTitleAnchors: sharedTitleAnchors.slice(0, 12),
+    sharedBodyAnchorCount: sharedBodyAnchors.length,
+    sharedBodyAnchors: sharedBodyAnchors.slice(0, 16),
+    factStatus: factComparison.status,
+    factReason: factComparison.reason || null
+  };
+}
+
 function getQualifiedNewsCorroborators(item) {
   // Final semantic gate: a different domain and a fresh readable page do not
   // establish that two articles describe the same event. Require matching
@@ -2436,22 +2501,8 @@ function getQualifiedNewsCorroborators(item) {
     .filter(source => {
       try {
         const url = new URL(source?.url || "");
-        const publisher = getNewsPublisherKey(source.url);
-        const sourcePublishedAt = Date.parse(source?.publishedAt || "");
-        return url.protocol === "https:" && publisher && publisher !== primaryPublisher &&
-          Number.isFinite(sourcePublishedAt) &&
-          sourcePublishedAt <= Date.now() + 5 * 60 * 1000 &&
-          Math.abs(sourcePublishedAt - primaryPublishedAt) <= 48 * 60 * 60 * 1000 &&
-          source?.articleFetchStatus === "opened" &&
-          Number.isInteger(Number(source?.articleHttpStatus)) && Number(source?.articleHttpStatus) >= 200 && Number(source?.articleHttpStatus) < 300 &&
-          source?.articleBodyRead === true &&
-          cleanText(source?.articleEvidence || "").length >= 180 &&
-          hasStrongEventMatch(item, source) &&
-          // Live strict-news requests must compare the actual opened article
-          // bodies, not only headline/body anchor overlap. Reject conflicts or
-          // insufficient evidence before a secondary can count as confirmation.
-          compareNewsAuditFacts(item, source).status === "aligned" &&
-          !detectNewsWireAgency(source) && !hasLikelySyndicatedCopy(item, source);
+        const diagnosis = diagnoseNewsCorroborationPair(item, source);
+        return url.protocol === "https:" && diagnosis.qualified;
       } catch { return false; }
     })
     .filter((source, index, all) =>
@@ -5660,12 +5711,19 @@ export default {
               const valid = validCrossCandidates.some(item => canonicalNewsUrl(item.url) === key);
               // Compare each secondary candidate against every primary story.
               // The previous first-primary-only check could mislabel unrelated events.
+              const pairDiagnostics = fetched ? baseItems.map(primary => ({
+                primaryTitle: cleanText(primary.title || "").slice(0, 180),
+                primaryPublisher: primary.publisher || getNewsPublisherKey(primary.url || ""),
+                ...diagnoseNewsCorroborationPair(primary, fetched)
+              })) : [];
               const matchedPrimary = fetched ? baseItems.find(primary =>
                 getQualifiedNewsCorroborators({
                   ...primary, corroboratingSources: [fetched]
                 }).length > 0
               ) : null;
               const matched = Boolean(matchedPrimary);
+              const bestPairDiagnosis = pairDiagnostics.find(item => item.qualified) ||
+                pairDiagnostics.slice().sort((a, b) => a.failedChecks.length - b.failedChecks.length)[0] || null;
               const eventMatched = matched;
               let rejectionReason = "";
               if (baseUrls.has(key)) rejectionReason = "PRIMARY_DUPLICATE_URL";
@@ -5698,6 +5756,8 @@ export default {
                 titleMatched: fetched?.pageTitle ? !isNewsResultPageTitleMismatch(fetched) : null,
                 eventMatched,
                 accepted: auditDecision.accepted,
+                pairDiagnostics,
+                bestPairDiagnosis,
                 matchedPrimaryTitle: matchedPrimary ? cleanText(matchedPrimary.title || "").slice(0, 180) : null,
                 matchedPrimaryPublisher: matchedPrimary ? (matchedPrimary.publisher || getNewsPublisherKey(matchedPrimary.url || "")) : null,
                 rejectionReason
