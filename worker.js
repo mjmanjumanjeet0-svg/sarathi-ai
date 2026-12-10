@@ -5509,7 +5509,7 @@ export default {
                   // A secondary page may corroborate at most one primary story.
                   // Assign it once, to the first exact event match, so one page
                   // cannot inflate the pair count or appear under two headlines.
-                  const assignedPrimary = rawBaseItems.find(candidatePrimary =>
+                  const assignedPrimary = baseItems.find(candidatePrimary =>
                     getQualifiedNewsCorroborators({
                       ...candidatePrimary,
                       corroboratingSources: [candidate]
@@ -5640,7 +5640,7 @@ export default {
               const valid = validCrossCandidates.some(item => canonicalNewsUrl(item.url) === key);
               // Compare each secondary candidate against every primary story.
               // The previous first-primary-only check could mislabel unrelated events.
-              const matchedPrimary = fetched ? rawBaseItems.find(primary =>
+              const matchedPrimary = fetched ? baseItems.find(primary =>
                 getQualifiedNewsCorroborators({
                   ...primary, corroboratingSources: [fetched]
                 }).length > 0
