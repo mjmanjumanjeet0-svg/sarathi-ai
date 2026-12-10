@@ -7240,7 +7240,14 @@ export default {
           " | शीर्षक मिलान: " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं") +
           " | घटना-मिलान: " + (item.eventMatchedPrimary || "नहीं") +
           " | योग्य: " + (item.qualified ? "हाँ" : "नहीं") +
-          " | अस्वीकृति/स्थिति: " + item.rejectionReason
+          " | अस्वीकृति/स्थिति: " + item.rejectionReason,
+        "जोड़ी-जाँच: " + (item.bestPairDiagnosis ?
+          "विफल गेट=" + (item.bestPairDiagnosis.failedChecks || []).join(",") +
+          "; शीर्षक साझा संकेत=" + (item.bestPairDiagnosis.sharedTitleAnchorCount ?? 0) +
+          "; लेख-पाठ साझा संकेत=" + (item.bestPairDiagnosis.sharedBodyAnchorCount ?? 0) +
+          "; तथ्य स्थिति=" + (item.bestPairDiagnosis.factStatus || "उपलब्ध नहीं") +
+          "; तथ्य कारण=" + (item.bestPairDiagnosis.factReason || "नहीं") +
+          "; गेट विवरण=" + JSON.stringify(item.bestPairDiagnosis.checks || {}) : "प्राथमिक जोड़ी उपलब्ध नहीं")
       ]),
       "दूसरी रिपोर्टों के पेज-जाँच लॉग:",
       ...newsExecutionDiagnostics.crossCheckArticlePages.flatMap((item, index) => [
