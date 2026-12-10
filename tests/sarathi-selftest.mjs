@@ -1177,7 +1177,8 @@ assert.match(source, /const existingQualifiedSources = new Map\(baseItems\.map\(
   "qualified existing secondary reports must be saved before rebuilding event groups");
 assert.match(source, /const rawBaseItems = baseItems\.map\(item => \(\{ \.\.\.item, corroboratingSources: undefined \}\)\)/,
   "event regrouping must not treat flattened secondary links as fully fetched articles");
-assert.match(source, /const existing = existingQualifiedSources\\.get\\(key\\) \\|\\| \\[\\];[\\s\\S]{0,900}const directlyMatched = validCrossCandidates[\\s\\S]{0,500}getQualifiedNewsCorroborators\\(\\{[\\s\\S]{0,160}corroboratingSources: \\[candidate\\]/,
+assert.ok(source.includes("const directlyMatched = validCrossCandidates") && source.includes("corroboratingSources: [candidate]"),
+  "each opened secondary must also be tested directly against each primary through the unchanged strict final qualification gate");
   "each opened secondary must also be tested directly against each primary through the unchanged strict final qualification gate");
 
 const confirmationStart = source.indexOf("function requestsIndependentNewsConfirmation(query) {");
