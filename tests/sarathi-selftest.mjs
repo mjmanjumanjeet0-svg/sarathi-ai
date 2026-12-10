@@ -2332,6 +2332,32 @@ assert.equal(headlineMeaningMismatchForTest(
   "Minister claims economy is growing",
   "मंत्री ने दावा किया कि अर्थव्यवस्था बढ़ रही है"
 ), false, "claim language in the source may correctly remain 'दावा' in Hindi");
+
+const strictDisplayStart = appSource.indexOf("function buildStrictVerifiedNewsDisplay(sources) {");
+const strictDisplayEnd = appSource.indexOf("\n}", strictDisplayStart);
+assert.ok(strictDisplayStart >= 0 && strictDisplayEnd > strictDisplayStart,
+  "strict verified news display builder must exist");
+const strictDisplayBuilder = new Function("sanitizeSourceRecords",
+  appSource.slice(strictDisplayStart, strictDisplayEnd + 2) + "\nreturn buildStrictVerifiedNewsDisplay;"
+)(sanitizeSourceRecordsForTest);
+const strictDisplayResult = strictDisplayBuilder([
+  { title: "Confirmed event", url: "https://primary.example/story", publisher: "Primary",
+    corroboratingSources: [
+      { title: "Independent report", url: "https://secondary.example/story", publisher: "Secondary" }
+    ] },
+  { title: "Unconfirmed event", url: "https://other.example/story", publisher: "Other",
+    corroboratingSources: [] }
+]);
+assert.equal(strictDisplayResult.sources.length, 1,
+  "strict UI must show only source records that contain a qualified corroborating article");
+assert.match(strictDisplayResult.reply, /Confirmed event/);
+assert.match(strictDisplayResult.reply, /Independent report/);
+assert.doesNotMatch(strictDisplayResult.reply, /Unconfirmed event/);
+assert.match(appSource, /qualifiedPairCount <= 0 && !strictNewsDisplay\.sources\.length/,
+  "valid final source records must not be hidden by a stale zero diagnostics counter");
+assert.match(appSource, /else if \(requiresIndependentConfirmation\)[\s\S]{0,260}strictNewsDisplay\.sources/,
+  "strict requests with verified sources must bypass the generic unverified fallback");
+
 // Rejected news summaries must expose the exact validator reason and a bounded evidence preview.
 assert.ok(source.includes('addRejectedEvidenceDetail("unsupportedSummaryTopic")'),
   "unsupported summary-topic rejections must be diagnosable");
