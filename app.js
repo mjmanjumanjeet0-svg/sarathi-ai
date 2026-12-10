@@ -832,28 +832,28 @@ function safeSourceUrl(value) {
 }
 
 function getStrictVerifiedNewsPairCount(diagnostics = {}) {
-  // The strict count is written only after the final primary-page gate. It
-  // must take precedence over preliminary/legacy counters, which can disagree.
-  const strictCount = diagnostics?.strictVerifiedPrimaryArticles;
-  if (strictCount !== undefined && strictCount !== null && Number.isFinite(Number(strictCount))) {
-    return Math.max(0, Math.floor(Number(strictCount)));
-  }
+  // The final URL list is the strongest source when present. A zero in a
+  // legacy/partially populated strict counter must not mask positive final
+  // qualified-pair evidence emitted by the same Worker response.
   if (Array.isArray(diagnostics?.finalQualifiedPairUrls)) {
     return diagnostics.finalQualifiedPairUrls.length;
   }
-  const primaryCount = diagnostics?.qualifiedPrimaryArticles;
-  const hasPrimaryCount = primaryCount !== undefined && primaryCount !== null && Number.isFinite(Number(primaryCount));
-  // Older Worker payloads may report qualifiedPrimaryArticles: 0 while the
-  // final qualifiedPairs count is positive. Without an explicit final strict
-  // field/URL list, retain a positive verified-pair count instead of hiding it.
+  const strictCount = diagnostics?.strictVerifiedPrimaryArticles;
+  const hasStrictCount = strictCount !== undefined && strictCount !== null &&
+    Number.isFinite(Number(strictCount));
   const pairCount = diagnostics?.qualifiedPairs;
-  const hasPairCount = pairCount !== undefined && pairCount !== null && Number.isFinite(Number(pairCount));
-  if (hasPrimaryCount && Number(primaryCount) > 0) {
-    return Math.max(0, Math.floor(Number(primaryCount)));
+  const hasPairCount = pairCount !== undefined && pairCount !== null &&
+    Number.isFinite(Number(pairCount));
+  if (hasStrictCount && Number(strictCount) > 0) {
+    return Math.floor(Number(strictCount));
   }
-  if (hasPairCount) {
-    return Math.max(0, Math.floor(Number(pairCount)));
+  if (hasPairCount && Number(pairCount) > 0) {
+    return Math.floor(Number(pairCount));
   }
+  if (hasStrictCount) return Math.max(0, Math.floor(Number(strictCount)));
+  const primaryCount = diagnostics?.qualifiedPrimaryArticles;
+  const hasPrimaryCount = primaryCount !== undefined && primaryCount !== null &&
+    Number.isFinite(Number(primaryCount));
   return hasPrimaryCount ? Math.max(0, Math.floor(Number(primaryCount))) : 0;
 }
 
