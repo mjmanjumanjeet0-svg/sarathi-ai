@@ -2067,15 +2067,15 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     a.index - b.index
   );
   // Discovery is intentionally more permissive than verification: one
-  // distinctive title anchor may justify fetching a page only with at least four
-  // non-generic evidence anchors. Broad G20/trade terms are excluded above. RSS metadata
-  // never confirms a story. The opened article must still pass the unchanged
-  // full-text same-event, freshness, publisher, and independence gates below.
-  // Generic anchors are removed by stopWords and distinctiveTitle length.
+  // distinctive title anchor may justify fetching a candidate original page.
+  // This only spends the bounded fetch budget; RSS metadata never confirms a story.
+  // The opened article must still pass the unchanged full-text same-event, freshness,
+  // publisher, HTTP-status, and independence gates below. Generic anchors are
+  // removed by stopWords and distinctiveTitle length.
   const relevant = ranked.filter(entry =>
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
-    (entry.distinctiveTitle >= 2 ||
+    (entry.distinctiveTitle >= 1 ||
       sameBjpFiveStateAppointment(entry.matchedPrimary, entry.item))
   );
   const selected = [];
