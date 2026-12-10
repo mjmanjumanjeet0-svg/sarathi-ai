@@ -2021,9 +2021,15 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
       );
       // Keep every anchor comparison tied to one primary article. Never combine
       // unrelated words taken from several different primary headlines.
+      // A narrow, explicit event signature may admit alternate headlines
+      // whose wording differs substantially (currently BJP five-state
+      // election-in-charge appointments). Generic snippet overlap must not
+      // make an unrelated story eligible for a primary event.
+      const knownEventMatch = isSameBjpElectionInChargeEvent(primary.item, item);
       const score = titleShared.length * 3 +
         distinctiveEvidence.length * 2 +
-        Math.min(1, evidenceShared.length / Math.max(1, candidateEvidence.size)) * 5;
+        Math.min(1, evidenceShared.length / Math.max(1, candidateEvidence.size)) * 5 +
+        (knownEventMatch ? 100 : 0);
       if (score > bestScore) {
         bestScore = score;
         bestSharedTitle = titleShared.length;
@@ -2055,7 +2061,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
     (entry.distinctiveTitle >= 2 ||
-      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 4))
+      isSameBjpElectionInChargeEvent(entry.matchedPrimary, entry.item))
   );
   const selected = [];
   const publisherCounts = new Map();
