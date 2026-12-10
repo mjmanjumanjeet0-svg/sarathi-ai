@@ -1057,7 +1057,7 @@ const strongMatchEnd = source.indexOf("\n}", strongMatchStart);
 assert.ok(strongMatchStart >= 0 && strongMatchEnd > strongMatchStart,
   "global event-match helper must exist");
 const getQualifiedNewsCorroborators = new Function(
-  "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "cleanText", "Date", "URL", "normalizeNewsEventTokens",
+  "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "cleanText", "Date", "URL", "normalizeNewsEventTokens", "isSameBjpElectionInChargeEvent",
   source.slice(strongMatchStart, strongMatchEnd + 2) + "\n" +
   source.slice(qualifiedStart, qualifiedEnd + 2) + "\nreturn getQualifiedNewsCorroborators;"
 )(
@@ -1069,7 +1069,8 @@ const getQualifiedNewsCorroborators = new Function(
   value => String(value || "").trim(),
   Date,
   URL,
-  value => new Set(String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(/\s+/).filter(token => token.length >= 3))
+  value => new Set(String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(/\s+/).filter(token => token.length >= 3)),
+  isSameBjpElectionInChargeEvent
 );
 const eventTokenStart = source.indexOf("function normalizeNewsEventTokens(value) {");
 const eventTokenEnd = source.indexOf("\n}", eventTokenStart);
