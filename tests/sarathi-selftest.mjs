@@ -1104,13 +1104,14 @@ const currentPrimary = {
   url: "https://publisher-one.example/current",
   publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
   articleFetchStatus: "opened",
+  articleHttpStatus: 200,
   articleBodyRead: true,
   title: "Foreign investors fret over onerous disclosure rules",
   articleEvidence: "Foreign investors concerned about disclosure requirements and regulatory rules. ".repeat(5),
   corroboratingSources: [
     { url: "https://publisher-two.example/old", title: "Foreign investors concerned by disclosure rules", publishedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleBodyRead: true, articleEvidence: "Foreign investors concerned about disclosure requirements and regulatory rules. ".repeat(5) },
     { url: "https://publisher-three.example/undated" },
-    { url: "https://publisher-four.example/current", title: "Foreign investors concerned by tough disclosure rules", publishedAt: new Date(Date.now() - 90 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleBodyRead: true, articleEvidence: "Foreign investors concerned about disclosure requirements and regulatory rules. ".repeat(5) },
+    { url: "https://publisher-four.example/current", title: "Foreign investors concerned by tough disclosure rules", publishedAt: new Date(Date.now() - 90 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleHttpStatus: 200, articleBodyRead: true, articleEvidence: "Foreign investors concerned about disclosure requirements and regulatory rules. ".repeat(5) },
     { url: "https://publisher-five.example/unrelated", title: "Nvidia deal helps DeepSeek beat chip restrictions", publishedAt: new Date(Date.now() - 80 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleEvidence: "Nvidia and DeepSeek discussed chip exports and artificial intelligence. ".repeat(5) },
     { url: "https://publisher-six.example/name-only", title: "Rahul Gandhi meets MPs after delimitation vote", publishedAt: new Date(Date.now() - 80 * 60 * 1000).toISOString(), articleFetchStatus: "opened", articleEvidence: "Rahul Gandhi spoke to MPs after the delimitation bill vote in Parliament. ".repeat(5) }
   ]
