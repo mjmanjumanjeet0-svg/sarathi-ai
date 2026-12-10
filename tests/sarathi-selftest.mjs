@@ -1256,7 +1256,8 @@ assert.equal(getQualifiedNewsCorroborators({
     source.url.includes("publisher-four") ? { ...source, articleEvidence: "short snippet" } : source
   )
 }).length, 0, "a short search snippet is not sufficient evidence that the secondary original article was read");
-assert.ok(source.includes("Math.abs(sourcePublishedAt - primaryPublishedAt) <= 48 * 60 * 60 * 1000"),
+assert.match(source.slice(pairDiagnosisStart, pairDiagnosisEnd),
+  /Math\.abs\(sourceDate - primaryDate\) <= 48 \* 60 \* 60 \* 1000/,
   "secondary report must be published within 48 hours of the primary report");
 
 const groupedWithEvidence = groupNewsByEvent([
