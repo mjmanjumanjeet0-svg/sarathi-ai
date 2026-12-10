@@ -14,6 +14,10 @@ assert.equal(cleanNewsText("West Bengal &#x27;Paschimbanga&#x27;"), "West Bengal
 assert.equal(cleanNewsText("West Bengal &amp;#x27;Paschimbanga&amp;#x27;"), "West Bengal 'Paschimbanga'", "nested HTML entities must decode fully");
 assert.equal(cleanNewsText("A &amp; B"), "A & B", "ordinary escaped ampersands must remain readable");
 
+// Android WebView may attach X-Requested-With to cross-origin requests; allow it in CORS preflight.
+assert.match(source, /"Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With"/,
+  "Worker CORS must allow Android WebView X-Requested-With preflight header");
+
 // Strict Hindi source-confirmation prompts must be recognized by the UI too.
 const strictUiPrompt = "आज भारत की 2 ताज़ा खबरें खोजो। हर खबर के लिए कम-से-कम दो अलग-अलग समाचार संस्थानों के मूल लेखों में उसी घटना और उन्हीं मुख्य तथ्यों का मिलान करो। असंबंधित खबर, RSS शीर्षक या खोज-स्निपेट को पुष्टि मत मानना। दोनों मूल लेखों के पेज खोलकर पढ़ो। पूरा तकनीकी लॉग दिखाओ।";
 const strictUiDetector = /(?:दो|2|two)\s*(?:[-–—]\s*)?(?:अलग|स्वतंत्र|independent)(?:\s*[-–—]\s*(?:अलग|स्वतंत्र))?\s*(?:समाचार\s*)?(?:संस्थान(?:ों)?|प्रकाशक(?:ों)?|स्रोत(?:ों)?|मीडिया|अखबार|sources?|reports?)/i;
