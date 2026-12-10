@@ -2103,6 +2103,11 @@ assert.ok(source.includes("if (isCurrentNewsQuestion &&") &&
   "strict independent-confirmation requests with no qualified secondary publisher must return before AI formatting and repair");
 assert.match(source, /Strict news request stopped: no qualified corroborators/,
   "empty strict corroboration must be recorded as an informational early-stop diagnostic");
+
+assert.match(source, /qualifiedPairsBeforeFinalPageGate[\\s\\S]*?qualifiedPairs = searchResults\\.filter/,
+  "strict news diagnostics must recompute qualified pairs after the final primary-page gate");
+assert.match(source, /primaryPageGate = \\{[\\s\\S]*?removed: Math\\.max/,
+  "strict news diagnostics must disclose primary articles removed by the final page gate");
 assert.match(source, /let newsCrossCheckDiagnostics = null/,
   "cross-check diagnostics must be retained outside the search block for the early-stop response");
 assert.match(source, /खोज जाँच: मुख्य लेख /,
