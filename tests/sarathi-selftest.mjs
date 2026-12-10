@@ -898,6 +898,22 @@ const recurringDedupeStart = source.indexOf("function isSameIndianMarketEvent(a,
 const recurringDedupeEnd = source.indexOf("\nfunction detectNewsWireAgency", recurringDedupeStart);
 assert.ok(recurringDedupeStart >= 0 && recurringDedupeEnd > recurringDedupeStart,
   "event-specific dedupe helpers must exist");
+const bjpEventStart = source.indexOf("function isSameBjpElectionInChargeEvent(a, b) {");
+const bjpEventEnd = source.indexOf("\\nfunction groupNewsByEvent", bjpEventStart);
+assert.ok(bjpEventStart >= 0 && bjpEventEnd > bjpEventStart,
+  "BJP five-state election-in-charge event matcher must exist");
+const isSameBjpElectionInChargeEvent = new Function("cleanText",
+  source.slice(bjpEventStart, bjpEventEnd) + "\\nreturn isSameBjpElectionInChargeEvent;"
+)(value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
+assert.equal(isSameBjpElectionInChargeEvent(
+  { title: "BJP Announces Election-In-Charges, Co-In-charges For Five States" },
+  { title: "भूपेंद्र यादव UP में भाजपा के चुनाव प्रभारी बने: 5 राज्यों में पार्टी जीती" }
+), true, "English and Hindi reports about the same BJP five-state in-charge announcement must group");
+assert.equal(isSameBjpElectionInChargeEvent(
+  { title: "BJP Announces Election-In-Charges For Five States" },
+  { title: "BJP announces new national office bearers" }
+), false, "unrelated BJP announcements must remain separate");
+
 const recurringDedupeHelpers = new Function("cleanText",
   source.slice(recurringDedupeStart, recurringDedupeEnd) +
   "\nreturn { isSameIndianMarketEvent, isSameIndianNewsEvent, dedupeNewsResults };"
