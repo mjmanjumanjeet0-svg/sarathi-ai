@@ -28,7 +28,7 @@ assert.match(source, /const matchedPrimary = fetched \? rawBaseItems\.find\(prim
   "secondary audit must match each candidate against every primary story, not only the first");
 
 // Strict-news diagnostic sections must use real line breaks, not visible \\n text.
-const strictUiLogStart = appSource.indexOf("if (requiresIndependentConfirmation) {");
+const strictUiLogStart = appSource.indexOf("if (requiresIndependentConfirmation && qualifiedPairCount <= 0) {");
 const strictUiLogEnd = appSource.indexOf("data.sources = [];", strictUiLogStart);
 assert.ok(strictUiLogStart >= 0 && strictUiLogEnd > strictUiLogStart,
   "strict confirmation UI log section must exist");
