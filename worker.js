@@ -2028,7 +2028,9 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     a.index - b.index
   );
   // Discovery is intentionally more permissive than verification: one
-  // distinctive title anchor may justify fetching a page, but RSS metadata
+  // distinctive title anchor may justify fetching a page only with at least six
+  // shared evidence anchors. This prevents broad themes such as G20/trade from
+  // consuming scarce page-fetch slots. RSS metadata
   // never confirms a story. The opened article must still pass the unchanged
   // full-text same-event, freshness, publisher, and independence gates below.
   // Generic anchors are removed by stopWords and distinctiveTitle length.
@@ -2036,7 +2038,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
     (entry.distinctiveTitle >= 2 ||
-      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 4))
+      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 6))
   );
   const selected = [];
   const publisherCounts = new Map();
