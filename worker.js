@@ -1983,9 +1983,9 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
       // A candidate can only corroborate a different publisher's primary story.
       if (!candidatePublisher || !primary.publisher || candidatePublisher === primary.publisher) continue;
       const titleShared = [...candidateTitle].filter(token => primary.title.has(token));
-      const distinctiveTitle = titleShared.filter(token => token.length >= 5);
+      const distinctiveTitle = titleShared.filter(token => token.length >= 7);
       const evidenceShared = [...candidateEvidence].filter(token => primary.evidence.has(token));
-      const distinctiveEvidence = evidenceShared.filter(token => token.length >= 4);
+      const distinctiveEvidence = evidenceShared.filter(token => token.length >= 5);
       // Keep every anchor comparison tied to one primary article. Never combine
       // unrelated words taken from several different primary headlines.
       const score = titleShared.length * 3 +
@@ -2021,7 +2021,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
     (entry.distinctiveTitle >= 2 ||
-      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 3))
+      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 4))
   );
   const selected = [];
   const publisherCounts = new Map();
