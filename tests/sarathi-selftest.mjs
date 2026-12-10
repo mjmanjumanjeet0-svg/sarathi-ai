@@ -893,6 +893,13 @@ const candidateAudit = auditCandidates("आज भारत की 2 ताज�
 assert.deepEqual(candidateAudit.map(item => item.reason), ["ACCEPTED", "LIVE_BLOG_OR_ROUNDUP", "UNTRUSTED_PUBLISHER_DOMAIN"],
   "candidate audit must explain why each initial search result was accepted or rejected");
 
+// Empty-news recovery must use the normalized primary response status and expose
+// why fallback was skipped, so a zero-result report cannot hide the control path.
+assert.match(source, /const primarySearchHttpStatus = search\.primaryHttpStatus \?\? search\.httpStatus \?\? null/);
+assert.match(source, /searchResults\.length === 0 &&[\s\S]{0,180}primarySearchHttpStatus === 200/);
+assert.match(source, /initialFilterAcceptedAuditCount[\s\S]{0,260}initialFilterAuditMismatch/);
+assert.match(source, /emptyPrimaryFallbackSkipReason[\s\S]{0,500}NOT_CURRENT_NEWS_QUESTION/);
+assert.match(source, /"Fallback न चलने का कारण: "[\s\S]{0,150}emptyPrimaryFallbackSkipReason/);
 
 console.log("\nSarathi Worker self-test: court-news regression checks passed.");
 
