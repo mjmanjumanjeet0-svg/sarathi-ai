@@ -106,7 +106,7 @@ jobs:
             headers: {
               "Origin": origin,
               "Access-Control-Request-Method": "POST",
-              "Access-Control-Request-Headers": "authorization,content-type"
+              "Access-Control-Request-Headers": "authorization,content-type,x-requested-with"
             },
             signal: AbortSignal.timeout(15000)
           });
@@ -116,7 +116,8 @@ jobs:
           if (preflight.status !== 204 || allowedOrigin !== origin ||
               !allowedMethods.includes("POST") ||
               !allowedHeaders.includes("authorization") ||
-              !allowedHeaders.includes("content-type")) {
+              !allowedHeaders.includes("content-type") ||
+              !allowedHeaders.includes("x-requested-with")) {
             throw new Error("CHAT CORS PREFLIGHT FAILED: status=" + preflight.status +
               ", allowOrigin=" + allowedOrigin + ", allowMethods=" + allowedMethods +
               ", allowHeaders=" + allowedHeaders);
@@ -130,7 +131,8 @@ jobs:
             headers: {
               "Origin": origin,
               "Content-Type": "application/json",
-              "Authorization": "Bearer connectivity-probe-invalid"
+              "Authorization": "Bearer connectivity-probe-invalid",
+              "X-Requested-With": "com.sarathi.ai"
             },
             body: JSON.stringify({ message: "connectivity probe", messages: [] }),
             signal: AbortSignal.timeout(15000)
