@@ -1286,12 +1286,12 @@ assert.match(source, /maxRecords: 10/,
 assert.doesNotMatch(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,450}env\.EXA_API_KEY/,
   "independent-news cross-check must not depend on a paid Exa key");
 
-const crossQueryStart = source.indexOf("function buildNewsCrossCheckQuery(item) {");
-const crossQueryEnd = source.indexOf("\n}", crossQueryStart);
-assert.ok(crossQueryStart >= 0 && crossQueryEnd > crossQueryStart, "free cross-check query builder must exist");
+const bodyAssistedQueryTestStart = source.indexOf("function buildNewsCrossCheckQuery(item) {");
+const bodyAssistedQueryTestEnd = source.indexOf("\n}", bodyAssistedQueryTestStart);
+assert.ok(bodyAssistedQueryTestStart >= 0 && bodyAssistedQueryTestEnd > bodyAssistedQueryTestStart, "free cross-check query builder must exist");
 const buildNewsCrossCheckQuery = new Function(
   "cleanText",
-  source.slice(crossQueryStart, crossQueryEnd + 2) + "\nreturn buildNewsCrossCheckQuery;"
+  source.slice(bodyAssistedQueryTestStart, bodyAssistedQueryTestEnd + 2) + "\nreturn buildNewsCrossCheckQuery;"
 )(value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
 const targetedNewsQuery = buildNewsCrossCheckQuery({
   title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill"
@@ -2201,6 +2201,27 @@ assert.ok(source.includes("if (validCount === translationItems.length) break"),
   "translation retry may stop early only when every headline passes validation");
 assert.match(source, /!hasHeadlineTranslationSemanticMismatch\(item\.title, hindiTitle\)/,
   "headline translation semantic guard must run before a generated translation is displayed");
+
+
+// Secondary discovery queries should use distinctive details from the already-read
+// primary article body, not only the publisher's exact headline wording.
+const bodyEvidenceQueryStartUnique = source.indexOf("function buildNewsCrossCheckQuery(item) {");
+const bodyEvidenceQueryEndUnique = source.indexOf("\n}", bodyEvidenceQueryStartUnique);
+assert.ok(bodyEvidenceQueryStartUnique >= 0 && bodyEvidenceQueryEndUnique > bodyEvidenceQueryStartUnique,
+  "secondary cross-check query builder must exist");
+const bodyEvidenceQueryBuilderUnique = new Function("cleanText",
+  source.slice(bodyEvidenceQueryStartUnique, bodyEvidenceQueryEndUnique + 2) + "\nreturn buildNewsCrossCheckQuery;"
+)(cleanWireText);
+const bodyAssistedQuery = bodyEvidenceQueryBuilderUnique({
+  title: "Bangladesh urges India to begin Ganga water treaty talks",
+  articleEvidence: "Officials in Dhaka said the foreign ministry had proposed a meeting of the Joint Rivers Commission. The Ganga treaty negotiations involve water sharing between the two countries."
+});
+assert.match(bodyAssistedQuery, /bangladesh/i);
+assert.match(bodyAssistedQuery, /ganga/i);
+assert.match(bodyAssistedQuery, /dhaka|foreign|joint|rivers|commission/i,
+  "secondary discovery query must add distinctive primary-body anchors absent from the headline");
+assert.ok(bodyAssistedQuery.length <= 220,
+  "body-assisted secondary discovery query must remain bounded");
 
 // The shared secondary-page cap must be fair across primary events. Earlier
 // event rankings may not consume every slot before later events are represented.
