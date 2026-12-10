@@ -17,7 +17,8 @@ for (const name of [
 // Recovery is bounded: only a first-attempt failure may be retried.
 assert.match(workflow, /if: github\.event\.workflow_run\.conclusion == 'failure'/);
 assert.match(workflow, /if \(attempt === 1\)/);
-assert.match(workflow, /github\.request\("POST \/repos\/\{owner\}\/\{repo\}\/actions\/runs\/\{run_id\}\/rerun-failed-jobs"/);\nassert.doesNotMatch(workflow, /reRunFailedJobs/);
+assert.match(workflow, /github\.request\("POST \/repos\/\{owner\}\/\{repo\}\/actions\/runs\/\{run_id\}\/rerun-failed-jobs"/);
+assert.doesNotMatch(workflow, /reRunFailedJobs/);
 assert.match(workflow, /listJobsForWorkflowRun/);
 assert.match(workflow, /step\.conclusion === "failure"/);
 assert.match(workflow, /issues\.create/);
