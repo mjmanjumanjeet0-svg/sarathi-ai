@@ -522,7 +522,7 @@ assert.match(appSource, /स्वतंत्र दूसरा स्रो�
 assert.match(busyFallback, /ये जरूरी नहीं कि उतनी ही अलग खबरें हों/, "fallback must distinguish article results from unique news stories");
 assert.match(busyFallback, /सीधे लिंक नीचे स्रोत सूची में साथ दिखेंगे/, "fallback must explain where the direct primary and secondary article links are rendered");
 assert.match(busyFallback, /requiresIndependentConfirmation/, "display fallback must detect strict independent-confirmation requests");
-assert.match(busyFallback, /if \(requiresIndependentConfirmation && qualifiedPairCount <= 0\)[\s\S]{0,5000}data\.sources = \[\]/,
+assert.match(busyFallback, /if \(requiresIndependentConfirmation && qualifiedPairCount <= 0 && !strictNewsDisplay\.sources\.length\)[\s\S]{0,5000}data\.sources = \[\]/,
   "strict news fallback must clear unverified source cards so rejected headlines cannot leak into the UI");
 assert.match(busyFallback, /qualifiedPairCount <= 0/,
   "app must preserve a Worker-formatted partial digest when at least one final qualified pair exists");
@@ -530,7 +530,7 @@ assert.match(busyFallback, /पर्याप्त स्वतंत्र �
   "strict news fallback must show a no-unverified-news message instead of raw search results");
 assert.match(busyFallback, /getStrictVerifiedNewsPairCount\(diagnostics\)/,
   "app must use the final strict verification count instead of ambiguous preliminary counters");
-assert.match(busyFallback, /requiresIndependentConfirmation && qualifiedPairCount <= 0/,
+assert.match(busyFallback, /requiresIndependentConfirmation && qualifiedPairCount <= 0 && !strictNewsDisplay\.sources\.length/,
   "app must suppress only when no strictly qualified news pair exists");
 assert.match(source, /if \(requestsIndependentNewsConfirmation\(userText\)\) \{[\s\S]{0,500}searchResults = finalQualifiedItems/,
   "strict news requests must pass only final page-verified independently corroborated primary stories to the formatter");
