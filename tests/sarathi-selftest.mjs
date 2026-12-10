@@ -12,6 +12,12 @@ assert.equal(strictUiDetector.test(strictUiPrompt), true,
   "UI strict-mode detector must recognize कम-से-कम दो अलग-अलग समाचार संस्थानों");
 assert.match(appSource, /data\.newsExecutionDiagnostics && typeof data\.newsExecutionDiagnostics === "object"/,
   "UI strict-mode gate must recognize execution diagnostics as well as cross-check diagnostics");
+assert.match(appSource, /initialFilterReasonCounts \|\| \{\}/,
+  "empty-news UI audit must show grouped initial-filter rejection reasons");
+assert.match(appSource, /diagnostics\.initialFilterCandidateAudit\?\.length/,
+  "empty-news UI audit must show per-candidate filter decisions");
+assert.match(appSource, /diagnostics\.candidateDiscoveryLog\?\.length/,
+  "empty-news UI audit must show provider candidate URLs while marking them unverified");
 assert.ok(appSource.includes('const normalizedRaw = String(raw || "").replace(/\\\\n/g, "\\n")'),
   "UI must convert escaped newline sequences from Worker responses into real line breaks");
 assert.match(appSource, /function formatAuditUrl\(value\)/,
