@@ -46,6 +46,10 @@ assert.ok(secondaryRankStart >= 0 && secondaryRankEnd > secondaryRankStart,
   "secondary candidate ranking helper must exist");
 const secondaryRankSource = source.slice(secondaryRankStart, secondaryRankEnd);
 assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1/);
+assert.match(secondaryRankSource, /genericEventAnchors = new Set/);
+assert.match(secondaryRankSource, /genericEvidenceAnchors = new Set/);
+assert.match(secondaryRankSource, /"train", "rail", "bullet", "station", "stations"/);
+assert.match(secondaryRankSource, /"congress", "rjd", "jdu", "dmk", "rss"/);
 assert.match(secondaryRankSource, /"visit", "visited", "message", "leader", "leaders"/);
 assert.match(source, /secondaryCandidateAudit: \[\.\.\.new Map\(\[/);
 assert.match(secondaryRankSource, /"bjp", "demand", "action", "session", "members"/);

@@ -1983,9 +1983,31 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
       // A candidate can only corroborate a different publisher's primary story.
       if (!candidatePublisher || !primary.publisher || candidatePublisher === primary.publisher) continue;
       const titleShared = [...candidateTitle].filter(token => primary.title.has(token));
-      const distinctiveTitle = titleShared.filter(token => token.length >= 5);
-      const evidenceShared = [...candidateEvidence].filter(token => primary.evidence.has(token));
-      const distinctiveEvidence = evidenceShared.filter(token => token.length >= 4);
+      // Broad political labels, generic court terms and category words are not
+      // event identifiers. Without this exclusion, "Congress/BJP" and "train"
+      // alone can cause unrelated stories to consume the limited page-read budget.
+      const genericEventAnchors = new Set([
+        "bjp", "congress", "rjd", "jdu", "dmk", "rss", "party", "parties",
+        "political", "politics", "leader", "leaders", "minister", "government",
+        "assembly", "election", "poll", "polls", "mla", "mp", "court", "supreme",
+        "high", "state", "train", "rail", "bullet", "station", "stations",
+        "feature", "features", "speed", "news", "india", "indian", "today",
+        "latest", "update", "updates", "report", "reports", "देश", "भारत",
+        "सरकार", "नेता", "पार्टी", "विधानसभा", "अदालत", "चुनाव", "ट्रेन"
+      ]);
+      const distinctiveTitle = titleShared.filter(token =>
+        token.length >= 5 && !genericEventAnchors.has(token)
+      );
+      const genericEvidenceAnchors = new Set([
+        ...genericEventAnchors, "people", "person", "official", "officials",
+        "said", "says", "according", "reportedly", "sources", "source",
+        "राज्य", "केंद्र", "लोग", "कहा", "बताया"
+      ]);
+      const evidenceShared = [...candidateEvidence].filter(token =>
+        primary.evidence.has(token) && token.length >= 4 &&
+        !genericEvidenceAnchors.has(token) && !/^\\d+$/.test(token)
+      );
+      const distinctiveEvidence = evidenceShared;
       // Keep every anchor comparison tied to one primary article. Never combine
       // unrelated words taken from several different primary headlines.
       const score = titleShared.length * 3 +
