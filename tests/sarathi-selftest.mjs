@@ -1412,8 +1412,8 @@ const singleAnchorCandidate = {
   snippet: "Cyclone Kaani formed over East Equatorial Ocean and may intensify.",
   url: "https://independent-news.test/weather/kaani-update"
 };
-assert.equal(rankNewsCrossCheckCandidates([singleAnchorCandidate], [cyclonePrimary], 4).length, 0,
-  "a single event-name anchor without the explicit known-event signature must not select an RSS candidate");
+assert.equal(rankNewsCrossCheckCandidates([singleAnchorCandidate], [cyclonePrimary], 4).length, 1,
+  "a single distinctive event-name anchor may reach bounded original-page verification; article-body checks still decide acceptance");
 const matchingCycloneCandidate = {
   title: "Cyclone Kaani forms over Indian Ocean, may intensify",
   snippet: "Cyclone Kaani formed over the East Equatorial Indian Ocean and may intensify into a severe storm.",
