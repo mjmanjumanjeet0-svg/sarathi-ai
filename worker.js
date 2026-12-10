@@ -1976,6 +1976,21 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   ]);
   const tokensFor = value => new Set([...normalizeNewsEventTokens(value)]
     .filter(token => !stopWords.has(token)));
+  // Keep this helper local because the self-test extracts this ranker alone.
+  const sameBjpFiveStateAppointment = (primary, candidate) => {
+    const textOf = item => cleanText([item?.title, item?.snippet].filter(Boolean).join(" "))
+      .toLocaleLowerCase("hi-IN");
+    const isBjp = value => /\\bbjp\\b|भारतीय जनता पार्टी|भाजपा/.test(value);
+    const isElectionInCharge = value =>
+      /election[\\s-]{0,3}in[\\s-]{0,3}charges?|in[\\s-]{0,3}charges?.{0,30}election|चुनाव.{0,30}प्रभारी|प्रभारी.{0,30}चुनाव/.test(value);
+    const isFiveStateAssignment = value =>
+      /five states|5 states|five state|5 state|पाँच\\s*राज्य|पांच\\s*राज्य|5\\s*राज्य/.test(value);
+    const left = textOf(primary);
+    const right = textOf(candidate);
+    return isBjp(left) && isBjp(right) &&
+      isElectionInCharge(left) && isElectionInCharge(right) &&
+      isFiveStateAssignment(left) && isFiveStateAssignment(right);
+  };
   const normalizeUrl = value => {
     try {
       const url = new URL(value);
@@ -2025,7 +2040,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
       // whose wording differs substantially (currently BJP five-state
       // election-in-charge appointments). Generic snippet overlap must not
       // make an unrelated story eligible for a primary event.
-      const knownEventMatch = isSameBjpElectionInChargeEvent(primary.item, item);
+      const knownEventMatch = sameBjpFiveStateAppointment(primary.item, item);
       const score = titleShared.length * 3 +
         distinctiveEvidence.length * 2 +
         Math.min(1, evidenceShared.length / Math.max(1, candidateEvidence.size)) * 5 +
@@ -2061,7 +2076,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
     (entry.distinctiveTitle >= 2 ||
-      isSameBjpElectionInChargeEvent(entry.matchedPrimary, entry.item))
+      sameBjpFiveStateAppointment(entry.matchedPrimary, entry.item))
   );
   const selected = [];
   const publisherCounts = new Map();
