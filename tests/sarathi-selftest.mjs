@@ -1423,7 +1423,7 @@ assert.equal(rankNewsCrossCheckCandidates([matchingCycloneCandidate], [cyclonePr
   "a candidate with multiple distinctive event anchors must remain eligible for page verification");
 const rankedCandidates = rankNewsCrossCheckCandidates([
   { title: "Weather forecast and temperature update", url: "https://indianexpress.com/weather" },
-  { title: "AAP seeks Lok Sabha MP disqualification over Delimitation Bill", url: "https://thehindu.com/politics/aap-delimitation" },
+  { title: "AAP seeks Lok Sabha MP disqualification over Delimitation Bill", snippet: "AAP alleges cross-voting by MPs during the Delimitation Bill vote.", url: "https://thehindu.com/politics/aap-delimitation" },
   { title: "Local cricket tournament results", url: "https://bbc.com/sport/cricket" }
 ], [
   { title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill",
