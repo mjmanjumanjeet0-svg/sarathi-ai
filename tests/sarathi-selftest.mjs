@@ -1084,7 +1084,7 @@ assert.equal(strongEventMatcher(
   { title: "BJP Announces Election-In-Charges, Co-In-charges For Five States",
     articleEvidence: "BJP appointed Bhupendra Yadav for Uttar Pradesh, Punjab, Uttarakhand, Goa and Manipur across five states." },
   { title: "भूपेंद्र यादव UP में भाजपा के चुनाव प्रभारी बने: 5 राज्यों में पार्टी जीती",
-    articleEvidence: "भाजपा ने भूपेंद्र यादव को उत्तर प्रदेश और पंजाब सहित पांच राज्यों का चुनाव प्रभारी बनाया।" }
+    articleEvidence: "भाजपा ने भूपेंद्र यादव को पंजाब, उत्तराखंड और मणिपुर सहित पांच राज्यों का चुनाव प्रभारी बनाया।" }
 ), true, "Hindi-English BJP appointment reports need shared article-body details to corroborate");
 assert.equal(strongEventMatcher(
   { title: "BJP Announces Election-In-Charges For Five States",
