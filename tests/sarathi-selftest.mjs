@@ -1179,7 +1179,6 @@ assert.match(source, /const rawBaseItems = baseItems\.map\(item => \(\{ \.\.\.it
   "event regrouping must not treat flattened secondary links as fully fetched articles");
 assert.ok(source.includes("const directlyMatched = validCrossCandidates") && source.includes("corroboratingSources: [candidate]"),
   "each opened secondary must also be tested directly against each primary through the unchanged strict final qualification gate");
-  "each opened secondary must also be tested directly against each primary through the unchanged strict final qualification gate");
 
 const confirmationStart = source.indexOf("function requestsIndependentNewsConfirmation(query) {");
 const confirmationEnd = source.indexOf("\n}", confirmationStart);
