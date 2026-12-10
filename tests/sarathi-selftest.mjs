@@ -895,8 +895,12 @@ const partialCoverageEnd = source.indexOf("// Fail closed before asking the lang
 assert.ok(partialCoverageStart >= 0 && partialCoverageEnd > partialCoverageStart,
   "partial coverage handling must remain before the empty-results gate");
 const partialCoverageCode = source.slice(partialCoverageStart, partialCoverageEnd);
-assert.match(partialCoverageCode, /searchWarning = "आंशिक परिणाम:/,
-  "insufficient global coverage must be disclosed as a warning");
+assert.match(partialCoverageCode, /globalNewsDigest && insufficientNewsCoverage/,
+  "global publisher-count warnings must be limited to explicit India-and-world digests");
+assert.match(partialCoverageCode, /!searchWarning/,
+  "generic India-only coverage warnings must not overwrite a more precise strict-verification warning");
+assert.match(partialCoverageCode, /स्वतंत्र प्रकाशक केवल/,
+  "global coverage warnings must retain the publisher-count detail");
 assert.doesNotMatch(partialCoverageCode, /return jsonResponse/,
   "insufficient coverage must not discard readable partial articles before the normal source-rich response builder");
 assert.ok(!globalCoverageCode.includes("new URL(item.url).hostname"),
