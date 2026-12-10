@@ -1569,10 +1569,10 @@ const getGdeltNewsQuery = new Function(source.slice(gdeltQueryStart, gdeltQueryE
 assert.match(getGdeltNewsQuery("Bihar"), /Bihar.*Patna.*Siwan/, "Bihar fallback must search Bihar locations, not India-wide news");
 assert.equal(getGdeltNewsQuery("Patna"), "Patna", "Patna fallback must be locally scoped");
 assert.match(getGdeltNewsQuery("world"), /NOT India/, "world-only fallback must exclude India-only stories");
-const fairRoundRobinHelperStart = source.indexOf("const combined = [];");
-const gdeltInterleave = source.indexOf("if (gdeltItems[i]) combined.push(gdeltItems[i]);", fairRoundRobinHelperStart);
-const rssInterleave = source.indexOf("if (rssItems[i]) combined.push(rssItems[i]);", fairRoundRobinHelperStart);
-assert.ok(fairRoundRobinHelperStart >= 0 && gdeltInterleave > fairRoundRobinHelperStart && rssInterleave > gdeltInterleave && rssInterleave - fairRoundRobinHelperStart < 500, "GDELT and RSS candidates must be interleaved");
+const gdeltRssInterleaveStart = source.indexOf("const combined = [];");
+const gdeltRssInterleave = source.indexOf("if (gdeltItems[i]) combined.push(gdeltItems[i]);", gdeltRssInterleaveStart);
+const rssProviderInterleave = source.indexOf("if (rssItems[i]) combined.push(rssItems[i]);", gdeltRssInterleaveStart);
+assert.ok(gdeltRssInterleaveStart >= 0 && gdeltRssInterleave > gdeltRssInterleaveStart && rssProviderInterleave > gdeltRssInterleave && rssProviderInterleave - gdeltRssInterleaveStart < 500, "GDELT and RSS candidates must be interleaved");
 assert.match(source, /geographicScope: requestedNewsScope/, "the requested geography must reach the fallback provider");
 assert.match(source, /publishedAt: getTrustedNewsPublishedAt\(item\.feedPublishedAt, pagePublishedAt, pageUpdatedAt\)/, "publication time must reconcile RSS pubDate against publisher page publication and update metadata");
 assert.doesNotMatch(source, /publicationDateSource:[^\n]*search_provider_date/, "search-provider timestamps must never be labeled as publisher publication time");
