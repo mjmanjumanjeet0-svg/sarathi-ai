@@ -1871,6 +1871,16 @@ assert.equal(
   "2026-12-06T02:59:00.000Z",
   "ambiguous generic date metadata must not override the article publication timestamp"
 );
+assert.equal(
+  extractNewsPublishedDateFromHtml('<script type="application/ld+json">{"datePublished":"2026-12-06T08:29:00+05:30"}</script><script type="application/ld+json">{"datePublished":"2020-01-01T00:00:00Z"}</script>'),
+  "",
+  "conflicting JSON-LD dates from related story cards must be rejected as ambiguous"
+);
+assert.equal(
+  extractNewsPublishedDateFromHtml('<meta property="article:published_time" content="2026-12-06T08:29:00+05:30"><script type="application/ld+json">{"datePublished":"2020-01-01T00:00:00Z"}</script>'),
+  "2026-12-06T02:59:00.000Z",
+  "explicit article publication metadata must take priority over unrelated JSON-LD card dates"
+);
 
 // RSS pubDate must not be mistaken for publication when it duplicates "Last Updated".
 const trustedPublishedStart = source.indexOf("function getTrustedNewsPublishedAt(feedPublishedAt, pagePublishedAt, pageUpdatedAt) {");
