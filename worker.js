@@ -2348,6 +2348,7 @@ function groupNewsByEvent(results, diagnostics = null) {
       // getQualifiedNewsCorroborators re-checks these fields after grouping;
       // dropping them here made every discovered second article fail closed.
       articleFetchStatus: item.articleFetchStatus || "",
+      articleHttpStatus: Number.isInteger(Number(item.articleHttpStatus)) ? Number(item.articleHttpStatus) : null,
       articleBodyRead: item.articleBodyRead === true,
       articleEvidence: cleanText(item.articleEvidence || "").slice(0, 4200),
       pageTitle: cleanText(item.pageTitle || "").slice(0, 240),
