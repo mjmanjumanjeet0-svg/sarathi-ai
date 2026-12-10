@@ -95,3 +95,51 @@ jobs:
           console.log("Zero-cost mode:", zeroCostMode);
           console.log("Required endpoints:", ["/api/login", "/api/chat"].join(", "));
           NODE
+
+      - name: Verify live chat CORS preflight and POST reachability
+        run: |
+          node --input-type=module <<'NODE'
+          const endpoint = "https://sarathi-ai.mjmanjumanjeet0.workers.dev/api/chat";
+          const origin = "https://mjmanjumanjeet0-svg.github.io";
+          const preflight = await fetch(endpoint, {
+            method: "OPTIONS",
+            headers: {
+              "Origin": origin,
+              "Access-Control-Request-Method": "POST",
+              "Access-Control-Request-Headers": "authorization,content-type"
+            },
+            signal: AbortSignal.timeout(15000)
+          });
+          const allowedOrigin = preflight.headers.get("access-control-allow-origin");
+          const allowedMethods = preflight.headers.get("access-control-allow-methods") || "";
+          const allowedHeaders = (preflight.headers.get("access-control-allow-headers") || "").toLowerCase();
+          if (preflight.status !== 204 || allowedOrigin !== origin ||
+              !allowedMethods.includes("POST") ||
+              !allowedHeaders.includes("authorization") ||
+              !allowedHeaders.includes("content-type")) {
+            throw new Error("CHAT CORS PREFLIGHT FAILED: status=" + preflight.status +
+              ", allowOrigin=" + allowedOrigin + ", allowMethods=" + allowedMethods +
+              ", allowHeaders=" + allowedHeaders);
+          }
+          console.log("CHAT CORS PREFLIGHT: PASS (204; origin, POST, Authorization and Content-Type allowed)");
+
+          // Deliberately invalid bearer: expected 401 proves the POST reached the
+          // Worker and its response remains readable under the same CORS policy.
+          const post = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Origin": origin,
+              "Content-Type": "application/json",
+              "Authorization": "Bearer connectivity-probe-invalid"
+            },
+            body: JSON.stringify({ message: "connectivity probe", messages: [] }),
+            signal: AbortSignal.timeout(15000)
+          });
+          const postBody = await post.json();
+          if (post.status !== 401 || post.headers.get("access-control-allow-origin") !== origin ||
+              !postBody || typeof postBody.error !== "string") {
+            throw new Error("CHAT POST REACHABILITY FAILED: status=" + post.status +
+              ", corsOrigin=" + post.headers.get("access-control-allow-origin"));
+          }
+          console.log("CHAT POST REACHABILITY: PASS (expected 401; Worker JSON response readable)");
+          NODE
