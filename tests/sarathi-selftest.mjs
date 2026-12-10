@@ -1130,7 +1130,7 @@ const getQualifiedNewsCorroborators = new Function(
   () => ({ status: "aligned" })
 );
 const pairDiagnosisStart = source.indexOf("function diagnoseNewsCorroborationPair(");
-const pairDiagnosisEnd = source.indexOf("\\nfunction getQualifiedNewsCorroborators", pairDiagnosisStart);
+const pairDiagnosisEnd = source.indexOf("\nfunction getQualifiedNewsCorroborators", pairDiagnosisStart);
 assert.ok(pairDiagnosisStart >= 0 && pairDiagnosisEnd > pairDiagnosisStart,
   "Worker must define the detailed corroboration pair diagnosis before qualification");
 assert.match(source.slice(pairDiagnosisStart, pairDiagnosisEnd), /factsAligned: factComparison\.status === "aligned"/,
