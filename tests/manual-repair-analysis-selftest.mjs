@@ -6,6 +6,9 @@ const validation = await readFile(".github/workflows/validate.yml", "utf8");
 
 assert.match(workflow, /workflow_dispatch:/);
 assert.match(workflow, /confirm_ai_analysis:/);
+assert.ok(workflow.includes('if (!/^\\d{1,20}$/.test(rawRunId))'), "run ID validation must accept digits");
+assert.ok(workflow.includes('.replace(/\\/+$/, "")'), "worker URL must trim trailing slashes");
+assert.ok(workflow.includes('if (!/^https:\\/\\/[a-z0-9.-]+$/i.test(workerBase))'), "worker URL must require HTTPS");
 assert.match(workflow, /default: "no"/);
 assert.match(workflow, /if: inputs\.confirm_ai_analysis == 'yes'/);
 assert.match(workflow, /permissions:\s*\n\s*actions: read\s*\n\s*contents: read/);
