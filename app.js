@@ -842,13 +842,19 @@ function getStrictVerifiedNewsPairCount(diagnostics = {}) {
     return diagnostics.finalQualifiedPairUrls.length;
   }
   const primaryCount = diagnostics?.qualifiedPrimaryArticles;
-  if (primaryCount !== undefined && primaryCount !== null && Number.isFinite(Number(primaryCount))) {
+  const hasPrimaryCount = primaryCount !== undefined && primaryCount !== null && Number.isFinite(Number(primaryCount));
+  // Older Worker payloads may report qualifiedPrimaryArticles: 0 while the
+  // final qualifiedPairs count is positive. Without an explicit final strict
+  // field/URL list, retain a positive verified-pair count instead of hiding it.
+  const pairCount = diagnostics?.qualifiedPairs;
+  const hasPairCount = pairCount !== undefined && pairCount !== null && Number.isFinite(Number(pairCount));
+  if (hasPrimaryCount && Number(primaryCount) > 0) {
     return Math.max(0, Math.floor(Number(primaryCount)));
   }
-  const pairCount = diagnostics?.qualifiedPairs;
-  return pairCount !== undefined && pairCount !== null && Number.isFinite(Number(pairCount))
-    ? Math.max(0, Math.floor(Number(pairCount)))
-    : 0;
+  if (hasPairCount) {
+    return Math.max(0, Math.floor(Number(pairCount)));
+  }
+  return hasPrimaryCount ? Math.max(0, Math.floor(Number(primaryCount))) : 0;
 }
 
 function sanitizeSourceRecords(sources, limit = 8) {
