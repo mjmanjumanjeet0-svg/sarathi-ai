@@ -1101,6 +1101,21 @@ assert.equal(strongEventMatcher(
   { title: "भूपेंद्र यादव UP में भाजपा के चुनाव प्रभारी बने: 5 राज्यों में पार्टी जीती",
     articleEvidence: "भाजपा ने भूपेंद्र यादव को पंजाब, उत्तराखंड और मणिपुर सहित पांच राज्यों का चुनाव प्रभारी बनाया।" }
 ), true, "Hindi-English BJP appointment reports need shared article-body details to corroborate");
+// Two broad shared title anchors (for example, "West Bengal") must not
+// turn separate events into corroboration, even when pages contain generic overlap.
+assert.equal(strongEventMatcher(
+  { title: "West Bengal STF arrests man over suspected foreign links",
+    articleEvidence: "West Bengal police arrested a man over alleged foreign links and investigation details. ".repeat(4) },
+  { title: "West Bengal Assembly passes resolution to rename state",
+    articleEvidence: "West Bengal assembly passed a resolution after a voice vote and members discussed the state name. ".repeat(4) }
+), false, "West Bengal arrest and state-name resolution are separate events");
+assert.equal(strongEventMatcher(
+  { title: "Kerala Assembly rejects Centre delimitation bill",
+    articleEvidence: "Kerala assembly rejected the Centre delimitation bill after debate on representation and women's reservation. ".repeat(4) },
+  { title: "Four MPs receive security cover after delimitation bill vote",
+    articleEvidence: "Four MPs received security cover after the delimitation bill vote, according to officials. ".repeat(4) }
+), false, "a shared delimitation phrase cannot match unrelated security-cover reporting");
+
 assert.equal(strongEventMatcher(
   { title: "BJP Announces Election-In-Charges For Five States",
     articleEvidence: "BJP election team was announced for five states." },
