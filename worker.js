@@ -5458,38 +5458,36 @@ export default {
               !isNewsResultPageTitleMismatch(item)
             );
             const regrouped = groupNewsByEvent([...rawBaseItems, ...validCrossCandidates], groupingDiagnostics);
-            searchResults = regrouped
+            // Preserve every individually accepted primary article as the source
+            // of truth. Event grouping may omit or reshape a primary while merging
+            // alternate-headline coverage; rebuilding from baseItems prevents a
+            // valid primary/secondary pair from disappearing before the final gate.
+            const regroupedByPrimaryUrl = new Map(regrouped
               .filter(item => baseUrls.has(canonicalNewsUrl(item.url)))
-              .map(item => {
-                const key = canonicalNewsUrl(item.url);
-                const primary = baseItems.find(candidate =>
-                  canonicalNewsUrl(candidate.url) === key
-                ) || item;
-                const existing = existingQualifiedSources.get(key) || [];
-                const grouped = getQualifiedNewsCorroborators(item);
-                // Event grouping is useful for organizing coverage, but it can
-                // miss alternate headlines whose wording differs substantially.
-                // Independently test every opened secondary against this exact
-                // primary with the SAME strict final qualification function.
-                // This does not relax any rule: publisher, date window, readable
-                // full text, two title anchors, body evidence, wire attribution
-                // and syndicated-copy checks are all re-applied here.
-                const directlyMatched = validCrossCandidates
-                  .filter(candidate => canonicalNewsUrl(candidate.url) !== key)
-                  .flatMap(candidate => getQualifiedNewsCorroborators({
-                    ...primary,
-                    corroboratingSources: [candidate]
-                  }));
-                const discovered = [...grouped, ...directlyMatched];
-                const seenPublishers = new Set();
-                const corroboratingSources = [...existing, ...discovered].filter(source => {
-                  const publisher = getNewsPublisherKey(source.url || "");
-                  if (!publisher || seenPublishers.has(publisher)) return false;
-                  seenPublishers.add(publisher);
-                  return true;
-                }).slice(0, 2);
-                return { ...primary, corroboratingSources };
-              });
+              .map(item => [canonicalNewsUrl(item.url), item]));
+            searchResults = baseItems.map(primary => {
+              const key = canonicalNewsUrl(primary.url);
+              const groupedItem = regroupedByPrimaryUrl.get(key);
+              const existing = existingQualifiedSources.get(key) || [];
+              const grouped = groupedItem ? getQualifiedNewsCorroborators(groupedItem) : [];
+              // Test every opened secondary against this exact primary. Never
+              // borrow a match made against another primary event.
+              const directlyMatched = validCrossCandidates
+                .filter(candidate => canonicalNewsUrl(candidate.url) !== key)
+                .flatMap(candidate => getQualifiedNewsCorroborators({
+                  ...primary,
+                  corroboratingSources: [candidate]
+                }));
+              const discovered = [...grouped, ...directlyMatched];
+              const seenPublishers = new Set();
+              const corroboratingSources = [...existing, ...discovered].filter(source => {
+                const publisher = getNewsPublisherKey(source.url || "");
+                if (!publisher || seenPublishers.has(publisher)) return false;
+                seenPublishers.add(publisher);
+                return true;
+              }).slice(0, 2);
+              return { ...primary, corroboratingSources };
+            });
           }
           const rssFeedStatusCounts = {};
           for (const feed of (rssCrossCheck.feedDiagnostics || [])) {
