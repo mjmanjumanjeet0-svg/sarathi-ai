@@ -5288,9 +5288,9 @@ export default {
             });
             candidatesByPrimary.push(localRanked);
           }
-          // Round-robin across primary events before applying the shared 32-page
-          // cap, so early events cannot consume the entire fetch budget.
-          const rankedCrossCandidates = interleaveNewsCandidatesByPrimary(candidatesByPrimary, 32);
+          // Keep the selected set equal to the strict 24-page enrichment budget.
+          // Round-robin before this cap so early events cannot consume the fetch budget.
+          const rankedCrossCandidates = interleaveNewsCandidatesByPrimary(candidatesByPrimary, 24);
           const rankingTotals = perPrimaryRanking.reduce((totals, item) => {
             for (const key of [
               "eligibleCandidates", "relevancePassedCandidates", "rejectedForLowRelevance",
