@@ -5693,6 +5693,7 @@ export default {
         // page opened, its readable article body was extracted, and its actual
         // page title was captured and matched against the search candidate.
         if (isCurrentNewsQuestion && !isSpecificCourtNewsQuery(userText)) {
+          const beforeFinalPrimaryPageGate = searchResults.length;
           searchResults = searchResults.filter(item =>
             item?.articleFetchStatus === "opened" &&
             item?.articleBodyRead === true &&
@@ -5700,6 +5701,24 @@ export default {
             Boolean(cleanText(item?.pageTitle || "")) &&
             !isNewsResultPageTitleMismatch(item)
           );
+          // Report the result AFTER the final primary-page gate as well as
+          // discovery-stage counts. This prevents an earlier qualifiedPairs
+          // count from being mistaken for a publishable final pair when a
+          // primary page is subsequently removed.
+          if (newsCrossCheckDiagnostics) {
+            newsCrossCheckDiagnostics.primaryPageGate = {
+              before: beforeFinalPrimaryPageGate,
+              after: searchResults.length,
+              removed: Math.max(0, beforeFinalPrimaryPageGate - searchResults.length)
+            };
+            newsCrossCheckDiagnostics.qualifiedPairsBeforeFinalPageGate =
+              newsCrossCheckDiagnostics.qualifiedPairs || 0;
+            newsCrossCheckDiagnostics.qualifiedPairs = searchResults.filter(item =>
+              getQualifiedNewsCorroborators(item).length > 0
+            ).length;
+            newsCrossCheckDiagnostics.corroborationGates =
+              getNewsCorroborationGateDiagnostics(searchResults);
+          }
         }
 
         // A global digest must include an international-feed story and at
