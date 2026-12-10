@@ -5076,6 +5076,24 @@ export default {
         : [];
       searchResults = filterRelevantSearchResults(userText, search.results, globalNewsDigest, requestedNewsScope || "India", isCurrentNewsQuestion && requestedNewsScope === "India");
 
+      // Keep the initial audit and actual relevance-filter output side by side.
+      // Normalize the primary HTTP/error fields because wrappers may expose
+      // the original response separately from a later fallback response.
+      const initialFilterAcceptedAuditCount = primarySearchCandidateAudit.filter(item => item.reason === "ACCEPTED").length;
+      const primarySearchHttpStatus = search.primaryHttpStatus ?? search.httpStatus ?? null;
+      const primarySearchErrorCode = search.primaryErrorCode ?? search.errorCode ?? null;
+      const emptyPrimaryFallbackSkipReason = !isCurrentNewsQuestion
+        ? "NOT_CURRENT_NEWS_QUESTION"
+        : searchResults.length > 0
+          ? "PRIMARY_RELEVANCE_RESULTS_PRESENT"
+          : primarySearchHttpStatus !== 200
+            ? "PRIMARY_HTTP_STATUS_NOT_200"
+            : Boolean(primarySearchErrorCode)
+              ? "PRIMARY_SEARCH_ERROR"
+              : search.fallbackAttempted === true
+                ? "FALLBACK_ALREADY_ATTEMPTED"
+                : null;
+
       // If Exa succeeds technically but every candidate is rejected by the
       // strict relevance gate, do not stop at an empty result set. Run the
       // existing zero-cost GDELT + publisher-RSS fallback once, then apply
@@ -5086,8 +5104,8 @@ export default {
       if (
         isCurrentNewsQuestion &&
         searchResults.length === 0 &&
-        search.httpStatus === 200 &&
-        !search.errorCode &&
+        primarySearchHttpStatus === 200 &&
+        !primarySearchErrorCode &&
         search.fallbackAttempted !== true
       ) {
         requestStage = "empty-primary-news-fallback";
@@ -6090,6 +6108,16 @@ export default {
             fallbackErrorCode: search.fallbackErrorCode ?? null,
             rawSearchResultCount: search.rawResultCount ?? search.results?.length ?? 0,
             providerReturnedCandidateCount: Array.isArray(search.results) ? search.results.length : 0,
+            currentNewsQuestion: isCurrentNewsQuestion,
+            strictVerificationRequested: requestsIndependentNewsConfirmation(userText),
+            primarySearchHttpStatus,
+            primarySearchErrorCode,
+            initialFilterAcceptedAuditCount,
+            initialFilterOutputCount: primarySearchRelevantResultCount,
+            initialFilterAuditMismatch: initialFilterAcceptedAuditCount !== primarySearchRelevantResultCount,
+            emptyPrimaryFallbackSkipReason: emptyPrimaryFallbackAudit?.attempted
+              ? null
+              : emptyPrimaryFallbackSkipReason,
             // Keep discovery, relevance, enrichment and freshness counts separate.
             // The prior UI incorrectly reported the post-enrichment empty array as
             // "accepted after relevance", contradicting ACCEPTED candidate audits.
@@ -6133,6 +6161,10 @@ export default {
             "Fallback Error: " + (emptyNewsDiagnostics.fallbackErrorCode || "कोई दर्ज त्रुटि नहीं"),
             "कच्चे खोज परिणाम: " + emptyNewsDiagnostics.rawSearchResultCount,
             "प्रदाता से मिले URL: " + emptyNewsDiagnostics.providerReturnedCandidateCount,
+            "प्रारंभिक फ़िल्टर स्वीकृत (ऑडिट): " + emptyNewsDiagnostics.initialFilterAcceptedAuditCount,
+            "प्रारंभिक फ़िल्टर आउटपुट: " + emptyNewsDiagnostics.initialFilterOutputCount,
+            "ऑडिट/फ़िल्टर अंतर: " + (emptyNewsDiagnostics.initialFilterAuditMismatch ? "हाँ" : "नहीं"),
+            "Fallback न चलने का कारण: " + (emptyNewsDiagnostics.emptyPrimaryFallbackSkipReason || "लागू नहीं"),
             "शुरुआती फ़िल्टर कारण: " + Object.entries(emptyNewsDiagnostics.initialFilterReasonCounts).map(([reason, count]) => reason + "=" + count).join(", "),
             "स्वीकृत मूल लेख: 0",
             "शुरुआती उम्मीदवारों का फ़िल्टर लॉग:",
