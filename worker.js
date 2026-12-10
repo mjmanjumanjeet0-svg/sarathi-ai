@@ -1149,20 +1149,35 @@ async function enrichGoldRateResults(results) {
 
 function extractNewsPublishedDateFromHtml(html, now = Date.now()) {
   const source = String(html || "").slice(0, 900000);
-  const candidates = [];
-  for (const tagMatch of source.matchAll(/<meta\b[^>]*>/gi)) {
+  const articleMetaCandidates = [];
+  const publisherMetaCandidates = [];
+  const jsonLdCandidates = [];
+  for (const tagMatch of source.matchAll(/<meta\\b[^>]*>/gi)) {
     const attrs = {};
-    for (const match of tagMatch[0].matchAll(/([a-zA-Z:-]+)\s*=\s*(["'])(.*?)\2/g)) attrs[match[1].toLowerCase()] = match[3].trim();
+    for (const match of tagMatch[0].matchAll(/([a-zA-Z:-]+)\\s*=\\s*(["'])(.*?)\\2/g)) attrs[match[1].toLowerCase()] = match[3].trim();
     const key = String(attrs.property || attrs.name || attrs.itemprop || "").toLowerCase();
     const value = attrs.content || attrs.value || "";
-    if (value && /^(?:article:published_time|datepublished|parsely-pub-date|dc.date.issued|publishdate|pubdate)$/i.test(key)) candidates.push(value);
+    if (!value) continue;
+    if (key === "article:published_time") articleMetaCandidates.push(value);
+    else if (/^(?:datepublished|parsely-pub-date|dc.date.issued|publishdate|pubdate)$/i.test(key)) publisherMetaCandidates.push(value);
   }
   // Never use dateModified: a refreshed old article is not newly published.
-  for (const match of source.matchAll(/["']datePublished["']\s*:\s*["']([^"']+)["']/gi)) candidates.push(match[1]);
-  const valid = candidates.map(value => Date.parse(value))
-    .filter(timestamp => Number.isFinite(timestamp) && timestamp <= now + 5 * 60 * 1000)
-    ;
-  return valid.length ? new Date(valid[0]).toISOString() : "";
+  for (const match of source.matchAll(/["']datePublished["']\\s*:\\s*["']([^"']+)["']/gi)) jsonLdCandidates.push(match[1]);
+  const uniqueValid = values => [...new Set(values
+    .map(value => Date.parse(value))
+    .filter(timestamp => Number.isFinite(timestamp) && timestamp <= now + 5 * 60 * 1000))];
+  // Prefer the article's explicit publication tag. If a page exposes multiple
+  // conflicting article dates, fail closed instead of selecting a related-story date.
+  const articleDates = uniqueValid(articleMetaCandidates);
+  if (articleDates.length === 1) return new Date(articleDates[0]).toISOString();
+  if (articleDates.length > 1) return "";
+  const publisherDates = uniqueValid(publisherMetaCandidates);
+  if (publisherDates.length === 1) return new Date(publisherDates[0]).toISOString();
+  if (publisherDates.length > 1) return "";
+  // JSON-LD can contain dates for related articles/cards. Trust it only when
+  // exactly one distinct valid datePublished value exists in the page.
+  const jsonDates = uniqueValid(jsonLdCandidates);
+  return jsonDates.length === 1 ? new Date(jsonDates[0]).toISOString() : "";
 }
 
 function getTrustedNewsPublishedAt(feedPublishedAt, pagePublishedAt, pageUpdatedAt) {
