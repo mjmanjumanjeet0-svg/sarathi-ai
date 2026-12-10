@@ -1948,7 +1948,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     "crore", "lakhs", "lakh", "rupees", "police", "court", "case", "security", "attack", "incident", "reporting",
     "visit", "visited", "message", "leader", "leaders", "worker", "workers", "difference", "differences",
     "asks", "asked", "says", "said", "over", "amid", "ahead", "calls", "called",
-    "कहा", "बताया", "बुधवार", "मंगलवार", "सोमवार", "गुरुवार", "शुक्रवार", "bjp", "demand", "action", "session", "members", "raise", "political", "polls", "quota", "waters", "tribal"
+    "कहा", "बताया", "बुधवार", "मंगलवार", "सोमवार", "गुरुवार", "शुक्रवार", "bjp", "congress", "train", "trains", "station", "stations", "passenger", "passengers", "features", "thought", "assembly", "demand", "action", "session", "members", "raise", "political", "polls", "quota", "waters", "tribal"
   ]);
   const tokensFor = value => new Set([...normalizeNewsEventTokens(value)]
     .filter(token => !stopWords.has(token)));
@@ -1983,9 +1983,9 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
       // A candidate can only corroborate a different publisher's primary story.
       if (!candidatePublisher || !primary.publisher || candidatePublisher === primary.publisher) continue;
       const titleShared = [...candidateTitle].filter(token => primary.title.has(token));
-      const distinctiveTitle = titleShared.filter(token => token.length >= 7);
+      const distinctiveTitle = titleShared.filter(token => token.length >= 5);
       const evidenceShared = [...candidateEvidence].filter(token => primary.evidence.has(token));
-      const distinctiveEvidence = evidenceShared.filter(token => token.length >= 5);
+      const distinctiveEvidence = evidenceShared.filter(token => token.length >= 4);
       // Keep every anchor comparison tied to one primary article. Never combine
       // unrelated words taken from several different primary headlines.
       const score = titleShared.length * 3 +
@@ -2021,7 +2021,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
     (entry.distinctiveTitle >= 2 ||
-      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 4))
+      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 3))
   );
   const selected = [];
   const publisherCounts = new Map();
