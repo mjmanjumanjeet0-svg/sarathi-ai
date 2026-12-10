@@ -1645,11 +1645,30 @@ async function sendMessage(text) {
         "Fallback Error: " + (diagnostics.fallbackErrorCode || searchDiagnostics.fallbackErrorCode || "कोई दर्ज त्रुटि नहीं"),
         "कच्चे खोज परिणाम: " + (diagnostics.rawSearchResultCount ?? searchDiagnostics.rawResultCount ?? "—"),
         "प्रारंभिक प्रासंगिकता फ़िल्टर के बाद लेख: " + (searchDiagnostics.acceptedAfterRelevanceFilter ?? "—"),
+        "प्रारंभिक फ़िल्टर अस्वीकृति कारण: " + Object.entries(diagnostics.initialFilterReasonCounts || {}).map(([reason, count]) => reason + "=" + count).join(", "),
         "मुख्य लेख परिणाम (अंतिम फ़िल्टर के बाद): " + (diagnostics.acceptedArticleCount ?? "—"),
         "Search Cache: " + (diagnostics.searchCache || "उपलब्ध नहीं"),
         "हर उम्मीदवार पेज का लॉग: " + (diagnostics.articlePageLogNote || (diagnostics.articlePageLogsAvailable ? "उपलब्ध" : "इस चरण में उपलब्ध नहीं"))
       ];
       cleanAnswer = cleanAnswer.trim() + "\n\n" + auditLines.join("\n");
+
+      // Empty-result diagnostics must expose why each discovery candidate was filtered.
+      if (diagnostics.initialFilterCandidateAudit?.length) {
+        cleanAnswer += "\n\nशुरुआती उम्मीदवारों का फ़िल्टर लॉग:";
+        for (const item of diagnostics.initialFilterCandidateAudit.slice(0, 15)) {
+          cleanAnswer += "\nउम्मीदवार " + item.index + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
+            "\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") + " | निर्णय: " + (item.reason || "उपलब्ध नहीं") +
+            "\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं");
+        }
+      }
+      if (diagnostics.candidateDiscoveryLog?.length) {
+        cleanAnswer += "\n\nखोज प्रदाता से मिले उम्मीदवार URL (खोले/सत्यापित नहीं):";
+        for (const item of diagnostics.candidateDiscoveryLog.slice(0, 12)) {
+          cleanAnswer += "\nउम्मीदवार " + item.index + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
+            "\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") + " | तारीख: " + (item.publishedAt || "उपलब्ध नहीं") +
+            "\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं") + " | मूल पेज: नहीं खोला गया | सत्यापित: नहीं";
+        }
+      }
 
       // Show the per-URL evidence that the Worker already collected. A count
       // alone must never imply that an original publisher page was opened/read.
