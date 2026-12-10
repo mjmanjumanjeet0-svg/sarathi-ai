@@ -1539,7 +1539,7 @@ assert.match(source, /const rssPrimaryDiscovery = await searchPublisherRssFallba
 assert.match(source, /for \(const primary of crossCheckTargets\)[\s\S]*?rankNewsCrossCheckCandidates\(\s*crossCandidates, \[primary\], 8, localRankingDiagnostics\s*\)/,
   "RSS candidates must be ranked separately for each primary event before original-page fetching");
 assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 24\)/,
-  "RSS cross-check must open up to 24 selected original articles");
+  "RSS cross-check must open up to 12 selected original articles");
 assert.match(source, /const gdeltResponses = \[\];[\s\S]*for \(const target of gdeltTargets\)/,
   "event-specific GDELT cross-check must avoid parallel rate-limit bursts");
 
@@ -1648,6 +1648,7 @@ assert.match(source, /publicationDateSource: item\.feedPublishedAt \? "publisher
 assert.ok(source.includes("const datedFeedResults = searchResults.filter(item =>") && source.includes("item?.feedPublishedAt && Number.isFinite(Date.parse(item.feedPublishedAt))"), "all publisher-RSS dated candidates must be retained before HTML enrichment");
 assert.ok(source.includes("const undatedCandidates = searchResults.filter(item =>") && source.includes(".slice(0, globalNewsDigest ? 6 : 4)"), "only a bounded number of undated candidates should require slow page enrichment");
 assert.match(source, /async function enrichNewsArticleEvidence\(results, maxCandidates = 12\)[\s\S]*?\.slice\(0, Math\.max\(1, Math\.min\(24, maxCandidates\)\)\)/, "selected publisher-RSS and undated articles must both undergo bounded article-page title verification");
+assert.match(source, /for \\(let offset = 0; offset < candidates\\.length; offset \\+= 3\\)[\\s\\S]*?Promise\\.all\\(batch\\.map\\(async item =>/, "article page enrichment must use sequential batches of at most three concurrent fetches");
 
 assert.ok(source.includes("const originalHost = originalUrl.hostname.toLowerCase()") && source.includes("host === originalHost"),
   "article redirects must stay on the original hostname");
