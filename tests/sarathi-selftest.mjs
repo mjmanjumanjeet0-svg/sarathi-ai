@@ -1189,6 +1189,7 @@ const groupedWithEvidence = groupNewsByEvent([
     url: "https://publisher-one.example/foreign-investors",
     publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
     articleFetchStatus: "opened",
+    articleHttpStatus: 200,
     articleBodyRead: true,
     pageTitle: "Foreign investors fret over onerous disclosure rules",
     articleEvidence: "Primary publisher article evidence about foreign investors and disclosure rules. ".repeat(5)
@@ -1198,6 +1199,7 @@ const groupedWithEvidence = groupNewsByEvent([
     url: "https://publisher-two.example/foreign-investors",
     publishedAt: new Date(Date.now() - 90 * 60 * 1000).toISOString(),
     articleFetchStatus: "opened",
+    articleHttpStatus: 200,
     articleBodyRead: true,
     pageTitle: "Foreign investors concerned by tough disclosure rules",
     articleEvidence: "A separately reported article describing investor concerns and regulatory disclosure requirements. ".repeat(5)
