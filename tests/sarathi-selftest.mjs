@@ -1071,6 +1071,28 @@ const getQualifiedNewsCorroborators = new Function(
   URL,
   value => new Set(String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(/\s+/).filter(token => token.length >= 3))
 );
+const eventTokenStart = source.indexOf("function normalizeNewsEventTokens(value) {");
+const eventTokenEnd = source.indexOf("\n}", eventTokenStart);
+assert.ok(eventTokenStart >= 0 && eventTokenEnd > eventTokenStart, "event token normalizer must exist");
+const normalizeEventTokens = new Function("cleanText",
+  source.slice(eventTokenStart, eventTokenEnd + 2) + "\nreturn normalizeNewsEventTokens;"
+)(value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
+const strongEventMatcher = new Function("normalizeNewsEventTokens", "isSameBjpElectionInChargeEvent",
+  source.slice(strongMatchStart, strongMatchEnd + 2) + "\nreturn hasStrongEventMatch;"
+)(normalizeEventTokens, isSameBjpElectionInChargeEvent);
+assert.equal(strongEventMatcher(
+  { title: "BJP Announces Election-In-Charges, Co-In-charges For Five States",
+    articleEvidence: "BJP appointed Bhupendra Yadav for Uttar Pradesh, Punjab, Uttarakhand, Goa and Manipur across five states." },
+  { title: "भूपेंद्र यादव UP में भाजपा के चुनाव प्रभारी बने: 5 राज्यों में पार्टी जीती",
+    articleEvidence: "भाजपा ने भूपेंद्र यादव को उत्तर प्रदेश और पंजाब सहित पांच राज्यों का चुनाव प्रभारी बनाया।" }
+), true, "Hindi-English BJP appointment reports need shared article-body details to corroborate");
+assert.equal(strongEventMatcher(
+  { title: "BJP Announces Election-In-Charges For Five States",
+    articleEvidence: "BJP election team was announced for five states." },
+  { title: "भूपेंद्र यादव UP में भाजपा के चुनाव प्रभारी बने: 5 राज्यों में पार्टी जीती",
+    articleEvidence: "भाजपा ने पांच राज्यों में चुनाव प्रभारी नियुक्त किए।" }
+), false, "generic five-state wording alone must not qualify as corroboration");
+
 const currentPrimary = {
   url: "https://publisher-one.example/current",
   publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
