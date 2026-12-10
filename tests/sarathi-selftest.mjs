@@ -1115,6 +1115,8 @@ assert.ok(strongMatchStart >= 0 && strongMatchEnd > strongMatchStart,
 const getQualifiedNewsCorroborators = new Function(
   "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "cleanText", "Date", "URL", "normalizeNewsEventTokens", "isSameBjpElectionInChargeEvent", "compareNewsAuditFacts",
   source.slice(strongMatchStart, strongMatchEnd + 2) + "\n" +
+  source.slice(source.indexOf("function diagnoseNewsCorroborationPair("),
+    source.indexOf("\nfunction getQualifiedNewsCorroborators", source.indexOf("function diagnoseNewsCorroborationPair("))) + "\n" +
   source.slice(qualifiedStart, qualifiedEnd + 2) + "\nreturn getQualifiedNewsCorroborators;"
 )(
   value => {
