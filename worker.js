@@ -5175,6 +5175,89 @@ export default {
           mergedSeenUrls.add(key);
           return true;
         });
+
+        // Recovery must also run when Exa candidates pass discovery relevance but
+        // all disappear during article enrichment. The earlier empty-result
+        // fallback only covered zero candidates BEFORE enrichment, which left
+        // this common failure path with no GDELT/RSS attempt at all.
+        if (
+          !searchResults.length &&
+          isCurrentNewsQuestion &&
+          search.httpStatus === 200 &&
+          !search.errorCode &&
+          search.fallbackAttempted !== true
+        ) {
+          requestStage = "post-enrichment-news-fallback";
+          const postEnrichmentFallback = await searchFreeNewsFallback({
+            query: userText,
+            globalNews: globalNewsDigest,
+            geographicScope: requestedNewsScope || "India"
+          });
+          const fallbackResults = Array.isArray(postEnrichmentFallback.results)
+            ? postEnrichmentFallback.results : [];
+          const fallbackAudit = auditNewsSearchCandidates(
+            userText, fallbackResults, globalNewsDigest,
+            requestedNewsScope || "India", requestedScope === "India"
+          );
+          const fallbackRelevant = filterRelevantSearchResults(
+            userText, fallbackResults, globalNewsDigest,
+            requestedNewsScope || "India", requestedNewsScope === "India"
+          );
+          const fallbackDated = fallbackRelevant.filter(item =>
+            item?.feedPublishedAt && Number.isFinite(Date.parse(item.feedPublishedAt))
+          );
+          const fallbackDatedUrls = new Set(
+            fallbackDated.map(item => canonicalNewsUrl(item.url)).filter(Boolean)
+          );
+          const fallbackUndated = fallbackRelevant.filter(item =>
+            !fallbackDatedUrls.has(canonicalNewsUrl(item.url)) && !item?.feedPublishedAt
+          ).slice(0, globalNewsDigest ? 6 : 4);
+          const fallbackEnriched = await enrichNewsArticleEvidence(
+            fallbackUndated, globalNewsDigest ? 6 : 4
+          );
+          const fallbackMerged = [...fallbackDated, ...fallbackEnriched];
+          const fallbackSeen = new Set();
+          searchResults = fallbackMerged.filter(item => {
+            const key = canonicalNewsUrl(item.url);
+            if (!key || fallbackSeen.has(key)) return false;
+            fallbackSeen.add(key);
+            return true;
+          });
+          const fallbackAuditSummary = {
+            provider: postEnrichmentFallback.provider || "GDELT + Publisher RSS",
+            attempted: true,
+            trigger: "EXA_CANDIDATES_REMOVED_DURING_ENRICHMENT",
+            httpStatus: postEnrichmentFallback.httpStatus ?? null,
+            errorCode: postEnrichmentFallback.errorCode ?? null,
+            rawResultCount: postEnrichmentFallback.rawResultCount ?? fallbackResults.length,
+            relevantResultCount: fallbackRelevant.length,
+            retainedAfterEnrichment: searchResults.length,
+            candidateAudit: fallbackAudit,
+            feedDiagnostics: postEnrichmentFallback.feedDiagnostics || [],
+            gdeltHttpStatus: postEnrichmentFallback.gdeltHttpStatus ?? null,
+            gdeltErrorCode: postEnrichmentFallback.gdeltErrorCode ?? null,
+            gdeltRawResultCount: postEnrichmentFallback.gdeltRawResultCount ?? 0,
+            rssHttpStatus: postEnrichmentFallback.rssHttpStatus ?? null,
+            rssErrorCode: postEnrichmentFallback.rssErrorCode ?? null,
+            rssRawResultCount: postEnrichmentFallback.rssRawResultCount ?? 0
+          };
+          search = {
+            ...search,
+            fallbackAttempted: true,
+            fallbackProvider: postEnrichmentFallback.provider || "GDELT + Publisher RSS",
+            fallbackHttpStatus: postEnrichmentFallback.httpStatus ?? null,
+            fallbackErrorCode: postEnrichmentFallback.errorCode ?? null,
+            fallbackFeedDiagnostics: postEnrichmentFallback.feedDiagnostics || [],
+            emptyPrimaryFallback: fallbackAuditSummary,
+            warning: "Exa उम्मीदवार लेख-पृष्ठ संवर्धन के बाद नहीं बचे; इसलिए GDELT + प्रकाशक RSS fallback चलाया गया।"
+          };
+          if (fallbackRelevant.length) {
+            search.results = fallbackResults;
+            search.rawResultCount = postEnrichmentFallback.rawResultCount ?? fallbackResults.length;
+            primarySearchCandidateAudit = fallbackAudit;
+          }
+        }
+
         // Keep the newest same-day report for a repeated event, then deduplicate
         // event headlines and publishers. Exa relevance order is not chronological.
         requestStage = "news-event-grouping";
