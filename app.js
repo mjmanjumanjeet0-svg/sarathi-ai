@@ -1453,8 +1453,19 @@ async function sendMessage(text) {
         /प्रमाण.{0,35}पर्याप्त.{0,65}(?:खबर|समाचार).{0,30}(?:मत|नहीं).{0,24}(?:दिखाओ|दिखाना|जोड़ो|बताओ)/i.test(prompt) ||
         /प्रत्येक\s+खबर.{0,60}मूल\s+स्रोत.{0,60}सत्यापन/i.test(prompt);
       const executionDiagnostics = data.newsExecutionDiagnostics || {};
-      const diagnostics = executionDiagnostics.crossCheckDiagnostics ||
-        data.newsCrossCheckDiagnostics || executionDiagnostics;
+      const nestedCrossCheckDiagnostics = executionDiagnostics.crossCheckDiagnostics;
+      // Some Worker responses carry the populated audit at the top level while
+      // the nested execution object is present but empty. Merge both sources
+      // instead of letting an empty object mask final qualified-pair counts.
+      const diagnostics = {
+        ...(data.newsCrossCheckDiagnostics || {}),
+        ...executionDiagnostics,
+        ...(nestedCrossCheckDiagnostics &&
+          typeof nestedCrossCheckDiagnostics === "object" &&
+          Object.keys(nestedCrossCheckDiagnostics).length
+          ? nestedCrossCheckDiagnostics
+          : {})
+      };
       const qualifiedPairCount = getStrictVerifiedNewsPairCount(diagnostics);
       // Preserve the Worker-formatted partial digest when at least one story
       // has a final, page-read, independent corroborator. Only use the
