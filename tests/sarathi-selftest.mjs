@@ -24,7 +24,7 @@ assert.match(appSource, /function formatAuditUrl\(value\)/,
   "strict audit URLs must pass through the URL cleanup helper");
 assert.match(appSource, /data\.sources = \[\];/,
   "UI must suppress all fallback source links for strict confirmation requests");
-assert.match(source, /const matchedPrimary = fetched \? rawBaseItems\.find\(primary =>/,
+assert.ok(source.includes("const matchedPrimary = fetched ? baseItems.find(primary"), "secondary audit must use accepted primary stories only");
   "secondary audit must match each candidate against every primary story, not only the first");
 
 // Strict-news diagnostic sections must use real line breaks, not visible \\n text.
