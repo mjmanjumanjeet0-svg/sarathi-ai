@@ -1152,9 +1152,9 @@ function extractNewsPublishedDateFromHtml(html, now = Date.now()) {
   const articleMetaCandidates = [];
   const publisherMetaCandidates = [];
   const jsonLdCandidates = [];
-  for (const tagMatch of source.matchAll(/<meta\\b[^>]*>/gi)) {
+  for (const tagMatch of source.matchAll(/<meta\b[^>]*>/gi)) {
     const attrs = {};
-    for (const match of tagMatch[0].matchAll(/([a-zA-Z:-]+)\\s*=\\s*(["'])(.*?)\\2/g)) attrs[match[1].toLowerCase()] = match[3].trim();
+    for (const match of tagMatch[0].matchAll(/([a-zA-Z:-]+)\s*=\s*(["'])(.*?)\2/g)) attrs[match[1].toLowerCase()] = match[3].trim();
     const key = String(attrs.property || attrs.name || attrs.itemprop || "").toLowerCase();
     const value = attrs.content || attrs.value || "";
     if (!value) continue;
@@ -1162,7 +1162,7 @@ function extractNewsPublishedDateFromHtml(html, now = Date.now()) {
     else if (/^(?:datepublished|parsely-pub-date|dc.date.issued|publishdate|pubdate)$/i.test(key)) publisherMetaCandidates.push(value);
   }
   // Never use dateModified: a refreshed old article is not newly published.
-  for (const match of source.matchAll(/["']datePublished["']\\s*:\\s*["']([^"']+)["']/gi)) jsonLdCandidates.push(match[1]);
+  for (const match of source.matchAll(/["']datePublished["']\s*:\s*["']([^"']+)["']/gi)) jsonLdCandidates.push(match[1]);
   const uniqueValid = values => [...new Set(values
     .map(value => Date.parse(value))
     .filter(timestamp => Number.isFinite(timestamp) && timestamp <= now + 5 * 60 * 1000))];
