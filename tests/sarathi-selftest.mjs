@@ -2166,6 +2166,8 @@ assert.ok(sourceMapStart >= 0 && sourceMapEnd > sourceMapStart &&
 assert.match(source, /validCrossCandidates[\s\S]{0,260}getQualifiedNewsCorroborators\(\{[\s\S]{0,160}corroboratingSources: \[candidate\]/,
   "every secondary article must be independently tested against the exact primary story");
 
+assert.match(appSource, /item\.title \|\| item\.pageTitle \|\| "शीर्षक उपलब्ध नहीं"/,
+  "primary page audit must fall back to the actual fetched page title when the candidate title is empty");
 assert.ok(source.includes("News cross-check diagnostics") &&
   source.includes("qualifiedPairs:") &&
   source.includes("qualifiedPrimaryArticles") &&
