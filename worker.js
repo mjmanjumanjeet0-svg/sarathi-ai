@@ -2017,12 +2017,14 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     let bestSharedTitle = 0;
     let bestSharedEvidence = 0;
     let bestDistinctiveTitle = 0;
+    let distinctivePrimaryMatchCount = 0;
     let bestMatchedPrimary = null;
     for (const primary of primaryProfiles) {
       // A candidate can only corroborate a different publisher's primary story.
       if (!candidatePublisher || !primary.publisher || candidatePublisher === primary.publisher) continue;
       const titleShared = [...candidateTitle].filter(token => primary.title.has(token));
       const distinctiveTitle = titleShared.filter(token => token.length >= 5);
+      if (distinctiveTitle.length) distinctivePrimaryMatchCount++;
       const evidenceShared = [...candidateEvidence].filter(token => primary.evidence.has(token));
       // Generic geopolitical/trade themes are useful context, not event identity.
       // Exclude them from distinctive anchors so a G20/trade article cannot rank
@@ -2057,6 +2059,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
       item, index, score: bestScore, sharedTitle: bestSharedTitle,
       sharedEvidence: bestSharedEvidence, distinctiveTitle: bestDistinctiveTitle,
       matchedPrimary: bestMatchedPrimary,
+      distinctivePrimaryMatchCount,
       duplicatePrimaryUrl: Boolean(candidateUrl && primaryUrls.has(candidateUrl))
     };
   });
@@ -2075,7 +2078,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
   const relevant = ranked.filter(entry =>
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
-    (entry.distinctiveTitle >= 1 ||
+    ((entry.distinctiveTitle >= 1 && entry.distinctivePrimaryMatchCount === 1) ||
       sameBjpFiveStateAppointment(entry.matchedPrimary, entry.item))
   );
   const selected = [];
