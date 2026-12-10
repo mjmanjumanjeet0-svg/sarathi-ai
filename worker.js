@@ -5853,6 +5853,20 @@ export default {
           }));
           newsCrossCheckDiagnostics.finalCorroborationGates =
             getNewsCorroborationGateDiagnostics(searchResults);
+          // Strict requests may return fewer stories than requested, but only
+          // stories with a fully qualified independent original article may
+          // reach the model formatter. Never let a merely attached candidate
+          // or an early title-level match become publishable news.
+          if (requestsIndependentNewsConfirmation(userText)) {
+            searchResults = finalQualifiedItems;
+            newsCrossCheckDiagnostics.strictVerifiedPrimaryArticles = finalQualifiedItems.length;
+            newsCrossCheckDiagnostics.strictVerifiedSecondaryArticles =
+              newsCrossCheckDiagnostics.qualifiedSecondaryArticles;
+            if (finalQualifiedItems.length > 0 && finalQualifiedItems.length < 2) {
+              searchWarning = "आंशिक परिणाम: केवल " + finalQualifiedItems.length +
+                " खबर की दो स्वतंत्र मूल लेखों से पुष्टि हुई। बाकी खबरें पुष्टि न होने के कारण रोक दी गई हैं।";
+            }
+          }
         }
 
         // A global digest must include an international-feed story and at
