@@ -897,6 +897,36 @@ function sanitizeSourceRecords(sources, limit = 8) {
   return accepted;
 }
 
+
+function buildStrictVerifiedNewsDisplay(sources) {
+  // In strict mode the Worker returns only final primary stories with at least
+  // one page-read, event-matched independent publisher in corroboratingSources.
+  // Use that publishable list as the display source of truth, not model prose or
+  // a potentially stale diagnostics counter.
+  const verifiedSources = sanitizeSourceRecords(sources, 5)
+    .filter(source => source.corroboratingSources.length > 0);
+  if (!verifiedSources.length) {
+    return {
+      sources: [],
+      reply: "आपकी शर्त के अनुसार दो स्वतंत्र मूल लेखों से पुष्टि योग्य कोई खबर अंतिम सूची में उपलब्ध नहीं हुई। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।"
+    };
+  }
+  const details = verifiedSources.map((source, index) => {
+    const corroborators = source.corroboratingSources.map((item, itemIndex) =>
+      "  " + (itemIndex + 1) + ". " + item.title + " — " + item.publisher
+    ).join("\n");
+    return (index + 1) + ". " + source.title +
+      "\nमुख्य प्रकाशक: " + source.publisher +
+      "\nस्वतंत्र पुष्टि करने वाले मूल लेख:\n" + corroborators;
+  });
+  return {
+    sources: verifiedSources,
+    reply: "अंतिम सत्यापन में " + verifiedSources.length +
+      " खबर की कम-से-कम एक अलग समाचार संस्थान के पढ़े गए मूल लेख से पुष्टि हुई। नीचे केवल वही खबरें हैं जिनके मुख्य और दूसरे मूल लेख Worker की अंतिम जाँच में योग्य पाए गए।\n\n" +
+      details.join("\n\n")
+  };
+}
+
 function shouldShowSearchWarning(data) {
   return Boolean(data && data.searchAttempted === true && data.searchWarning &&
     (data.searchUnavailable === true || data.providerBusy === true ||
@@ -1429,7 +1459,10 @@ async function sendMessage(text) {
       // Preserve the Worker-formatted partial digest when at least one story
       // has a final, page-read, independent corroborator. Only use the
       // fail-closed diagnostic replacement when no story qualified.
-      if (requiresIndependentConfirmation && qualifiedPairCount <= 0) {
+      const strictNewsDisplay = requiresIndependentConfirmation
+        ? buildStrictVerifiedNewsDisplay(data.sources)
+        : null;
+      if (requiresIndependentConfirmation && qualifiedPairCount <= 0 && !strictNewsDisplay.sources.length) {
         cleanAnswer = "आपकी शर्त के अनुसार मूल लेखों से पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।";
         // Fail closed at the final UI boundary even when only execution diagnostics or raw fallback candidates are present.
           if (Array.isArray(diagnostics.primaryDiscoveryAudit) && diagnostics.primaryDiscoveryAudit.length) {
@@ -1583,6 +1616,11 @@ async function sendMessage(text) {
               ).join("");
             }
         }
+      } else if (requiresIndependentConfirmation) {
+        // Strict news must never fall through to the generic/unverified fallback:
+        // display only the Worker-returned final source records with corroborators.
+        data.sources = strictNewsDisplay.sources;
+        cleanAnswer = strictNewsDisplay.reply;
       } else {
         // Preserve real source links for ordinary searches, but label them as
         // unverified whenever the Hindi digest could not be validated.
