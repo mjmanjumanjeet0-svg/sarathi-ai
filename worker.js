@@ -1237,7 +1237,7 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
     const batchResults = await Promise.all(batch.map(async item => {
     if (!item || typeof item.url !== "string" || !/^https:\/\//i.test(item.url)) return item;
     // Reuse a previously opened publisher page instead of fetching it twice.
-    if (item.articleFetchStatus === "opened" && cleanText(item.articleEvidence || "").length >= 180) {
+    if (item.articleFetchStatus === "opened" && Number.isInteger(Number(item.articleHttpStatus)) && Number(item.articleHttpStatus) >= 200 && Number(item.articleHttpStatus) < 300 && cleanText(item.articleEvidence || "").length >= 180) {
       return { ...item, articleCacheStatus: "HIT" };
     }
     const controller = new AbortController();
@@ -2406,6 +2406,7 @@ function getQualifiedNewsCorroborators(item) {
   // opened. Require readable publisher-page evidence for BOTH sides before
   // exposing a secondary report as a qualified cross-check.
   const primaryArticleOpened = item?.articleFetchStatus === "opened" &&
+    Number.isInteger(Number(item?.articleHttpStatus)) && Number(item?.articleHttpStatus) >= 200 && Number(item?.articleHttpStatus) < 300 &&
     item?.articleBodyRead === true &&
     cleanText(item?.articleEvidence || "").length >= 180;
   if (!primaryPublisher || !Number.isFinite(primaryPublishedAt) ||
@@ -2422,6 +2423,7 @@ function getQualifiedNewsCorroborators(item) {
           sourcePublishedAt <= Date.now() + 5 * 60 * 1000 &&
           Math.abs(sourcePublishedAt - primaryPublishedAt) <= 48 * 60 * 60 * 1000 &&
           source?.articleFetchStatus === "opened" &&
+          Number.isInteger(Number(source?.articleHttpStatus)) && Number(source?.articleHttpStatus) >= 200 && Number(source?.articleHttpStatus) < 300 &&
           source?.articleBodyRead === true &&
           cleanText(source?.articleEvidence || "").length >= 180 &&
           hasStrongEventMatch(item, source) &&
