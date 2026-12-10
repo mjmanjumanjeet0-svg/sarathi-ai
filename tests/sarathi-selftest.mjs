@@ -524,7 +524,7 @@ assert.match(busyFallback, /qualifiedPairCount <= 0/,
   "app must preserve a Worker-formatted partial digest when at least one final qualified pair exists");
 assert.match(busyFallback, /पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ[\s\S]{0,100}कोई अपुष्ट खबर नहीं दिखाई गई/,
   "strict news fallback must show a no-unverified-news message instead of raw search results");
-assert.match(busyFallback, /getStrictVerifiedNewsPairCount\\(diagnostics\\)/,
+assert.match(busyFallback, /getStrictVerifiedNewsPairCount\(diagnostics\)/,
   "app must use the final strict verification count instead of ambiguous preliminary counters");
 assert.match(busyFallback, /requiresIndependentConfirmation && qualifiedPairCount <= 0/,
   "app must suppress only when no strictly qualified news pair exists");
