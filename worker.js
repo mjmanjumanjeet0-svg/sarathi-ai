@@ -5501,7 +5501,20 @@ export default {
               // Test every opened secondary against this exact primary. Never
               // borrow a match made against another primary event.
               const directlyMatched = validCrossCandidates
-                .filter(candidate => canonicalNewsUrl(candidate.url) !== key)
+                .filter(candidate => {
+                  if (canonicalNewsUrl(candidate.url) === key) return false;
+                  // A secondary page may corroborate at most one primary story.
+                  // Assign it once, to the first exact event match, so one page
+                  // cannot inflate the pair count or appear under two headlines.
+                  const assignedPrimary = rawBaseItems.find(candidatePrimary =>
+                    getQualifiedNewsCorroborators({
+                      ...candidatePrimary,
+                      corroboratingSources: [candidate]
+                    }).length > 0
+                  );
+                  return assignedPrimary &&
+                    canonicalNewsUrl(assignedPrimary.url) === key;
+                })
                 .flatMap(candidate => getQualifiedNewsCorroborators({
                   ...primary,
                   corroboratingSources: [candidate]
