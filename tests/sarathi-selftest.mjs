@@ -2445,3 +2445,13 @@ assert.match(appSource, /दूसरे स्रोतों का प्र�
 assert.match(appSource, /प्राथमिक खोज उम्मीदवारों का पूरा लॉग:/,
   "strict news UI must render primary candidate URLs and selection decisions");
 
+assert.match(appSource, /data\.newsExecutionDiagnostics\.crossCheckDiagnostics/,
+  "successful news responses must expose nested cross-check diagnostics to the audit renderer");
+assert.match(appSource, /दूसरे स्रोत के सभी उम्मीदवारों का विस्तृत ऑडिट:/,
+  "successful news responses must render the complete secondary candidate audit");
+assert.match(appSource, /item\.relevanceAccepted \?\? item\.relevant/,
+  "candidate audit renderer must support both Worker relevance field names");
+assert.match(appSource, /item\.pageFetchAttempted \?\? item\.ranked/,
+  "candidate audit renderer must support both Worker fetch-selection field names");
+assert.match(appSource, /diagnostics\.secondaryCandidateAudit\?\.length/,
+  "candidate-page availability must be derived from actual audit arrays");
