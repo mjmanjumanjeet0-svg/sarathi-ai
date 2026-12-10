@@ -2164,6 +2164,44 @@ assert.ok(source.includes("if (validCount === translationItems.length) break"),
   "translation retry may stop early only when every headline passes validation");
 assert.match(source, /!hasHeadlineTranslationSemanticMismatch\(item\.title, hindiTitle\)/,
   "headline translation semantic guard must run before a generated translation is displayed");
+
+// The shared secondary-page cap must be fair across primary events. Earlier
+// event rankings may not consume every slot before later events are represented.
+const interleaveStart = source.indexOf("function interleaveNewsCandidatesByPrimary(rankings, limit = 32) {");
+const interleaveEnd = source.indexOf("\n}", interleaveStart);
+assert.ok(interleaveStart >= 0 && interleaveEnd > interleaveStart,
+  "per-primary round-robin candidate selector must exist");
+const interleaveCandidates = new Function("canonicalNewsUrl",
+  source.slice(interleaveStart, interleaveEnd + 2) + "\nreturn interleaveNewsCandidatesByPrimary;"
+)(url => String(url || "").split("?")[0]);
+const rankedLists = Array.from({ length: 5 }, (_, event) =>
+  Array.from({ length: 8 }, (_, index) => ({
+    url: `https://publisher${event}-${index}.example/story`,
+    event, index
+  }))
+);
+const fairSelection = interleaveCandidates(rankedLists, 32);
+assert.equal(fairSelection.length, 32, "round-robin selector must respect the shared 32-page cap");
+assert.deepEqual(
+  [...new Set(fairSelection.map(item => item.event))].sort(),
+  [0, 1, 2, 3, 4],
+  "every primary event must receive secondary fetch slots before any event receives its full ranked list"
+);
+assert.deepEqual(
+  fairSelection.slice(0, 10).map(item => item.event),
+  [0, 1, 2, 3, 4, 0, 1, 2, 3, 4],
+  "secondary fetch candidates must be interleaved by primary event"
+);
+const duplicateFairSelection = interleaveCandidates([
+  [{ url: "https://same.example/story?source=a" }, { url: "https://a.example/one" }],
+  [{ url: "https://same.example/story?source=b" }, { url: "https://b.example/two" }]
+], 10);
+assert.deepEqual(duplicateFairSelection.map(item => item.url), [
+  "https://same.example/story?source=a",
+  "https://a.example/one",
+  "https://b.example/two"
+], "round-robin selection must deduplicate canonical URLs without losing later-event candidates");
+
 // Ranking diagnostics must expose aggregate counters as well as per-primary event selections.
 assert.match(source, /const rankingTotals = perPrimaryRanking\.reduce/);
 assert.match(source, /selectedArticles: rankedCrossCandidates\.map/);
