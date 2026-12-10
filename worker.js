@@ -5702,6 +5702,32 @@ export default {
           );
         }
 
+        // Recompute corroboration only AFTER the primary-page publication gate.
+        // Earlier diagnostics are useful for retrieval analysis, but must not be
+        // presented as final qualified pairs if a primary is later discarded.
+        if (newsCrossCheckDiagnostics) {
+          const beforeFinalGate = Number(newsCrossCheckDiagnostics.qualifiedPairs || 0);
+          const finalQualifiedItems = searchResults.filter(item =>
+            getQualifiedNewsCorroborators(item).length > 0
+          );
+          newsCrossCheckDiagnostics.qualifiedPairsBeforeFinalPageGate = beforeFinalGate;
+          newsCrossCheckDiagnostics.qualifiedPairs = finalQualifiedItems.length;
+          newsCrossCheckDiagnostics.finalPrimaryArticlesAfterPageGate = searchResults.length;
+          newsCrossCheckDiagnostics.primaryArticlesRemovedByFinalPageGate =
+            Math.max(0, Number(newsCrossCheckDiagnostics.primaryArticles || 0) -
+              Number(newsCrossCheckDiagnostics.finalPrimaryArticlesAfterPageGate || 0));
+          newsCrossCheckDiagnostics.finalQualifiedPairUrls = finalQualifiedItems.map(item => ({
+            primaryTitle: cleanText(item.title || "").slice(0, 160),
+            primaryUrl: item.url || "",
+            primaryPublisher: getNewsPublisherKey(item.url || ""),
+            secondaryPublishers: getQualifiedNewsCorroborators(item).map(source =>
+              getNewsPublisherKey(source.url || "")
+            )
+          }));
+          newsCrossCheckDiagnostics.finalCorroborationGates =
+            getNewsCorroborationGateDiagnostics(searchResults);
+        }
+
         // A global digest must include an international-feed story and at
         // least two independent publishers. Other digests retain the existing
         // minimum of two distinct news items.
