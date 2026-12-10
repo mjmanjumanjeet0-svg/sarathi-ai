@@ -5350,9 +5350,13 @@ export default {
           // flattened secondary record has no fetched article evidence and cannot
           // safely pass groupNewsByEvent's publisher/copy checks.
           const rawBaseItems = baseItems.map(item => ({ ...item, corroboratingSources: undefined }));
+          // Do not inherit corroborators attached to primary search results.
+          // Those may have been grouped against another event earlier in discovery.
+          // Final evidence must be rebuilt only by testing each fetched secondary
+          // page against this exact primary below.
           const existingQualifiedSources = new Map(baseItems.map(item => [
             canonicalNewsUrl(item.url),
-            getQualifiedNewsCorroborators(item)
+            []
           ]));
           const educationOnlyRequest = isEducationNewsQuery(userText);
           const crossCheckTargets = baseItems.filter(item =>
