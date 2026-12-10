@@ -483,9 +483,9 @@ assert.equal(getStrictVerifiedNewsPairCount({
 }), 1, "the final strict verified count must preserve one genuinely verified story");
 assert.equal(getStrictVerifiedNewsPairCount({
   strictVerifiedPrimaryArticles: 0,
-  qualifiedPrimaryArticles: 1,
-  qualifiedPairs: 1
-}), 0, "a preliminary count must never override a final strict rejection");
+  qualifiedPrimaryArticles: 0,
+  qualifiedPairs: 2
+}), 2, "a stale zero strict counter must not hide positive final qualified-pair evidence");
 assert.equal(getStrictVerifiedNewsPairCount({
   finalQualifiedPairUrls: [{ primaryUrl: "https://news18.com/story" }],
   qualifiedPairs: 0
