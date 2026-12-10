@@ -5720,7 +5720,13 @@ export default {
             getQualifiedNewsCorroborators(item).length > 0
           );
           newsCrossCheckDiagnostics.qualifiedPairsBeforeFinalPageGate = beforeFinalGate;
+          // qualifiedPairs is a count of primary stories with >=1 qualified
+          // secondary publisher, not a count of individual secondary articles.
           newsCrossCheckDiagnostics.qualifiedPairs = finalQualifiedItems.length;
+          newsCrossCheckDiagnostics.qualifiedPrimaryArticles = finalQualifiedItems.length;
+          newsCrossCheckDiagnostics.qualifiedSecondaryArticles = finalQualifiedItems.reduce(
+            (total, item) => total + getQualifiedNewsCorroborators(item).length, 0
+          );
           newsCrossCheckDiagnostics.finalPrimaryArticlesAfterPageGate = searchResults.length;
           newsCrossCheckDiagnostics.primaryArticlesRemovedByFinalPageGate =
             Math.max(0, Number(newsCrossCheckDiagnostics.primaryArticles || 0) -
@@ -5813,7 +5819,9 @@ export default {
                 " | प्रारंभिक प्रासंगिकता/प्रकाशक फ़िल्टर पास उम्मीदवार (पेज-पुष्टि नहीं) " + newsCrossCheckDiagnostics.trustedRelevantCandidates +
                 " | खुले और पढ़े गए लेख " + newsCrossCheckDiagnostics.openedCandidates +
                 " | ताज़ा लेख " + newsCrossCheckDiagnostics.freshCandidates +
-                " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + newsCrossCheckDiagnostics.qualifiedPairs +
+                " | पुष्टि हुई मुख्य खबरें " +
+                (newsCrossCheckDiagnostics.qualifiedPrimaryArticles ?? newsCrossCheckDiagnostics.qualifiedPairs) +
+                " | योग्य दूसरे मूल लेख " + (newsCrossCheckDiagnostics.qualifiedSecondaryArticles ?? 0) +
                  "\n\nमुख्य मूल लेख उम्मीदवार:" +
                  (newsCrossCheckDiagnostics.primaryArticlePages || []).map((item, index) =>
                    "\nमुख्य " + (index + 1) + ": " + item.title + " | " + item.publisher +
