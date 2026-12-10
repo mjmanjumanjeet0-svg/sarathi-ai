@@ -2410,6 +2410,25 @@ function getNewsCorroborationGateDiagnostics(items) {
   return stats;
 }
 
+function interleaveNewsCandidatesByPrimary(rankings, limit = 32) {
+  const selected = [];
+  const seenUrls = new Set();
+  const lists = Array.isArray(rankings) ? rankings : [];
+  const maxDepth = lists.reduce((max, list) => Math.max(max, Array.isArray(list) ? list.length : 0), 0);
+  for (let depth = 0; depth < maxDepth && selected.length < limit; depth++) {
+    for (const list of lists) {
+      if (selected.length >= limit) break;
+      const candidate = Array.isArray(list) ? list[depth] : null;
+      if (!candidate || typeof candidate.url !== "string") continue;
+      const key = canonicalNewsUrl(candidate.url);
+      if (!key || seenUrls.has(key)) continue;
+      seenUrls.add(key);
+      selected.push(candidate);
+    }
+  }
+  return selected;
+}
+
 function needsNewsCrossCheck(item) {
   // A stale or unqualified secondary URL must not suppress another search.
   return getQualifiedNewsCorroborators(item).length === 0;
@@ -5257,7 +5276,7 @@ export default {
           // budget; per-primary selection guarantees each event gets its own
           // independent-publisher candidates inspected.
           const perPrimaryRanking = [];
-          const rankedByUrl = new Map();
+          const candidatesByPrimary = [];
           for (const primary of crossCheckTargets) {
             const localRankingDiagnostics = {};
             const localRanked = rankNewsCrossCheckCandidates(
@@ -5267,12 +5286,11 @@ export default {
               primaryTitle: cleanText(primary.title || "").slice(0, 160),
               ...localRankingDiagnostics
             });
-            for (const candidate of localRanked) {
-              const key = canonicalNewsUrl(candidate.url);
-              if (key && !rankedByUrl.has(key)) rankedByUrl.set(key, candidate);
-            }
+            candidatesByPrimary.push(localRanked);
           }
-          const rankedCrossCandidates = [...rankedByUrl.values()].slice(0, 32);
+          // Round-robin across primary events before applying the shared 32-page
+          // cap, so early events cannot consume the entire fetch budget.
+          const rankedCrossCandidates = interleaveNewsCandidatesByPrimary(candidatesByPrimary, 32);
           const rankingTotals = perPrimaryRanking.reduce((totals, item) => {
             for (const key of [
               "eligibleCandidates", "relevancePassedCandidates", "rejectedForLowRelevance",
