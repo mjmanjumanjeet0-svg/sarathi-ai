@@ -4420,7 +4420,7 @@ export default {
       }
       const expected = typeof env.SARATHI_REPAIR_TOKEN === "string" ? env.SARATHI_REPAIR_TOKEN : "";
       const supplied = request.headers.get("Authorization") || "";
-      const provided = supplied.match(/^Bearer\\s+(.+)$/i)?.[1] || "";
+      const provided = supplied.match(/^Bearer\s+(.+)$/i)?.[1] || "";
       if (expected.length < 32 || provided.length !== expected.length) {
         return jsonResponse({ success: false, error: "अनुमति नहीं है।" }, 401);
       }
