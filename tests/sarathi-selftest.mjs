@@ -1317,12 +1317,13 @@ const requestsIndependentNewsConfirmation = new Function(
   source.slice(confirmationStart, confirmationEnd + 2) + "\nreturn requestsIndependentNewsConfirmation;"
 )();
 assert.equal(requestsIndependentNewsConfirmation("दो स्वतंत्र स्रोतों से पुष्टि करो"), true,
-assert.equal(requestsIndependentNewsConfirmation("आज भारत की 2 ताज़ा खबरें खोजो"), true, "all current-news digests must default to strict two-source confirmation");
   "Hindi request for two independent sources must trigger cross-checking");
+assert.equal(requestsIndependentNewsConfirmation("आज भारत की 2 ताज़ा खबरें खोजो"), true,
+  "all current-news digests must default to strict two-source confirmation");
 assert.equal(requestsIndependentNewsConfirmation("verify with two independent sources"), true,
   "English request for two independent sources must trigger cross-checking");
-assert.equal(requestsIndependentNewsConfirmation("आज की ताज़ा खबरें बताओ"), false,
-  "ordinary news requests must not trigger additional cross-check searches");
+assert.equal(requestsIndependentNewsConfirmation("आज की ताज़ा खबरें बताओ"), true,
+  "ordinary current-news requests must default to strict two-source confirmation");
 assert.equal(requestsIndependentNewsConfirmation("आज भारत की 2 ताज़ा खबरें खोजो। हर खबर के लिए कम-से-कम दो अलग-अलग समाचार संस्थानों के मूल लेखों में उसी घटना और उन्हीं मुख्य तथ्यों का मिलान करो।"), true,
   "Hindi minimum-two-publishers wording with अलग-अलग and fact matching must trigger strict corroboration");
 assert.equal(requestsIndependentNewsConfirmation("तथ्यों का मिलान करो और दोनों मूल लेख पढ़ो"), true,
