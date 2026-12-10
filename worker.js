@@ -6090,6 +6090,13 @@ export default {
             fallbackErrorCode: search.fallbackErrorCode ?? null,
             rawSearchResultCount: search.rawResultCount ?? search.results?.length ?? 0,
             providerReturnedCandidateCount: Array.isArray(search.results) ? search.results.length : 0,
+            // Keep discovery, relevance, enrichment and freshness counts separate.
+            // The prior UI incorrectly reported the post-enrichment empty array as
+            // "accepted after relevance", contradicting ACCEPTED candidate audits.
+            primarySearchRelevantResultCount,
+            acceptedAfterRelevanceFilter: primarySearchRelevantResultCount,
+            acceptedAfterEnrichmentAndFreshness: searchResults.length,
+            freshnessAndEnrichmentRemovedCount: Math.max(0, primarySearchRelevantResultCount - searchResults.length),
             acceptedArticleCount: 0,
             initialFilterReasonCounts: primarySearchCandidateAudit.reduce((counts, item) => {
               counts[item.reason] = (counts[item.reason] || 0) + 1;
@@ -6171,7 +6178,9 @@ export default {
               httpStatus: search.httpStatus ?? null,
               errorCode: search.errorCode ?? null,
               rawResultCount: search.rawResultCount ?? search.results?.length ?? 0,
-              acceptedAfterRelevanceFilter: searchResults.length,
+              acceptedAfterRelevanceFilter: primarySearchRelevantResultCount,
+              acceptedAfterEnrichmentAndFreshness: searchResults.length,
+              freshnessAndEnrichmentRemovedCount: Math.max(0, primarySearchRelevantResultCount - searchResults.length),
               currentIndiaDate: new Intl.DateTimeFormat("en-CA", { timeZone: INDIA_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
             },
             sources: []
