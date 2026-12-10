@@ -1399,7 +1399,13 @@ async function sendMessage(text) {
       const executionDiagnostics = data.newsExecutionDiagnostics || {};
       const diagnostics = data.newsCrossCheckDiagnostics ||
         executionDiagnostics.crossCheckDiagnostics || executionDiagnostics;
-      if (requiresIndependentConfirmation) {
+      const qualifiedPairCount = Number(
+        diagnostics.qualifiedPrimaryArticles ?? diagnostics.qualifiedPairs ?? 0
+      );
+      // Preserve the Worker-formatted partial digest when at least one story
+      // has a final, page-read, independent corroborator. Only use the
+      // fail-closed diagnostic replacement when no story qualified.
+      if (requiresIndependentConfirmation && qualifiedPairCount <= 0) {
         cleanAnswer = "आपकी शर्त के अनुसार मूल लेखों से पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ। इसलिए कोई अपुष्ट खबर नहीं दिखाई गई।";
         // Fail closed at the final UI boundary even when only execution diagnostics or raw fallback candidates are present.
           if (Array.isArray(diagnostics.primaryDiscoveryAudit) && diagnostics.primaryDiscoveryAudit.length) {
