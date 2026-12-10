@@ -469,6 +469,30 @@ assert.match(navadurgaBlock, /पहली देवी माँ शैलप�
 
 assert.ok(appSource.includes('const isInlineNewsList = /(?:^|\\n)खबर\\s*1') && appSource.includes('replyText.includes("प्रकाशक:")') && appSource.includes('replyText.includes("प्रकाशित:")'), "inline Hindi news summaries must not render a duplicate source panel");
 assert.match(appSource, /मूल लेख का सीधा लिंक\|मूल समाचार लिंक\|मूल लिंक\|सीधा लिंक/, "structured translation replies must preserve inline URLs labelled सीधा लिंक instead of stripping them");
+const strictCountStart = appSource.indexOf("function getStrictVerifiedNewsPairCount(");
+const strictCountEnd = appSource.indexOf("\nfunction ", strictCountStart);
+assert.ok(strictCountStart >= 0 && strictCountEnd > strictCountStart,
+  "strict verified news count helper must exist");
+const getStrictVerifiedNewsPairCount = new Function(
+  appSource.slice(strictCountStart, strictCountEnd) + "\nreturn getStrictVerifiedNewsPairCount;"
+)();
+assert.equal(getStrictVerifiedNewsPairCount({
+  strictVerifiedPrimaryArticles: 1,
+  qualifiedPrimaryArticles: 0,
+  qualifiedPairs: 1
+}), 1, "the final strict verified count must preserve one genuinely verified story");
+assert.equal(getStrictVerifiedNewsPairCount({
+  strictVerifiedPrimaryArticles: 0,
+  qualifiedPrimaryArticles: 1,
+  qualifiedPairs: 1
+}), 0, "a preliminary count must never override a final strict rejection");
+assert.equal(getStrictVerifiedNewsPairCount({
+  finalQualifiedPairUrls: [{ primaryUrl: "https://news18.com/story" }],
+  qualifiedPairs: 0
+}), 1, "final qualified pair URLs must be a fallback source of strict count");
+assert.equal(getStrictVerifiedNewsPairCount({ qualifiedPairs: 1 }), 1,
+  "legacy diagnostics must remain compatible when no final strict count exists");
+
 const busyFallbackStart = appSource.indexOf("const hasNewsCrossCheckDiagnostics = Boolean(");
 const busyFallbackEnd = appSource.indexOf("    // Recover a known truncated news-fallback prefix", busyFallbackStart);
 assert.ok(busyFallbackStart >= 0 && busyFallbackEnd > busyFallbackStart, "provider-busy fallback must exist");
@@ -500,8 +524,8 @@ assert.match(busyFallback, /qualifiedPairCount <= 0/,
   "app must preserve a Worker-formatted partial digest when at least one final qualified pair exists");
 assert.match(busyFallback, /पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ[\s\S]{0,100}कोई अपुष्ट खबर नहीं दिखाई गई/,
   "strict news fallback must show a no-unverified-news message instead of raw search results");
-assert.match(busyFallback, /qualifiedPrimaryArticles \|\| diagnostics\.qualifiedPairs \|\| 0/,
-  "app must retain partial strict-news results when a positive qualified-pair count is available");
+assert.match(busyFallback, /getStrictVerifiedNewsPairCount\\(diagnostics\\)/,
+  "app must use the final strict verification count instead of ambiguous preliminary counters");
 assert.match(busyFallback, /requiresIndependentConfirmation && qualifiedPairCount <= 0/,
   "app must suppress only when no strictly qualified news pair exists");
 assert.match(source, /if \(requestsIndependentNewsConfirmation\(userText\)\) \{[\s\S]{0,500}searchResults = finalQualifiedItems/,
