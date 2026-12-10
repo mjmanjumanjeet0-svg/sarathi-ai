@@ -2202,6 +2202,27 @@ assert.ok(source.includes("if (validCount === translationItems.length) break"),
 assert.match(source, /!hasHeadlineTranslationSemanticMismatch\(item\.title, hindiTitle\)/,
   "headline translation semantic guard must run before a generated translation is displayed");
 
+
+// Secondary discovery queries should use distinctive details from the already-read
+// primary article body, not only the publisher's exact headline wording.
+const crossQueryStart = source.indexOf("function buildNewsCrossCheckQuery(item) {");
+const crossQueryEnd = source.indexOf("\n}", crossQueryStart);
+assert.ok(crossQueryStart >= 0 && crossQueryEnd > crossQueryStart,
+  "secondary cross-check query builder must exist");
+const crossQueryBuilder = new Function("cleanText",
+  source.slice(crossQueryStart, crossQueryEnd + 2) + "\nreturn buildNewsCrossCheckQuery;"
+)(cleanWireText);
+const bodyAssistedQuery = crossQueryBuilder({
+  title: "Bangladesh urges India to begin Ganga water treaty talks",
+  articleEvidence: "Officials in Dhaka said the foreign ministry had proposed a meeting of the Joint Rivers Commission. The Ganga treaty negotiations involve water sharing between the two countries."
+});
+assert.match(bodyAssistedQuery, /bangladesh/i);
+assert.match(bodyAssistedQuery, /ganga/i);
+assert.match(bodyAssistedQuery, /dhaka|foreign|joint|rivers|commission/i,
+  "secondary discovery query must add distinctive primary-body anchors absent from the headline");
+assert.ok(bodyAssistedQuery.length <= 220,
+  "body-assisted secondary discovery query must remain bounded");
+
 // The shared secondary-page cap must be fair across primary events. Earlier
 // event rankings may not consume every slot before later events are represented.
 const fairRoundRobinHelperStart = source.indexOf("function interleaveNewsCandidatesByPrimary(rankings, limit = 32) {");
