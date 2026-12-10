@@ -1129,8 +1129,14 @@ const getQualifiedNewsCorroborators = new Function(
   isSameBjpElectionInChargeEvent,
   () => ({ status: "aligned" })
 );
-assert.match(source.slice(qualifiedStart, qualifiedEnd + 2), /compareNewsAuditFacts\(item, source\)\.status === "aligned"/,
+const pairDiagnosisStart = source.indexOf("function diagnoseNewsCorroborationPair(");
+const pairDiagnosisEnd = source.indexOf("\\nfunction getQualifiedNewsCorroborators", pairDiagnosisStart);
+assert.ok(pairDiagnosisStart >= 0 && pairDiagnosisEnd > pairDiagnosisStart,
+  "Worker must define the detailed corroboration pair diagnosis before qualification");
+assert.match(source.slice(pairDiagnosisStart, pairDiagnosisEnd), /factsAligned: factComparison\.status === "aligned"/,
   "live corroboration must require aligned facts from both opened original article bodies");
+assert.match(source.slice(qualifiedStart, qualifiedEnd + 2), /diagnoseNewsCorroborationPair\(item, source\)/,
+  "final corroboration gate must use the same detailed pair diagnosis exposed in the audit");
 const eventTokenStart = source.indexOf("function normalizeNewsEventTokens(value) {");
 const eventTokenEnd = source.indexOf("\n}", eventTokenStart);
 assert.ok(eventTokenStart >= 0 && eventTokenEnd > eventTokenStart, "event token normalizer must exist");
