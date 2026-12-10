@@ -317,12 +317,20 @@ const publisherHelpers = new Function(
   "cleanText", "URL",
   worker.slice(publisherHelpersStart, publisherHelpersEnd) + "\nreturn { getNewsPublisherKey, hasLikelySyndicatedCopy };"
 )(value => String(value || "").replace(/\\s+/g, " ").trim(), URL);
+const cleanNewsText = value => String(value || "").replace(/\\s+/g, " ").trim();
+const bjpEventStart = worker.indexOf("function isSameBjpElectionInChargeEvent(a, b) {");
+const bjpEventEnd = worker.indexOf("\nfunction groupNewsByEvent", bjpEventStart);
+assert.ok(bjpEventStart >= 0 && bjpEventEnd > bjpEventStart, "BJP five-state event matcher must exist");
+const isSameBjpElectionInChargeEvent = new Function("cleanText",
+  worker.slice(bjpEventStart, bjpEventEnd) + "\nreturn isSameBjpElectionInChargeEvent;"
+)(cleanNewsText);
 const groupNewsByEvent = new Function(
-  "cleanText", "isSameIndianMarketEvent", "isSameIndianNewsEvent", "detectNewsWireAgency",
+  "cleanText", "isSameBjpElectionInChargeEvent", "isSameIndianMarketEvent", "isSameIndianNewsEvent", "detectNewsWireAgency",
   "getNewsPublisherKey", "hasLikelySyndicatedCopy",
   worker.slice(groupNewsStart, groupNewsEnd + 3) + "\nreturn groupNewsByEvent;"
 )(
-  value => String(value || "").replace(/\\s+/g, " ").trim(),
+  cleanNewsText,
+  isSameBjpElectionInChargeEvent,
   () => false,
   () => false,
   detectNewsWireAgency,
