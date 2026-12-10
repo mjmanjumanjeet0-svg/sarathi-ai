@@ -1706,7 +1706,20 @@ async function sendMessage(text) {
       typeof data.newsExecutionDiagnostics === "object" &&
       !data.newsCrossCheckDiagnostics
     ) {
-      const diagnostics = data.newsExecutionDiagnostics;
+      // Successful news runs keep cross-check candidate audits nested under
+      // newsExecutionDiagnostics.crossCheckDiagnostics. Flatten that object
+      // before rendering so the presence of a successful story does not hide
+      // the candidate-by-candidate evidence log.
+      const diagnostics = {
+        ...data.newsExecutionDiagnostics,
+        ...(data.newsExecutionDiagnostics.crossCheckDiagnostics &&
+          typeof data.newsExecutionDiagnostics.crossCheckDiagnostics === "object"
+          ? data.newsExecutionDiagnostics.crossCheckDiagnostics
+          : {}),
+        ...(data.newsCrossCheckDiagnostics && typeof data.newsCrossCheckDiagnostics === "object"
+          ? data.newsCrossCheckDiagnostics
+          : {})
+      };
       const searchDiagnostics = data.searchDiagnostics && typeof data.searchDiagnostics === "object"
         ? data.searchDiagnostics
         : {};
@@ -1728,7 +1741,13 @@ async function sendMessage(text) {
         "प्रारंभिक फ़िल्टर अस्वीकृति कारण: " + Object.entries(diagnostics.initialFilterReasonCounts || {}).map(([reason, count]) => reason + "=" + count).join(", "),
         "मुख्य लेख परिणाम (अंतिम फ़िल्टर के बाद): " + (diagnostics.acceptedArticleCount ?? "—"),
         "Search Cache: " + (diagnostics.searchCache || "उपलब्ध नहीं"),
-        "हर उम्मीदवार पेज का लॉग: " + (diagnostics.articlePageLogNote || (diagnostics.articlePageLogsAvailable ? "उपलब्ध" : "इस चरण में उपलब्ध नहीं"))
+        "हर उम्मीदवार पेज का लॉग: " + (
+          diagnostics.secondaryCandidateAudit?.length || diagnostics.primaryDiscoveryAudit?.length ||
+          diagnostics.primaryArticlePages?.length || diagnostics.articlePages?.length ||
+          diagnostics.crossCheckArticlePages?.length
+            ? "उपलब्ध"
+            : diagnostics.articlePageLogNote || (diagnostics.articlePageLogsAvailable ? "उपलब्ध" : "इस चरण में उपलब्ध नहीं")
+        )
       ];
       cleanAnswer = cleanAnswer.trim() + "\n\n" + auditLines.join("\n");
 
@@ -1747,6 +1766,35 @@ async function sendMessage(text) {
           cleanAnswer += "\nउम्मीदवार " + item.index + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
             "\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") + " | तारीख: " + (item.publishedAt || "उपलब्ध नहीं") +
             "\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं") + " | मूल पेज: नहीं खोला गया | सत्यापित: नहीं";
+        }
+      }
+
+      // Show every discovered secondary candidate, including candidates
+      // rejected before a page fetch. Field aliases support both audit schemas
+      // used by the current Worker pipeline.
+      if (Array.isArray(diagnostics.secondaryCandidateAudit) && diagnostics.secondaryCandidateAudit.length) {
+        cleanAnswer += "\\n\\nदूसरे स्रोत के सभी उम्मीदवारों का विस्तृत ऑडिट:";
+        for (const [index, item] of diagnostics.secondaryCandidateAudit.entries()) {
+          const relevanceAccepted = item.relevanceAccepted ?? item.relevant;
+          const pageFetchAttempted = item.pageFetchAttempted ?? item.ranked;
+          const eventMatch = item.eventMatchedPrimary || item.matchedPrimaryTitle || item.matchedPrimary || null;
+          const accepted = item.qualified ?? item.accepted;
+          cleanAnswer += "\\nउम्मीदवार " + (index + 1) + ": " + (item.title || item.searchTitle || "शीर्षक उपलब्ध नहीं") +
+            "\\nप्रकाशक: " + (item.publisher || "अज्ञात") +
+            "\\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं") +
+            " | प्रासंगिक: " + (relevanceAccepted === undefined ? "जाँचा नहीं" : relevanceAccepted ? "हाँ" : "नहीं") +
+            " | Fetch चयन: " + (pageFetchAttempted === undefined ? "जाँचा नहीं" : pageFetchAttempted ? "हाँ" : "नहीं") +
+            " | HTTP: " + (item.httpStatus ?? "नहीं खुला") +
+            " | पेज: " + (item.fetchStatus || "NOT_FETCHED") +
+            " | लेख पढ़ा: " + (item.articleRead === true ? "हाँ" : "नहीं") +
+            " | पाठ: " + (item.evidenceLength ?? "—") +
+            "\\nपेज शीर्षक: " + (item.pageTitle || "उपलब्ध नहीं") +
+            " | शीर्षक मिलान: " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं") +
+            "\\nघटना-मिलान: " + (eventMatch || (item.eventMatched ? "हाँ" : "नहीं")) +
+            " | योग्य: " + (accepted === undefined ? "जाँचा नहीं" : accepted ? "हाँ" : "नहीं") +
+            "\\nमिलान वाली प्राथमिक खबर: " + (item.matchedPrimaryTitle || item.matchedPrimaryPublisher || "कोई नहीं") +
+            "\\nअस्वीकृति/स्थिति: " + (item.rejectionReason || "कारण उपलब्ध नहीं") +
+            " | त्रुटि: " + (item.errorCode || "कोई नहीं");
         }
       }
 
