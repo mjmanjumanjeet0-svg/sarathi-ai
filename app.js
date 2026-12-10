@@ -831,6 +831,26 @@ function safeSourceUrl(value) {
   }
 }
 
+function getStrictVerifiedNewsPairCount(diagnostics = {}) {
+  // The strict count is written only after the final primary-page gate. It
+  // must take precedence over preliminary/legacy counters, which can disagree.
+  const strictCount = diagnostics?.strictVerifiedPrimaryArticles;
+  if (strictCount !== undefined && strictCount !== null && Number.isFinite(Number(strictCount))) {
+    return Math.max(0, Math.floor(Number(strictCount)));
+  }
+  if (Array.isArray(diagnostics?.finalQualifiedPairUrls)) {
+    return diagnostics.finalQualifiedPairUrls.length;
+  }
+  const primaryCount = diagnostics?.qualifiedPrimaryArticles;
+  if (primaryCount !== undefined && primaryCount !== null && Number.isFinite(Number(primaryCount))) {
+    return Math.max(0, Math.floor(Number(primaryCount)));
+  }
+  const pairCount = diagnostics?.qualifiedPairs;
+  return pairCount !== undefined && pairCount !== null && Number.isFinite(Number(pairCount))
+    ? Math.max(0, Math.floor(Number(pairCount)))
+    : 0;
+}
+
 function sanitizeSourceRecords(sources, limit = 8) {
   if (!Array.isArray(sources)) return [];
   const seen = new Set();
@@ -1397,11 +1417,9 @@ async function sendMessage(text) {
         /प्रमाण.{0,35}पर्याप्त.{0,65}(?:खबर|समाचार).{0,30}(?:मत|नहीं).{0,24}(?:दिखाओ|दिखाना|जोड़ो|बताओ)/i.test(prompt) ||
         /प्रत्येक\s+खबर.{0,60}मूल\s+स्रोत.{0,60}सत्यापन/i.test(prompt);
       const executionDiagnostics = data.newsExecutionDiagnostics || {};
-      const diagnostics = data.newsCrossCheckDiagnostics ||
-        executionDiagnostics.crossCheckDiagnostics || executionDiagnostics;
-      const qualifiedPairCount = Number(
-        diagnostics.qualifiedPrimaryArticles || diagnostics.qualifiedPairs || 0
-      );
+      const diagnostics = executionDiagnostics.crossCheckDiagnostics ||
+        data.newsCrossCheckDiagnostics || executionDiagnostics;
+      const qualifiedPairCount = getStrictVerifiedNewsPairCount(diagnostics);
       // Preserve the Worker-formatted partial digest when at least one story
       // has a final, page-read, independent corroborator. Only use the
       // fail-closed diagnostic replacement when no story qualified.
@@ -1473,7 +1491,8 @@ async function sendMessage(text) {
               ? diagnostics.secondaryCandidateAudit.filter(item => item.fetchStatus === "opened" && item.articleRead === true).length
               : (diagnostics.openedCandidates ?? "—")) +
             " | ताज़ा लेख " + (diagnostics.freshCandidates ?? "—") +
-            " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + (diagnostics.qualifiedPairs ?? "—");
+            " | स्वतंत्र पुष्टि योग्य जोड़ियाँ " + (diagnostics.qualifiedPairs ?? "—") +
+            " | अंतिम सख्त सत्यापित मुख्य खबरें " + qualifiedPairCount;
           const primaryPageAudit = diagnostics.primaryArticlePages || executionDiagnostics.primaryArticlePages || diagnostics.articlePages || []; 
           if (Array.isArray(primaryPageAudit) && primaryPageAudit.length) {
             cleanAnswer += "\n\nमूल लेख पेज जाँच:";
