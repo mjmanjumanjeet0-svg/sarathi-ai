@@ -2091,16 +2091,27 @@ function buildNewsCrossCheckQuery(item) {
     "और", "एक", "लिए", "बाद", "साथ", "द्वारा", "बारे", "भारत", "भारतीय",
     "latest", "news", "live", "update", "updates", "breaking", "india", "indian",
     "today", "says", "said", "after", "over", "for", "the", "a", "an", "to",
-    "of", "in", "on", "at", "as", "with", "from", "by"
+    "of", "in", "on", "at", "as", "with", "from", "by", "according", "reported",
+    "reportedly", "published", "updated", "read", "more", "share", "also", "their",
+    "there", "which", "that", "this", "have", "has", "had", "been", "were", "was",
+    "will", "would", "could", "should", "about", "into", "than", "then", "when",
+    "where", "what", "who", "why", "how", "minister", "government", "official"
   ]);
-  const tokens = cleanText(item?.title || "")
+  const tokenize = value => cleanText(value || "")
     .toLocaleLowerCase("hi-IN")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .split(/\s+/)
-    .filter(token => token.length > 2 && !stopWords.has(token) && !/^20\d{2}$/.test(token));
-  const unique = [...new Set(tokens)].slice(0, 12);
-  // A short, event-specific query lets the free GDELT index find alternate
-  // publisher coverage without repeating all publisher RSS requests.
+    .filter(token => token.length >= 4 && !stopWords.has(token) && !/^20\d{2}$/.test(token));
+  const titleTokens = [...new Set(tokenize(item?.title || ""))].slice(0, 10);
+  // Headlines can use different wording across publishers. Add a few distinctive
+  // names/places/topics from the already-read primary article body so GDELT can
+  // discover alternate headlines that do not repeat the exact title vocabulary.
+  const bodyTokens = [...new Set(tokenize(String(item?.articleEvidence || "").slice(0, 1800)))]
+    .filter(token => !titleTokens.includes(token))
+    .slice(0, 5);
+  const unique = [...titleTokens, ...bodyTokens];
+  // This is discovery only. Both original pages still have to pass every
+  // freshness, full-text event, publisher, wire and syndication check.
   return unique.length >= 3 ? unique.join(" ").slice(0, 220) : cleanText(item?.title || "").slice(0, 180);
 }
 
