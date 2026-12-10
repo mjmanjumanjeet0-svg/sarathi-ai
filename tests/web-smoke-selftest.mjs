@@ -403,8 +403,8 @@ const requestsIndependentNewsConfirmation = new Function(
 const strictEvidenceQuery = "आज भारत की 2 ताज़ा खबरें खोजो। प्रत्येक खबर के मूल स्रोत से तथ्यों का सत्यापन करो। यदि प्रमाण पर्याप्त न हो तो खबर मत दिखाना।";
 assert.equal(requestsIndependentNewsConfirmation(strictEvidenceQuery), true,
   "a request to hide news when evidence is insufficient must require independent corroboration");
-assert.equal(requestsIndependentNewsConfirmation("आज की ताज़ा खबरें दिखाओ"), false,
-  "ordinary current-news requests must not be silently changed into two-source requests");
+assert.equal(requestsIndependentNewsConfirmation("आज की ताज़ा खबरें दिखाओ"), true,
+  "ordinary current-news requests must default to strict two-source confirmation");
 assert.equal(formatCurrentNewsSummaryReply(fiveNewsDraft, fiveNewsSources, true, false, false, "India", false, strictEvidenceQuery), "",
   "strict evidence requests must suppress a story when no qualified second publisher article is available");
 const normalizeNewsSummaryRepairText = new Function(
