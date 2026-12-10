@@ -2457,3 +2457,18 @@ assert.match(appSource, /item\.pageFetchAttempted \?\? item\.ranked/,
   "candidate audit renderer must support both Worker fetch-selection field names");
 assert.match(appSource, /diagnostics\.secondaryCandidateAudit\?\.length/,
   "candidate-page availability must be derived from actual audit arrays");
+assert.match(source, /function diagnoseNewsCorroborationPair\(primary, source\)/,
+  "Worker must expose per-pair corroboration gate diagnostics");
+assert.match(source, /sharedTitleAnchorCount:[\s\S]{0,180}sharedBodyAnchorCount:/,
+  "pair diagnostics must expose shared title and body anchor counts");
+assert.match(source, /factStatus: factComparison\.status/,
+  "pair diagnostics must expose the article fact-comparison result");
+assert.match(source, /failedChecks/,
+  "pair diagnostics must list the exact failed gates");
+assert.match(source, /pairDiagnostics,[\s\S]{0,120}bestPairDiagnosis/,
+  "secondary candidate audit must include per-primary pair diagnostics");
+assert.match(appSource, /प्रति-प्राथमिक सटीक जाँच:/,
+  "UI must render granular per-primary gate diagnostics");
+assert.match(appSource, /शीर्षक साझा संकेत:/,
+  "UI must render shared title and body evidence anchors");
+
