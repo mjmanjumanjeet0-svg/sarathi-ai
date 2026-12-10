@@ -1227,8 +1227,14 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
   // RSS publication dates remain authoritative below; page fetching is also
   // needed to verify that the URL actually opens the article named by search.
   const candidates = (Array.isArray(results) ? results : [])
-    .slice(0, Math.max(1, Math.min(24, maxCandidates)));
-  return await Promise.all(candidates.map(async item => {
+    .slice(0, Math.max(1, Math.min(12, maxCandidates)));
+  const enriched = [];
+  // Cloudflare counts every outbound fetch against the Worker subrequest
+  // budget. Process only three article pages concurrently and keep the total
+  // enrichment pool capped at twelve; a failed batch must not fan out further.
+  for (let offset = 0; offset < candidates.length; offset += 3) {
+    const batch = candidates.slice(offset, offset + 3);
+    const batchResults = await Promise.all(batch.map(async item => {
     if (!item || typeof item.url !== "string" || !/^https:\/\//i.test(item.url)) return item;
     // Reuse a previously opened publisher page instead of fetching it twice.
     if (item.articleFetchStatus === "opened" && cleanText(item.articleEvidence || "").length >= 180) {
@@ -1338,7 +1344,11 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
     } finally {
       clearTimeout(timeout);
     }
-  }));
+    }));
+    enriched.push(...batchResults);
+  }
+  return enriched;
+}
 }
 
 function extractNewsPageTitle(html) {
@@ -5338,9 +5348,9 @@ export default {
             });
             candidatesByPrimary.push(localRanked);
           }
-          // Keep the selected set equal to the strict 24-page enrichment budget.
+          // Keep the selected set within a conservative twelve-page enrichment budget.
           // Round-robin before this cap so early events cannot consume the fetch budget.
-          const rankedCrossCandidates = interleaveNewsCandidatesByPrimary(candidatesByPrimary, 24);
+          const rankedCrossCandidates = interleaveNewsCandidatesByPrimary(candidatesByPrimary, 12);
           const rankingTotals = perPrimaryRanking.reduce((totals, item) => {
             for (const key of [
               "eligibleCandidates", "relevancePassedCandidates", "rejectedForLowRelevance",
@@ -5367,7 +5377,7 @@ export default {
           // Keep this object in the enclosing scope so an empty result cannot throw.
           const groupingDiagnostics = {};
           if (crossCandidates.length) {
-            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 24);
+            enrichedCrossCandidates = await enrichNewsArticleEvidence(crossCandidates, 12);
             // The primary article already establishes the requested geography.
             // An alternate headline need not repeat "India" to report the same
             // event; event grouping below is the cross-check relevance gate.
