@@ -3494,7 +3494,7 @@ function requestsIndependentNewsConfirmation(query) {
   const value = String(query || "");
   // Match natural Hindi variants such as "कम-से-कम दो अलग-अलग समाचार
   // संस्थानों के मूल लेख" and explicit fact-comparison instructions.
-  return isCurrentNewsQuery(value) || /(?:दो|2|two)\s*(?:[-–—]\s*)?(?:अलग|स्वतंत्र|independent)(?:\s*[-–—]\s*(?:अलग|स्वतंत्र))?\s*(?:समाचार\s*)?(?:संस्थान(?:ों)?|प्रकाशक(?:ों)?|स्रोत(?:ों)?|मीडिया|अखबार|sources?|reports?)/i.test(value) ||
+  return /(?:पिछले|गत|last)\\s*48\\s*(?:घंटों?|घंटे|hours?).{0,110}(?:खबर|समाचार|न्यूज़|न्यूज|news)|(?:ताज़ा|ताजा|मुख्य|प्रमुख).{0,35}खबर|आज.{0,60}(?:खबर|समाचार)|(?:latest|breaking|current)\\s+news|today.?s\\s+news|समाचार/i.test(value) || /(?:दो|2|two)\s*(?:[-–—]\s*)?(?:अलग|स्वतंत्र|independent)(?:\s*[-–—]\s*(?:अलग|स्वतंत्र))?\s*(?:समाचार\s*)?(?:संस्थान(?:ों)?|प्रकाशक(?:ों)?|स्रोत(?:ों)?|मीडिया|अखबार|sources?|reports?)/i.test(value) ||
     /(?:independent|स्वतंत्र).{0,45}(?:confirmation|पुष्टि|sources?|स्रोत|प्रकाशक|संस्थान)/i.test(value) ||
     /तथ्यों?\s*(?:का|की)\s*(?:मिलान|तुलना|जाँच|जांच)/i.test(value) ||
     /(?:मूल लेख|मूल रिपोर्ट).{0,80}(?:दो|2|अलग|स्वतंत्र).{0,50}(?:मिलान|जाँच|जांच|पुष्टि)/i.test(value) ||
