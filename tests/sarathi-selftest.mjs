@@ -1374,6 +1374,7 @@ const rankNewsCrossCheckCandidates = new Function(
 const cyclonePrimary = {
   title: "Cyclone Kaani formed over East Equatorial Indian Ocean to turn severe later today",
   url: "https://thehindu.com/weather/cyclone-kaani-primary",
+  snippet: "Cyclone Kaani formed over the East Equatorial Ocean and may intensify.",
   articleEvidence: "Cyclone Kaani formed over the East Equatorial Indian Ocean and is expected to intensify."
 };
 const unrelatedTurnCandidate = {
