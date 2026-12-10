@@ -50,7 +50,7 @@ assert.match(secondaryRankSource, /token\.length >= 5/);
 assert.match(secondaryRankSource, /"congress", "train", "trains", "station", "stations"/);
 assert.match(secondaryRankSource, /"visit", "visited", "message", "leader", "leaders"/);
 assert.match(source, /secondaryCandidateAudit: \[\.\.\.new Map\(\[/);
-assert.match(secondaryRankSource, /"bjp", "demand", "action", "session", "members"/);
+assert.match(secondaryRankSource, /"bjp", "congress", "train", "trains", "station", "stations".*"demand", "action", "session", "members"/);
 assert.match(secondaryRankSource, /!entry\.duplicatePrimaryUrl/);
 assert.match(secondaryRankSource, /entry\.matchedPrimary/);
 // Both the Worker root and the documented /health path expose the public health check.
