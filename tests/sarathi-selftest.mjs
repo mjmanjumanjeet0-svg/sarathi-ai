@@ -2139,6 +2139,10 @@ assert.match(source, /if \(source\?\.articleBodyRead !== true\) stats\.secondary
 
 assert.ok(source.includes("News cross-check diagnostics") &&
   source.includes("qualifiedPairs:") &&
+  source.includes("qualifiedPrimaryArticles") &&
+  source.includes("qualifiedSecondaryArticles") &&
+  source.includes("पुष्टि हुई मुख्य खबरें") &&
+  source.includes("योग्य दूसरे मूल लेख") &&
   source.includes("gdeltHttpStatuses:") &&
   source.includes("rssFeedStatusCounts") &&
   source.includes("gdeltErrors:"),
