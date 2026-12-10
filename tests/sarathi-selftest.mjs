@@ -495,6 +495,8 @@ assert.match(busyFallback, /सीधे लिंक नीचे स्रो�
 assert.match(busyFallback, /requiresIndependentConfirmation/, "display fallback must detect strict independent-confirmation requests");
 assert.match(busyFallback, /if \(requiresIndependentConfirmation\)[\s\S]{0,5000}data\.sources = \[\]/,
   "strict news fallback must clear unverified source cards so rejected headlines cannot leak into the UI");
+assert.match(busyFallback, /qualifiedPairCount <= 0/,
+  "app must preserve a Worker-formatted partial digest when at least one final qualified pair exists");
 assert.match(busyFallback, /पर्याप्त स्वतंत्र पुष्टि और सत्यापन पूरा नहीं हुआ[\s\S]{0,100}कोई अपुष्ट खबर नहीं दिखाई गई/,
   "strict news fallback must show a no-unverified-news message instead of raw search results");
 assert.match(source, /const claimsCause = .*test\(generatedText\)/, "news summaries must detect unsupported causal claims");
@@ -2123,6 +2125,10 @@ assert.ok(source.includes("if (isCurrentNewsQuestion &&") &&
   source.includes("requestsIndependentNewsConfirmation(userText)") &&
   source.includes("!strictNewsHasQualifiedCorroboration"),
   "strict independent-confirmation requests with no qualified secondary publisher must return before AI formatting and repair");
+assert.match(source, /if \(requestsIndependentNewsConfirmation\(userText\)\) \{[\s\S]{0,500}searchResults = finalQualifiedItems/,
+  "strict requests must pass only fully corroborated primary stories to the answer formatter");
+assert.match(source, /strictVerifiedPrimaryArticles/,
+  "strict partial-result diagnostics must report the final number of verified stories");
 assert.match(source, /Strict news request stopped: no qualified corroborators/,
   "empty strict corroboration must be recorded as an informational early-stop diagnostic");
 assert.match(source, /let newsCrossCheckDiagnostics = null/,
