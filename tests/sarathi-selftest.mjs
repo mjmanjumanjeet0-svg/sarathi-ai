@@ -27,7 +27,7 @@ assert.match(appSource, /data\.sources = \[\];/,
 assert.ok(source.includes("const matchedPrimary = fetched ? baseItems.find(primary"), "secondary audit must use accepted primary stories only");
 
 // Strict-news diagnostic sections must use real line breaks, not visible \\n text.
-const strictUiLogStart = appSource.indexOf("if (requiresIndependentConfirmation && qualifiedPairCount <= 0) {");
+const strictUiLogStart = appSource.indexOf("if (requiresIndependentConfirmation && qualifiedPairCount <= 0 && !strictNewsDisplay.sources.length) {");
 const strictUiLogEnd = appSource.indexOf("data.sources = [];", strictUiLogStart);
 assert.ok(strictUiLogStart >= 0 && strictUiLogEnd > strictUiLogStart,
   "strict confirmation UI log section must exist");
@@ -2339,7 +2339,10 @@ assert.ok(strictDisplayStart >= 0 && strictDisplayEnd > strictDisplayStart,
   "strict verified news display builder must exist");
 const strictDisplayBuilder = new Function("sanitizeSourceRecords",
   appSource.slice(strictDisplayStart, strictDisplayEnd + 2) + "\nreturn buildStrictVerifiedNewsDisplay;"
-)(sanitizeSourceRecordsForTest);
+)(sources => Array.isArray(sources) ? sources.map(source => ({
+  ...source,
+  corroboratingSources: Array.isArray(source.corroboratingSources) ? source.corroboratingSources : []
+})) : []);
 const strictDisplayResult = strictDisplayBuilder([
   { title: "Confirmed event", url: "https://primary.example/story", publisher: "Primary",
     corroboratingSources: [
