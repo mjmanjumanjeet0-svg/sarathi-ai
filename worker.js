@@ -2021,7 +2021,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
     (entry.distinctiveTitle >= 2 ||
-      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 3))
+      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 4))
   );
   const selected = [];
   const publisherCounts = new Map();
