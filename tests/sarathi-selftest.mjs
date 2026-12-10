@@ -1569,10 +1569,10 @@ const getGdeltNewsQuery = new Function(source.slice(gdeltQueryStart, gdeltQueryE
 assert.match(getGdeltNewsQuery("Bihar"), /Bihar.*Patna.*Siwan/, "Bihar fallback must search Bihar locations, not India-wide news");
 assert.equal(getGdeltNewsQuery("Patna"), "Patna", "Patna fallback must be locally scoped");
 assert.match(getGdeltNewsQuery("world"), /NOT India/, "world-only fallback must exclude India-only stories");
-const interleaveStart = source.indexOf("const combined = [];");
-const gdeltInterleave = source.indexOf("if (gdeltItems[i]) combined.push(gdeltItems[i]);", interleaveStart);
-const rssInterleave = source.indexOf("if (rssItems[i]) combined.push(rssItems[i]);", interleaveStart);
-assert.ok(interleaveStart >= 0 && gdeltInterleave > interleaveStart && rssInterleave > gdeltInterleave && rssInterleave - interleaveStart < 500, "GDELT and RSS candidates must be interleaved");
+const fairRoundRobinHelperStart = source.indexOf("const combined = [];");
+const gdeltInterleave = source.indexOf("if (gdeltItems[i]) combined.push(gdeltItems[i]);", fairRoundRobinHelperStart);
+const rssInterleave = source.indexOf("if (rssItems[i]) combined.push(rssItems[i]);", fairRoundRobinHelperStart);
+assert.ok(fairRoundRobinHelperStart >= 0 && gdeltInterleave > fairRoundRobinHelperStart && rssInterleave > gdeltInterleave && rssInterleave - fairRoundRobinHelperStart < 500, "GDELT and RSS candidates must be interleaved");
 assert.match(source, /geographicScope: requestedNewsScope/, "the requested geography must reach the fallback provider");
 assert.match(source, /publishedAt: getTrustedNewsPublishedAt\(item\.feedPublishedAt, pagePublishedAt, pageUpdatedAt\)/, "publication time must reconcile RSS pubDate against publisher page publication and update metadata");
 assert.doesNotMatch(source, /publicationDateSource:[^\n]*search_provider_date/, "search-provider timestamps must never be labeled as publisher publication time");
@@ -2167,36 +2167,36 @@ assert.match(source, /!hasHeadlineTranslationSemanticMismatch\(item\.title, hind
 
 // The shared secondary-page cap must be fair across primary events. Earlier
 // event rankings may not consume every slot before later events are represented.
-const interleaveStart = source.indexOf("function interleaveNewsCandidatesByPrimary(rankings, limit = 32) {");
-const interleaveEnd = source.indexOf("\n}", interleaveStart);
-assert.ok(interleaveStart >= 0 && interleaveEnd > interleaveStart,
+const fairRoundRobinHelperStart = source.indexOf("function interleaveNewsCandidatesByPrimary(rankings, limit = 32) {");
+const fairRoundRobinHelperEnd = source.indexOf("\n}", fairRoundRobinHelperStart);
+assert.ok(fairRoundRobinHelperStart >= 0 && fairRoundRobinHelperEnd > fairRoundRobinHelperStart,
   "per-primary round-robin candidate selector must exist");
-const interleaveCandidates = new Function("canonicalNewsUrl",
-  source.slice(interleaveStart, interleaveEnd + 2) + "\nreturn interleaveNewsCandidatesByPrimary;"
+const fairRoundRobinSelector = new Function("canonicalNewsUrl",
+  source.slice(fairRoundRobinHelperStart, fairRoundRobinHelperEnd + 2) + "\nreturn interleaveNewsCandidatesByPrimary;"
 )(url => String(url || "").split("?")[0]);
-const rankedLists = Array.from({ length: 5 }, (_, event) =>
+const fairRoundRobinRankedLists = Array.from({ length: 5 }, (_, event) =>
   Array.from({ length: 8 }, (_, index) => ({
     url: `https://publisher${event}-${index}.example/story`,
     event, index
   }))
 );
-const fairSelection = interleaveCandidates(rankedLists, 32);
-assert.equal(fairSelection.length, 32, "round-robin selector must respect the shared 32-page cap");
+const fairRoundRobinSelection = fairRoundRobinSelector(fairRoundRobinRankedLists, 32);
+assert.equal(fairRoundRobinSelection.length, 32, "round-robin selector must respect the shared 32-page cap");
 assert.deepEqual(
-  [...new Set(fairSelection.map(item => item.event))].sort(),
+  [...new Set(fairRoundRobinSelection.map(item => item.event))].sort(),
   [0, 1, 2, 3, 4],
   "every primary event must receive secondary fetch slots before any event receives its full ranked list"
 );
 assert.deepEqual(
-  fairSelection.slice(0, 10).map(item => item.event),
+  fairRoundRobinSelection.slice(0, 10).map(item => item.event),
   [0, 1, 2, 3, 4, 0, 1, 2, 3, 4],
   "secondary fetch candidates must be interleaved by primary event"
 );
-const duplicateFairSelection = interleaveCandidates([
+const duplicateRoundRobinSelection = fairRoundRobinSelector([
   [{ url: "https://same.example/story?source=a" }, { url: "https://a.example/one" }],
   [{ url: "https://same.example/story?source=b" }, { url: "https://b.example/two" }]
 ], 10);
-assert.deepEqual(duplicateFairSelection.map(item => item.url), [
+assert.deepEqual(duplicateRoundRobinSelection.map(item => item.url), [
   "https://same.example/story?source=a",
   "https://a.example/one",
   "https://b.example/two"
