@@ -39,7 +39,7 @@ jobs:
         with:
           script: |
             const rawRunId = process.env.REQUESTED_RUN_ID || "";
-            if (!/^\\d{1,20}$/.test(rawRunId)) {
+            if (!/^\d{1,20}$/.test(rawRunId)) {
               core.setFailed("run_id केवल संख्यात्मक GitHub Actions run ID होना चाहिए।");
               return;
             }
@@ -79,8 +79,8 @@ jobs:
               core.setFailed("SARATHI_REPAIR_TOKEN GitHub Actions secret सेट नहीं है या 32 अक्षरों से छोटा है। Secret को chat या logs में साझा न करें।");
               return;
             }
-            const workerBase = (process.env.SARATHI_WORKER_URL || "https://sarathi-ai.mjmanjumanjeet0.workers.dev").replace(/\\/+$/, "");
-            if (!/^https:\\/\\/[a-z0-9.-]+$/i.test(workerBase)) {
+            const workerBase = (process.env.SARATHI_WORKER_URL || "https://sarathi-ai.mjmanjumanjeet0.workers.dev").replace(/\/+$/, "");
+            if (!/^https:\/\/[a-z0-9.-]+$/i.test(workerBase)) {
               core.setFailed("SARATHI_WORKER_URL केवल सुरक्षित HTTPS hostname होना चाहिए।");
               return;
             }
