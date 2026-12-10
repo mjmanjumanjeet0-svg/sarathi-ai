@@ -5352,8 +5352,25 @@ export default {
               .filter(item => baseUrls.has(canonicalNewsUrl(item.url)))
               .map(item => {
                 const key = canonicalNewsUrl(item.url);
+                const primary = baseItems.find(candidate =>
+                  canonicalNewsUrl(candidate.url) === key
+                ) || item;
                 const existing = existingQualifiedSources.get(key) || [];
-                const discovered = getQualifiedNewsCorroborators(item);
+                const grouped = getQualifiedNewsCorroborators(item);
+                // Event grouping is useful for organizing coverage, but it can
+                // miss alternate headlines whose wording differs substantially.
+                // Independently test every opened secondary against this exact
+                // primary with the SAME strict final qualification function.
+                // This does not relax any rule: publisher, date window, readable
+                // full text, two title anchors, body evidence, wire attribution
+                // and syndicated-copy checks are all re-applied here.
+                const directlyMatched = validCrossCandidates
+                  .filter(candidate => canonicalNewsUrl(candidate.url) !== key)
+                  .flatMap(candidate => getQualifiedNewsCorroborators({
+                    ...primary,
+                    corroboratingSources: [candidate]
+                  }));
+                const discovered = [...grouped, ...directlyMatched];
                 const seenPublishers = new Set();
                 const corroboratingSources = [...existing, ...discovered].filter(source => {
                   const publisher = getNewsPublisherKey(source.url || "");
@@ -5361,7 +5378,7 @@ export default {
                   seenPublishers.add(publisher);
                   return true;
                 }).slice(0, 2);
-                return { ...item, corroboratingSources };
+                return { ...primary, corroboratingSources };
               });
           }
           const rssFeedStatusCounts = {};
