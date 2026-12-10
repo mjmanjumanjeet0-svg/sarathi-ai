@@ -510,15 +510,31 @@ function shouldSearchAutomatically(text) {
 }
 
 function cleanText(value) {
-  return String(value || "")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;|&ldquo;|&rdquo;/g, '"')
-    .replace(/&#39;|&apos;|&lsquo;|&rsquo;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
+  let text = String(value || "").replace(/<[^>]*>/g, " ");
+  // Some publisher feeds double-escape titles (for example &amp;#x27;).
+  // Decode in bounded passes so nested entities become readable without
+  // repeatedly transforming arbitrary text.
+  for (let pass = 0; pass < 3; pass++) {
+    const decoded = text
+      .replace(/&amp;/gi, "&")
+      .replace(/&quot;|&ldquo;|&rdquo;/gi, '"')
+      .replace(/&#39;|&apos;|&lsquo;|&rsquo;|&#x27;/gi, "'")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&#(\d+);/g, (_, digits) => {
+        const codePoint = Number(digits);
+        return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff
+          ? String.fromCodePoint(codePoint) : " ";
+      })
+      .replace(/&#x([0-9a-f]+);/gi, (_, digits) => {
+        const codePoint = parseInt(digits, 16);
+        return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff
+          ? String.fromCodePoint(codePoint) : " ";
+      });
+    if (decoded === text) break;
+    text = decoded;
+  }
+  return text.replace(/\s+/g, " ").trim();
 }
 
 function validHttpUrl(value) {
