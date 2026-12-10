@@ -2000,7 +2000,16 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
       const titleShared = [...candidateTitle].filter(token => primary.title.has(token));
       const distinctiveTitle = titleShared.filter(token => token.length >= 5);
       const evidenceShared = [...candidateEvidence].filter(token => primary.evidence.has(token));
-      const distinctiveEvidence = evidenceShared.filter(token => token.length >= 4);
+      // Generic geopolitical/trade themes are useful context, not event identity.
+      // Exclude them from distinctive anchors so a G20/trade article cannot rank
+      // merely because it shares broad topic words with another primary story.
+      const broadEvidenceTerms = new Set([
+        "g20", "modi", "trade", "deal", "visit", "visited", "canada",
+        "investment", "india", "indian", "government", "minister"
+      ]);
+      const distinctiveEvidence = evidenceShared.filter(token =>
+        token.length >= 4 && !broadEvidenceTerms.has(token)
+      );
       // Keep every anchor comparison tied to one primary article. Never combine
       // unrelated words taken from several different primary headlines.
       const score = titleShared.length * 3 +
@@ -2028,9 +2037,8 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     a.index - b.index
   );
   // Discovery is intentionally more permissive than verification: one
-  // distinctive title anchor may justify fetching a page only with at least six
-  // shared evidence anchors. This prevents broad themes such as G20/trade from
-  // consuming scarce page-fetch slots. RSS metadata
+  // distinctive title anchor may justify fetching a page only with at least four
+  // non-generic evidence anchors. Broad G20/trade terms are excluded above. RSS metadata
   // never confirms a story. The opened article must still pass the unchanged
   // full-text same-event, freshness, publisher, and independence gates below.
   // Generic anchors are removed by stopWords and distinctiveTitle length.
@@ -2038,7 +2046,7 @@ function rankNewsCrossCheckCandidates(candidates, primaryItems, maxCandidates = 
     !entry.duplicatePrimaryUrl &&
     entry.matchedPrimary &&
     (entry.distinctiveTitle >= 2 ||
-      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 6))
+      (entry.distinctiveTitle >= 1 && entry.sharedEvidence >= 4))
   );
   const selected = [];
   const publisherCounts = new Map();
@@ -2107,6 +2115,21 @@ function buildNewsCrossCheckQuery(item) {
 }
 
 // Diagnostics count each rejection gate so a zero-pair result is explainable in the user-facing reply.
+function isSameBjpElectionInChargeEvent(a, b) {
+  const textOf = item => cleanText([item?.title, item?.snippet].filter(Boolean).join(" "))
+    .toLocaleLowerCase("hi-IN");
+  const isBjp = value => /\\bbjp\\b|भारतीय जनता पार्टी|भाजपा/.test(value);
+  const isElectionInCharge = value =>
+    /election[\\s-]{0,3}in[\\s-]{0,3}charges?|in[\\s-]{0,3}charges?.{0,30}election|चुनाव.{0,30}प्रभारी|प्रभारी.{0,30}चुनाव/.test(value);
+  const isFiveStateAssignment = value =>
+    /five states|5 states|five state|5 state|पाँच?\\s*राज्य|पांच\\s*राज्य|5\\s*राज्य/.test(value);
+  const left = textOf(a);
+  const right = textOf(b);
+  return isBjp(left) && isBjp(right) &&
+    isElectionInCharge(left) && isElectionInCharge(right) &&
+    isFiveStateAssignment(left) && isFiveStateAssignment(right);
+}
+
 function groupNewsByEvent(results, diagnostics = null) {
   const stats = diagnostics && typeof diagnostics === "object" ? diagnostics : null;
   if (stats) Object.assign(stats, {
@@ -2139,7 +2162,7 @@ function groupNewsByEvent(results, diagnostics = null) {
       const previousPublishedAt = Date.parse(group?.publishedAt || "");
       if (Number.isFinite(currentPublishedAt) && Number.isFinite(previousPublishedAt) &&
           Math.abs(currentPublishedAt - previousPublishedAt) > 72 * 60 * 60 * 1000) return false;
-      if (isSameIndianMarketEvent(item, group) || isSameIndianNewsEvent(item, group)) return true;
+      if (isSameBjpElectionInChargeEvent(item, group) || isSameIndianMarketEvent(item, group) || isSameIndianNewsEvent(item, group)) return true;
       const previousTokens = tokensFor(group.title);
       let shared = 0;
       const sharedTokens = [];
