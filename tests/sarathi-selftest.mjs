@@ -1286,12 +1286,12 @@ assert.match(source, /maxRecords: 10/,
 assert.doesNotMatch(source, /requestsIndependentNewsConfirmation\(userText\)[\s\S]{0,450}env\.EXA_API_KEY/,
   "independent-news cross-check must not depend on a paid Exa key");
 
-const crossQueryStart = source.indexOf("function buildNewsCrossCheckQuery(item) {");
-const crossQueryEnd = source.indexOf("\n}", crossQueryStart);
-assert.ok(crossQueryStart >= 0 && crossQueryEnd > crossQueryStart, "free cross-check query builder must exist");
+const bodyAssistedQueryTestStart = source.indexOf("function buildNewsCrossCheckQuery(item) {");
+const bodyAssistedQueryTestEnd = source.indexOf("\n}", bodyAssistedQueryTestStart);
+assert.ok(bodyAssistedQueryTestStart >= 0 && bodyAssistedQueryTestEnd > bodyAssistedQueryTestStart, "free cross-check query builder must exist");
 const buildNewsCrossCheckQuery = new Function(
   "cleanText",
-  source.slice(crossQueryStart, crossQueryEnd + 2) + "\nreturn buildNewsCrossCheckQuery;"
+  source.slice(bodyAssistedQueryTestStart, bodyAssistedQueryTestEnd + 2) + "\nreturn buildNewsCrossCheckQuery;"
 )(value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
 const targetedNewsQuery = buildNewsCrossCheckQuery({
   title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill"
@@ -2205,14 +2205,14 @@ assert.match(source, /!hasHeadlineTranslationSemanticMismatch\(item\.title, hind
 
 // Secondary discovery queries should use distinctive details from the already-read
 // primary article body, not only the publisher's exact headline wording.
-const crossQueryStart = source.indexOf("function buildNewsCrossCheckQuery(item) {");
-const crossQueryEnd = source.indexOf("\n}", crossQueryStart);
-assert.ok(crossQueryStart >= 0 && crossQueryEnd > crossQueryStart,
+const bodyAssistedQueryTestStart = source.indexOf("function buildNewsCrossCheckQuery(item) {");
+const bodyAssistedQueryTestEnd = source.indexOf("\n}", bodyAssistedQueryTestStart);
+assert.ok(bodyAssistedQueryTestStart >= 0 && bodyAssistedQueryTestEnd > bodyAssistedQueryTestStart,
   "secondary cross-check query builder must exist");
-const crossQueryBuilder = new Function("cleanText",
-  source.slice(crossQueryStart, crossQueryEnd + 2) + "\nreturn buildNewsCrossCheckQuery;"
+const bodyAssistedQueryBuilder = new Function("cleanText",
+  source.slice(bodyAssistedQueryTestStart, bodyAssistedQueryTestEnd + 2) + "\nreturn buildNewsCrossCheckQuery;"
 )(cleanWireText);
-const bodyAssistedQuery = crossQueryBuilder({
+const bodyAssistedQuery = bodyAssistedQueryBuilder({
   title: "Bangladesh urges India to begin Ganga water treaty talks",
   articleEvidence: "Officials in Dhaka said the foreign ministry had proposed a meeting of the Joint Rivers Commission. The Ganga treaty negotiations involve water sharing between the two countries."
 });
