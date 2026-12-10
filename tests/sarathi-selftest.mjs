@@ -490,6 +490,10 @@ assert.equal(getStrictVerifiedNewsPairCount({
   finalQualifiedPairUrls: [{ primaryUrl: "https://news18.com/story" }],
   qualifiedPairs: 0
 }), 1, "final qualified pair URLs must be a fallback source of strict count");
+assert.equal(getStrictVerifiedNewsPairCount({ qualifiedPrimaryArticles: 0, qualifiedPairs: 1 }), 1,
+  "a legacy zero primary counter must not hide one final qualified pair");
+assert.equal(getStrictVerifiedNewsPairCount({ qualifiedPrimaryArticles: 0, qualifiedPairs: 0 }), 0,
+  "legacy zero counters must still suppress when no pair qualified");
 assert.equal(getStrictVerifiedNewsPairCount({ qualifiedPairs: 1 }), 1,
   "legacy diagnostics must remain compatible when no final strict count exists");
 
