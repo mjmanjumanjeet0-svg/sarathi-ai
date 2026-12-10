@@ -1637,7 +1637,7 @@ assert.match(rssFallbackSource, /for \(let offset = 0; offset < feeds\.length; o
 assert.match(source, /for \(const primary of crossCheckTargets\)[\s\S]*?rankNewsCrossCheckCandidates\(\s*crossCandidates, \[primary\], 8, localRankingDiagnostics\s*\)/, "RSS cross-check must prioritize relevant candidates independently for each primary event");
 assert.match(source, /interleaveNewsCandidatesByPrimary\(candidatesByPrimary, 12\)/, "round-robin selection must not exceed the 12-page enrichment budget");
 assert.match(source, /sameBjpFiveStateAppointment\(primary\.item, item\)/, "alternate-headline exception must use the explicit same-event rule for the primary under evaluation");
-assert.match(source, /entry\.distinctiveTitle >= 2 \|\|\s*sameBjpFiveStateAppointment\(entry\.matchedPrimary, entry\.item\)/, "RSS snippet overlap alone must not qualify a secondary candidate with only one distinctive title anchor");
+assert.match(source, /\(\(entry\.distinctiveTitle >= 1 && entry\.distinctivePrimaryMatchCount === 1\) \|\|\s*sameBjpFiveStateAppointment\(entry\.matchedPrimary, entry\.item\)\)/, "one distinctive title anchor must be tied to exactly one primary; snippet overlap alone cannot mix primary events");
 assert.match(source, /const directlyMatched = validCrossCandidates[\s\S]{0,500}getQualifiedNewsCorroborators\(\{[\s\S]{0,160}corroboratingSources: \[candidate\][\s\S]{0,100}\}\)/, "each opened secondary must also be tested directly against each primary through the unchanged strict final qualification gate");
 assert.match(source, /enrichNewsArticleEvidence\(crossCandidates, 12\)/, "RSS cross-check must verify up to 12 selected original article pages");
 const crossCheckBlockStart = source.indexOf("const crossCheckTargets = baseItems.filter");
