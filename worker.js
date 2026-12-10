@@ -5679,10 +5679,10 @@ export default {
               else if (!fresh) rejectionReason = "OUTSIDE_REQUESTED_DATE_WINDOW";
               else if (!valid) rejectionReason = "PAGE_TITLE_MISMATCH";
               else if (!matched) rejectionReason = "NO_STRONG_SAME_EVENT_MATCH";
-              else rejectionReason = "योग्य स्वतंत्र पुष्टि";
+              else rejectionReason = "योग्य संबंधित रिपोर्ट — घटना/तथ्य मिलान पास; संपादकीय स्वतंत्रता अप्रमाणित";
               const auditDecision = {
                 rejectionReason,
-                accepted: rejectionReason === "योग्य स्वतंत्र पुष्टि"
+                accepted: rejectionReason === "योग्य संबंधित रिपोर्ट — घटना/तथ्य मिलान पास; संपादकीय स्वतंत्रता अप्रमाणित"
               };
               return {
                 title: cleanText(candidate.title || "").slice(0, 180),
