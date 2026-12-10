@@ -149,6 +149,14 @@ assert.match(source, /const readablePrimaryCandidates = enrichedPrimaryCandidate
 assert.match(source, /acceptedAfterRelevanceFilter: primarySearchRelevantResultCount[\s\S]{0,220}acceptedAfterEnrichmentAndFreshness: searchResults\.length[\s\S]{0,180}freshnessAndEnrichmentRemovedCount/,
   "empty-news diagnostics must report relevance and post-enrichment/freshness counts separately");
 
+// Exa may pass relevance filtering but lose every candidate during article
+// enrichment. In that case the free GDELT/RSS fallback must still run before
+// freshness/event grouping, and its trigger must be explicit in diagnostics.
+assert.match(source, /EXA_CANDIDATES_REMOVED_DURING_ENRICHMENT[\s\S]{0,500}postEnrichmentFallback[\s\S]{0,900}fallbackAuditSummary/,
+  "empty post-enrichment news results must trigger and audit the free fallback");
+assert.match(source, /!searchResults\.length[\s\S]{0,180}isCurrentNewsQuestion[\s\S]{0,220}search\.fallbackAttempted !== true[\s\S]{0,160}searchFreeNewsFallback/,
+  "post-enrichment fallback must run only for empty current-news results and must not repeat an earlier fallback");
+
 // Primary news pages must be opened, contain readable article evidence, and match the search headline.
 assert.match(source, /const enrichedPrimaryCandidates = await enrichNewsArticleEvidence\(searchResults\.slice\(0, 6\), 6\)/,
   "strict news checks must inspect up to six primary candidates before selecting verification targets");
