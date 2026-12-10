@@ -1944,7 +1944,7 @@ function normalizeNewsEventTokens(value) {
     ["हमला","attack"],["हमलों","attack"],["पुलिस","police"],["गिरफ्तार","arrested"],["गिरफ्तारी","arrest"],
     ["चुनाव","election"],["विधानसभा","assembly"],["संसद","parliament"],["सुप्रीम","supreme"],["कोर्ट","court"],
     ["न्यायालय","court"],["बिल","bill"],["विधेयक","bill"],["परिसीमन","delimitation"],["किसान","farmer"],
-    ["किसानों","farmer"],["पांच","five"],["पाँच","five"],["राज्यों","states"],["राज्य","states"],["व्यापार","trade"],["समझौता","deal"],["करार","deal"],["निवेश","investment"],["प्रस्ताव","proposal"]
+    ["किसानों","farmer"],["पांच","five"],["पाँच","five"],["राज्यों","states"],["पंजाब","punjab"],["राज्य","states"],["व्यापार","trade"],["समझौता","deal"],["करार","deal"],["निवेश","investment"],["प्रस्ताव","proposal"]
   ]);
   return new Set(cleanText(value || "").toLocaleLowerCase("hi-IN")
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").split(/\s+/)
