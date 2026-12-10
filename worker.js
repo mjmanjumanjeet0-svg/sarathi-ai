@@ -5187,13 +5187,17 @@ export default {
         // Inspect a bounded primary pool. Original-page evidence and the strict
         // publisher-independence gate remain mandatory; only excess fetch fan-out is reduced.
         const enrichedPrimaryCandidates = await enrichNewsArticleEvidence(searchResults.slice(0, 6), 6);
+        // Re-check freshness AFTER opening the original article page.
+        // Search-index timestamps can be recent even when the publisher page
+        // identifies an older article; never let that stale page become primary.
         const readablePrimaryCandidates = enrichedPrimaryCandidates.filter(item =>
           item?.articleFetchStatus === "opened" &&
           item?.articleBodyRead === true &&
           cleanText(item?.articleEvidence || "").length >= 180 &&
           Boolean(cleanText(item?.pageTitle || "")) &&
           !isNewsResultPageTitleMismatch(item) &&
-          isNewsItemWithinRequestedScope(item, requestedNewsScope || "India")
+          isNewsItemWithinRequestedScope(item, requestedNewsScope || "India") &&
+          filterFreshNewsResults([item], Date.now(), userText).length === 1
         );
         const originalPublisherCandidates = readablePrimaryCandidates.filter(item =>
           !detectNewsWireAgency(item)
