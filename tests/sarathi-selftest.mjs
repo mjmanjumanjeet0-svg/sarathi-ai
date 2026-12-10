@@ -2144,6 +2144,12 @@ assert.match(source, /if \(item\?\.articleBodyRead !== true\) stats\.primaryBody
   "primary metadata-only pages must be visible in the unread-body diagnostic");
 assert.match(source, /if \(source\?\.articleBodyRead !== true\) stats\.secondaryBodyNotRead\+\+/,
   "secondary metadata-only pages must be visible in the unread-body diagnostic");
+assert.match(source, /Number\(source\?\.articleHttpStatus\) >= 200 && Number\(source\?\.articleHttpStatus\) < 300/,
+  "a secondary article cannot qualify without a recorded successful HTTP response");
+assert.match(source, /Number\(item\?\.articleHttpStatus\) >= 200 && Number\(item\?\.articleHttpStatus\) < 300/,
+  "a primary article cannot qualify without a recorded successful HTTP response");
+assert.match(source, /Number\(item\.articleHttpStatus\) >= 200 && Number\(item\.articleHttpStatus\) < 300/,
+  "cached article evidence without an HTTP status must be fetched again before use");
 
 assert.ok(source.includes("News cross-check diagnostics") &&
   source.includes("qualifiedPairs:") &&
