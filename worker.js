@@ -1644,7 +1644,7 @@ function filterRelevantSearchResults(query, results, allowGlobalNews = false, re
         // requested place, not by the broader India-headline heuristic. That
         // heuristic incorrectly discarded local RSS stories before the exact
         // geography filter and same-day date check could run.
-        if (!allowGlobalNews && requestedNewsScope === "India" && !deferIndiaScopeCheck && !isIndiaFocusedNewsItem(item)) return false;
+        if (!allowGlobalNews && requestedScope === "India" && !deferIndiaScopeCheck && !isIndiaFocusedNewsItem(item)) return false;
         // Do not treat astrology, calendar pages, or generic daily live-feed indexes
         // as independent reported articles. They often repeat headlines without
         // providing a distinct, date-stamped story.
@@ -5197,7 +5197,7 @@ export default {
             ? postEnrichmentFallback.results : [];
           const fallbackAudit = auditNewsSearchCandidates(
             userText, fallbackResults, globalNewsDigest,
-            requestedNewsScope || "India", requestedScope === "India"
+            requestedNewsScope || "India", requestedNewsScope === "India"
           );
           const fallbackRelevant = filterRelevantSearchResults(
             userText, fallbackResults, globalNewsDigest,
