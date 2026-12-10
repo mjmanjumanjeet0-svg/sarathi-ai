@@ -37,7 +37,7 @@ jobs:
             // This workflow never edits production code.
             if (attempt === 1) {
               core.warning(`Attempting one safe retry for failed workflow: ${run.name}`);
-              await github.rest.actions.reRunFailedJobs({ owner, repo, run_id: run.id });
+              await github.request("POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs", { owner, repo, run_id: run.id });
               core.notice(`One retry was requested: ${runUrl}`);
               return;
             }
