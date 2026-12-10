@@ -2205,14 +2205,14 @@ assert.match(source, /!hasHeadlineTranslationSemanticMismatch\(item\.title, hind
 
 // Secondary discovery queries should use distinctive details from the already-read
 // primary article body, not only the publisher's exact headline wording.
-const bodyAssistedQueryTestStart = source.indexOf("function buildNewsCrossCheckQuery(item) {");
-const bodyAssistedQueryTestEnd = source.indexOf("\n}", bodyAssistedQueryTestStart);
-assert.ok(bodyAssistedQueryTestStart >= 0 && bodyAssistedQueryTestEnd > bodyAssistedQueryTestStart,
+const bodyEvidenceQueryStartUnique = source.indexOf("function buildNewsCrossCheckQuery(item) {");
+const bodyEvidenceQueryEndUnique = source.indexOf("\n}", bodyEvidenceQueryStartUnique);
+assert.ok(bodyEvidenceQueryStartUnique >= 0 && bodyEvidenceQueryEndUnique > bodyEvidenceQueryStartUnique,
   "secondary cross-check query builder must exist");
-const bodyAssistedQueryBuilder = new Function("cleanText",
-  source.slice(bodyAssistedQueryTestStart, bodyAssistedQueryTestEnd + 2) + "\nreturn buildNewsCrossCheckQuery;"
+const bodyEvidenceQueryBuilderUnique = new Function("cleanText",
+  source.slice(bodyEvidenceQueryStartUnique, bodyEvidenceQueryEndUnique + 2) + "\nreturn buildNewsCrossCheckQuery;"
 )(cleanWireText);
-const bodyAssistedQuery = bodyAssistedQueryBuilder({
+const bodyAssistedQuery = bodyEvidenceQueryBuilderUnique({
   title: "Bangladesh urges India to begin Ganga water treaty talks",
   articleEvidence: "Officials in Dhaka said the foreign ministry had proposed a meeting of the Joint Rivers Commission. The Ganga treaty negotiations involve water sharing between the two countries."
 });
