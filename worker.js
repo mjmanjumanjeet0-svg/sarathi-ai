@@ -2298,7 +2298,10 @@ function hasStrongEventMatch(primary, secondary) {
       "rahul", "gandhi", "priyanka", "modi", "narendra", "nvidia", "deepseek",
       // Common newsroom phrasing must never act as an event identifier.
       "tells", "told", "says", "said", "lawyer", "congress", "top", "made",
-      "agreement", "china", "public", "nonpublic", "deal", "report", "reports"
+      "agreement", "china", "public", "nonpublic", "deal", "report", "reports",
+      // Legal institution and procedure labels are too broad to identify one case.
+      "supreme", "court", "high", "tribunal", "bench", "judge", "judges",
+      "petition", "petitions", "order", "orders", "ruling", "rulings", "case", "cases"
     ]);
     const tokens = value => new Set([...normalizeNewsEventTokens(value)]
       .filter(token => token.length >= 4 && !ignored.has(token) && !/^\d+$/.test(token)));

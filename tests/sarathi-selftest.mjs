@@ -1094,6 +1094,25 @@ assert.equal(getQualifiedNewsCorroborators({
   corroboratingSources: currentPrimary.corroboratingSources.filter(source => source.url.includes("publisher-six"))
 }).length, 0, "a shared person's name without matching event facts must not count as corroboration");
 
+const unrelatedSupremeCourtPrimary = {
+  url: "https://publisher-one.example/mp-election-judgment",
+  publishedAt: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+  articleFetchStatus: "opened",
+  articleBodyRead: true,
+  title: "Supreme Court upholds Madhya Pradesh High Court order unseating Congress MLA",
+  articleEvidence: "The Supreme Court upheld the Madhya Pradesh High Court order in an election dispute involving a Congress MLA. The judgment concerned the constituency result and the rival candidate. ".repeat(4),
+  corroboratingSources: [{
+    url: "https://publisher-two.example/unrelated-court-case",
+    title: "Supreme Court hears a petition over a Delhi property dispute",
+    publishedAt: new Date(Date.now() - 35 * 60 * 1000).toISOString(),
+    articleFetchStatus: "opened",
+    articleBodyRead: true,
+    articleEvidence: "The Supreme Court heard a petition concerning a Delhi property dispute. The bench considered arguments about ownership documents and the applicable law. ".repeat(4)
+  }]
+};
+assert.equal(getQualifiedNewsCorroborators(unrelatedSupremeCourtPrimary).length, 0,
+  "generic Supreme Court and legal-procedure terms must not link unrelated cases");
+
 const tinaAmbaniPrimary = {
   url: "https://thehindu.com/tina-ambani-ed-delhi-high-court",
   publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
