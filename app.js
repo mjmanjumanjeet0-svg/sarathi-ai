@@ -1795,6 +1795,33 @@ async function sendMessage(text) {
             "\nमिलान वाली प्राथमिक खबर: " + (item.matchedPrimaryTitle || item.matchedPrimaryPublisher || "कोई नहीं") +
             "\nअस्वीकृति/स्थिति: " + (item.rejectionReason || "कारण उपलब्ध नहीं") +
             " | त्रुटि: " + (item.errorCode || "कोई नहीं");
+          if (Array.isArray(item.pairDiagnostics) && item.pairDiagnostics.length) {
+            const checkLabels = {
+              publisherDifferent: "अलग प्रकाशक",
+              dateWithin48Hours: "48 घंटे की तारीख",
+              primaryPageRead: "प्राथमिक लेख पढ़ा",
+              sourcePageRead: "दूसरा लेख पढ़ा",
+              strongEventMatch: "घटना संकेत",
+              factsAligned: "मुख्य तथ्य",
+              agencyRejected: "एजेंसी संकेत",
+              syndicatedCopy: "कॉपी/सिंडिकेशन"
+            };
+            cleanAnswer += "\\nप्रति-प्राथमिक सटीक जाँच:";
+            for (const pair of item.pairDiagnostics.slice(0, 5)) {
+              const checks = Object.entries(pair.checks || {}).map(([key, value]) =>
+                (checkLabels[key] || key) + "=" + (value ? "हाँ" : "नहीं")
+              ).join(" | ");
+              cleanAnswer += "\\nप्राथमिक: " + (pair.primaryTitle || "शीर्षक उपलब्ध नहीं") +
+                "\\nशीर्षक साझा संकेत: " + (pair.sharedTitleAnchorCount ?? 0) +
+                " (" + (Array.isArray(pair.sharedTitleAnchors) ? pair.sharedTitleAnchors.join(", ") : "") + ")" +
+                " | लेख साझा संकेत: " + (pair.sharedBodyAnchorCount ?? 0) +
+                " (" + (Array.isArray(pair.sharedBodyAnchors) ? pair.sharedBodyAnchors.join(", ") : "") + ")" +
+                "\\nतथ्य स्थिति: " + (pair.factStatus || "अज्ञात") +
+                " — " + (pair.factReason || "कारण उपलब्ध नहीं") +
+                "\\nजाँच: " + checks +
+                "\\nअसफल गेट: " + ((pair.failedChecks || []).join(", ") || "कोई नहीं");
+            }
+          }
         }
       }
 
