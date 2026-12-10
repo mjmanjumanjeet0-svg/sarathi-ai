@@ -2118,11 +2118,11 @@ function buildNewsCrossCheckQuery(item) {
 function isSameBjpElectionInChargeEvent(a, b) {
   const textOf = item => cleanText([item?.title, item?.snippet].filter(Boolean).join(" "))
     .toLocaleLowerCase("hi-IN");
-  const isBjp = value => /\\bbjp\\b|भारतीय जनता पार्टी|भाजपा/.test(value);
+  const isBjp = value => /\bbjp\b|भारतीय जनता पार्टी|भाजपा/.test(value);
   const isElectionInCharge = value =>
-    /election[\\s-]{0,3}in[\\s-]{0,3}charges?|in[\\s-]{0,3}charges?.{0,30}election|चुनाव.{0,30}प्रभारी|प्रभारी.{0,30}चुनाव/.test(value);
+    /election[\s-]{0,3}in[\s-]{0,3}charges?|in[\s-]{0,3}charges?.{0,30}election|चुनाव.{0,30}प्रभारी|प्रभारी.{0,30}चुनाव/.test(value);
   const isFiveStateAssignment = value =>
-    /five states|5 states|five state|5 state|पाँच?\\s*राज्य|पांच\\s*राज्य|5\\s*राज्य/.test(value);
+    /five states|5 states|five state|5 state|पाँच\s*राज्य|पांच\s*राज्य|5\s*राज्य/.test(value);
   const left = textOf(a);
   const right = textOf(b);
   return isBjp(left) && isBjp(right) &&
