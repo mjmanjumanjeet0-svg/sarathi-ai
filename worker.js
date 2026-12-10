@@ -2431,6 +2431,10 @@ function getQualifiedNewsCorroborators(item) {
           source?.articleBodyRead === true &&
           cleanText(source?.articleEvidence || "").length >= 180 &&
           hasStrongEventMatch(item, source) &&
+          // Live strict-news requests must compare the actual opened article
+          // bodies, not only headline/body anchor overlap. Reject conflicts or
+          // insufficient evidence before a secondary can count as confirmation.
+          compareNewsAuditFacts(item, source).status === "aligned" &&
           !detectNewsWireAgency(source) && !hasLikelySyndicatedCopy(item, source);
       } catch { return false; }
     })
