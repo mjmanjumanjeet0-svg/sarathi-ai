@@ -261,7 +261,7 @@ function formatInline(text) {
   return safe;
 }
 function formatText(raw) {
-  const normalizedRaw = String(raw || "").replace(/\n/g, "\n").replace(/\r/g, "");
+  const normalizedRaw = String(raw || "").replace(/\\n/g, "\n").replace(/\r/g, "");
   const lines = normalizedRaw.split("\n");
   const output = [];
   let listType = null;
