@@ -1349,7 +1349,6 @@ async function enrichNewsArticleEvidence(results, maxCandidates = 12) {
   }
   return enriched;
 }
-}
 
 function extractNewsPageTitle(html) {
   const source = String(html || "").slice(0, 180000);
