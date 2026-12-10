@@ -16,7 +16,7 @@ const APP_ORIGIN = "https://mjmanjumanjeet0-svg.github.io";
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": APP_ORIGIN,
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
   "Cache-Control": "no-store",
   "Vary": "Origin",
 };
