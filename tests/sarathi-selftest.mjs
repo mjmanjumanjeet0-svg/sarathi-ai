@@ -1104,7 +1104,7 @@ const strongMatchEnd = source.indexOf("\n}", strongMatchStart);
 assert.ok(strongMatchStart >= 0 && strongMatchEnd > strongMatchStart,
   "global event-match helper must exist");
 const getQualifiedNewsCorroborators = new Function(
-  "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "cleanText", "Date", "URL", "normalizeNewsEventTokens", "isSameBjpElectionInChargeEvent",
+  "getNewsPublisherKey", "detectNewsWireAgency", "hasLikelySyndicatedCopy", "cleanText", "Date", "URL", "normalizeNewsEventTokens", "isSameBjpElectionInChargeEvent", "compareNewsAuditFacts",
   source.slice(strongMatchStart, strongMatchEnd + 2) + "\n" +
   source.slice(qualifiedStart, qualifiedEnd + 2) + "\nreturn getQualifiedNewsCorroborators;"
 )(
@@ -1117,8 +1117,11 @@ const getQualifiedNewsCorroborators = new Function(
   Date,
   URL,
   value => new Set(String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(/\s+/).filter(token => token.length >= 3)),
-  isSameBjpElectionInChargeEvent
+  isSameBjpElectionInChargeEvent,
+  () => ({ status: "aligned" })
 );
+assert.match(source.slice(qualifiedStart, qualifiedEnd + 2), /compareNewsAuditFacts\\(item, source\\)\\.status === "aligned"/,
+  "live corroboration must require aligned facts from both opened original article bodies");
 const eventTokenStart = source.indexOf("function normalizeNewsEventTokens(value) {");
 const eventTokenEnd = source.indexOf("\n}", eventTokenStart);
 assert.ok(eventTokenStart >= 0 && eventTokenEnd > eventTokenStart, "event token normalizer must exist");
