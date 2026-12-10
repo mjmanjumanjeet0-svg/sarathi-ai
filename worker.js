@@ -2391,7 +2391,7 @@ function hasStrongEventMatch(primary, secondary) {
     // three article-body anchors (including state/person details), not just
     // the generic "five states" phrase.
     const bjpFiveStateAppointment = isSameBjpElectionInChargeEvent(primary, secondary);
-    return (titleShared.length >= 2 && evidenceShared.length >= 2) ||
+    return (titleShared.length >= 3 && evidenceShared.length >= 3) ||
       (bjpFiveStateAppointment && evidenceShared.length >= 3);
 }
 
