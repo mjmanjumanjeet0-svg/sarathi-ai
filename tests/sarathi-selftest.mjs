@@ -57,6 +57,8 @@ assert.match(secondaryRankSource, /broadEvidenceTerms/);
 assert.match(secondaryRankSource, /"congress", "train", "trains", "station", "stations"/);
 assert.match(secondaryRankSource, /"visit", "visited", "message", "leader", "leaders"/);
 assert.match(source, /secondaryCandidateAudit: \[\.\.\.new Map\(\[/);
+assert.match(source, /const assignedPrimary = baseItems\\.find\\(candidatePrimary/);
+assert.match(source, /const matchedPrimary = fetched \\? baseItems\\.find\\(primary/);
 assert.match(secondaryRankSource, /"bjp", "congress", "train", "trains", "station", "stations".*"demand", "action", "session", "members"/);
 assert.match(secondaryRankSource, /!entry\.duplicatePrimaryUrl/);
 assert.match(secondaryRankSource, /entry\.matchedPrimary/);
