@@ -144,6 +144,11 @@ assert.match(source, /!deferIndiaScopeCheck && !isIndiaFocusedNewsItem\(item\)/,
 assert.match(source, /const readablePrimaryCandidates = enrichedPrimaryCandidates\.filter\(item =>[\s\S]{0,700}isNewsItemWithinRequestedScope\(item, requestedNewsScope \|\| "India"\)/,
   "strict primary candidates must pass geography validation using fetched article evidence");
 
+// Empty-news diagnostics must distinguish relevance acceptance from later
+// enrichment/freshness loss; never label the final empty array as relevance=0.
+assert.match(source, /acceptedAfterRelevanceFilter: primarySearchRelevantResultCount[\s\S]{0,220}acceptedAfterEnrichmentAndFreshness: searchResults\.length[\s\S]{0,180}freshnessAndEnrichmentRemovedCount/,
+  "empty-news diagnostics must report relevance and post-enrichment/freshness counts separately");
+
 // Primary news pages must be opened, contain readable article evidence, and match the search headline.
 assert.match(source, /const enrichedPrimaryCandidates = await enrichNewsArticleEvidence\(searchResults\.slice\(0, 6\), 6\)/,
   "strict news checks must inspect up to six primary candidates before selecting verification targets");
