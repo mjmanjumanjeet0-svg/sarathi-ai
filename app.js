@@ -1446,6 +1446,7 @@ async function sendMessage(text) {
       // raw search records for a generic fallback; never let those records leak
       // into chat text or the clickable source panel.
       const requiresIndependentConfirmation =
+        /(?:आज|ताज़ा|ताजा|नवीनतम|latest|today).{0,50}(?:खबर|समाचार|न्यूज़|न्यूज|news)|(?:खबर|समाचार|news).{0,50}(?:आज|ताज़ा|ताजा|latest|today)/i.test(prompt) ||
         /(?:दो|2|two)\s*(?:[-–—]\s*)?(?:अलग|स्वतंत्र|independent)(?:\s*[-–—]\s*(?:अलग|स्वतंत्र))?\s*(?:समाचार\s*)?(?:संस्थान(?:ों)?|प्रकाशक(?:ों)?|स्रोत(?:ों)?|मीडिया|अखबार|sources?|reports?)/i.test(prompt) ||
         /(?:independent|स्वतंत्र).{0,45}(?:confirmation|पुष्टि|sources?|स्रोत|प्रकाशक|संस्थान)/i.test(prompt) ||
         /तथ्यों?\s*(?:का|की)\s*(?:मिलान|तुलना|जाँच|जांच)/i.test(prompt) ||
