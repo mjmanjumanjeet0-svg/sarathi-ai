@@ -51,7 +51,7 @@ const secondaryRankEnd = source.indexOf("\nfunction buildNewsCrossCheckQueries",
 assert.ok(secondaryRankStart >= 0 && secondaryRankEnd > secondaryRankStart,
   "secondary candidate ranking helper must exist");
 const secondaryRankSource = source.slice(secondaryRankStart, secondaryRankEnd);
-assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 2 \|\|\s*sameBjpFiveStateAppointment\(entry\.matchedPrimary, entry\.item\)/);
+assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1 \|\|\s*sameBjpFiveStateAppointment\(entry\.matchedPrimary, entry\.item\)/);
 assert.match(secondaryRankSource, /token\.length >= 5/);
 assert.match(secondaryRankSource, /broadEvidenceTerms/);
 assert.match(secondaryRankSource, /"congress", "train", "trains", "station", "stations"/);
@@ -1501,6 +1501,14 @@ assert.ok(sparseHeadlineCandidate.some(item => item.url.endsWith("/kaani")),
   "one distinctive event-name anchor should allow a sparse RSS headline to reach original-page verification");
 assert.ok(!sparseHeadlineCandidate.some(item => item.url.endsWith("/crore")),
   "generic news terms must not qualify as a distinctive one-token discovery anchor");
+const singleAnchorAlternate = rankNewsCrossCheckCandidates([
+  { title: "Keralam Assembly passes resolution rejecting Centre delimitation bill", url: "https://indianexpress.com/story/kerala-delimitation" }
+], [
+  { title: "Kerala Assembly rejects Centre's Delimitation Bill, Congress and Left join hands",
+    url: "https://news18.com/story/kerala-delimitation" }
+], 2);
+assert.ok(singleAnchorAlternate.some(item => item.url.endsWith("/kerala-delimitation")),
+  "a single distinctive event anchor must allow alternate-headline coverage to reach original-page verification");
 assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimitation",
   "only an event-relevant candidate should reach original-page verification");
 const publisherDiversified = rankNewsCrossCheckCandidates([
