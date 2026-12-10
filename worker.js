@@ -4973,10 +4973,80 @@ export default {
       search = await searchInternet(searchQuery, env, null, { globalNews: globalNewsDigest, geographicScope: requestedNewsScope || "India" });
       newsSearchFinishedAt = isCurrentNewsQuestion ? new Date().toISOString() : null;
       const courtSearchFinishedAt = isSpecificCourtNewsQuery(userText) ? new Date().toISOString() : null;
-      const primarySearchCandidateAudit = isCurrentNewsQuestion
+      let primarySearchCandidateAudit = isCurrentNewsQuestion
         ? auditNewsSearchCandidates(userText, search.results, globalNewsDigest, requestedNewsScope || "India", requestedNewsScope === "India")
         : [];
       searchResults = filterRelevantSearchResults(userText, search.results, globalNewsDigest, requestedNewsScope || "India", isCurrentNewsQuestion && requestedNewsScope === "India");
+
+      // If Exa succeeds technically but every candidate is rejected by the
+      // strict relevance gate, do not stop at an empty result set. Run the
+      // existing zero-cost GDELT + publisher-RSS fallback once, then apply
+      // the exact same trusted-publisher and India-scope filters. This is
+      // discovery recovery only: original-page, freshness and independent-
+      // publisher verification below remain mandatory before publication.
+      let emptyPrimaryFallbackAudit = null;
+      if (
+        isCurrentNewsQuestion &&
+        searchResults.length === 0 &&
+        search.httpStatus === 200 &&
+        !search.errorCode &&
+        search.fallbackAttempted !== true
+      ) {
+        requestStage = "empty-primary-news-fallback";
+        const emptyPrimaryFallback = await searchFreeNewsFallback({
+          query: userText,
+          globalNews: globalNewsDigest,
+          geographicScope: requestedNewsScope || "India"
+        });
+        const fallbackAudit = auditNewsSearchCandidates(
+          userText,
+          emptyPrimaryFallback.results || [],
+          globalNewsDigest,
+          requestedNewsScope || "India",
+          requestedNewsScope === "India"
+        );
+        const fallbackRelevant = filterRelevantSearchResults(
+          userText,
+          emptyPrimaryFallback.results || [],
+          globalNewsDigest,
+          requestedNewsScope || "India",
+          requestedNewsScope === "India"
+        );
+        emptyPrimaryFallbackAudit = {
+          provider: emptyPrimaryFallback.provider || "GDELT + Publisher RSS",
+          attempted: true,
+          httpStatus: emptyPrimaryFallback.httpStatus ?? null,
+          errorCode: emptyPrimaryFallback.errorCode ?? null,
+          rawResultCount: emptyPrimaryFallback.rawResultCount ?? emptyPrimaryFallback.results?.length ?? 0,
+          relevantResultCount: fallbackRelevant.length,
+          candidateAudit: fallbackAudit,
+          feedDiagnostics: emptyPrimaryFallback.feedDiagnostics || [],
+          gdeltHttpStatus: emptyPrimaryFallback.gdeltHttpStatus ?? null,
+          gdeltErrorCode: emptyPrimaryFallback.gdeltErrorCode ?? null,
+          gdeltRawResultCount: emptyPrimaryFallback.gdeltRawResultCount ?? 0,
+          rssHttpStatus: emptyPrimaryFallback.rssHttpStatus ?? null,
+          rssErrorCode: emptyPrimaryFallback.rssErrorCode ?? null,
+          rssRawResultCount: emptyPrimaryFallback.rssRawResultCount ?? 0
+        };
+        if (fallbackRelevant.length) {
+          searchResults = fallbackRelevant;
+          primarySearchCandidateAudit = fallbackAudit;
+          search = {
+            ...search,
+            results: emptyPrimaryFallback.results || [],
+            rawResultCount: emptyPrimaryFallback.rawResultCount ?? emptyPrimaryFallback.results?.length ?? 0,
+            fallbackAttempted: true,
+            fallbackProvider: emptyPrimaryFallback.provider || "GDELT + Publisher RSS",
+            fallbackHttpStatus: emptyPrimaryFallback.httpStatus ?? null,
+            fallbackErrorCode: emptyPrimaryFallback.errorCode ?? null,
+            fallbackFeedDiagnostics: emptyPrimaryFallback.feedDiagnostics || [],
+            emptyPrimaryFallback: emptyPrimaryFallbackAudit,
+            warning: "Exa ने परिणाम दिए, लेकिन सभी शुरुआती उम्मीदवार प्रासंगिकता जाँच में अस्वीकृत हुए; इसलिए सार्वजनिक GDELT + प्रकाशक RSS fallback चलाया गया।"
+          };
+        } else {
+          search.emptyPrimaryFallback = emptyPrimaryFallbackAudit;
+        }
+      }
       const primarySearchRawResultCount = search.rawResultCount ?? search.results?.length ?? 0;
       const primarySearchRelevantResultCount = searchResults.length;
       if (isHistoricalQuestion) searchResults = filterHistoricalSources(userText, searchResults);
