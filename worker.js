@@ -5882,11 +5882,10 @@ export default {
         const insufficientNewsCoverage = globalNewsDigest
           ? (globalPublishers.size < 2 || globalCoverageMissing || globalIndiaCoverageMissing)
           : (searchResults.length > 0 && searchResults.length < 2);
-        if (!isSpecificCourtNewsQuery(userText) && insufficientNewsCoverage) {
-          // Keep the readable, page-verified partial articles and let the normal
-          // response builder render their original titles, Hindi translations,
-          // publication/update timestamps and direct links. Never turn a partial
-          // result into a misleading complete digest, but do not discard evidence.
+        if (!isSpecificCourtNewsQuery(userText) && globalNewsDigest && insufficientNewsCoverage) {
+          // Global-digest coverage warnings apply only to explicit India-and-world
+          // requests. Never leak the global publisher-count warning into an
+          // India-only request.
           const coverageGaps = [];
           if (globalCoverageMissing) coverageGaps.push("अंतरराष्ट्रीय कवरेज कम है");
           if (globalIndiaCoverageMissing) coverageGaps.push("भारत-केंद्रित कवरेज कम है");
@@ -5895,6 +5894,12 @@ export default {
           }
           searchWarning = "आंशिक परिणाम: " + coverageGaps.join("। ") +
             "। इसलिए इसे पूरी खबर-सूची न मानें; नीचे दी गई खबरों को केवल उपलब्ध मूल स्रोतों के आधार पर देखें।";
+        } else if (!isSpecificCourtNewsQuery(userText) && !globalNewsDigest &&
+            searchResults.length > 0 && searchResults.length < 2 && !searchWarning) {
+          // For a local/India-only digest, report the shortfall without
+          // overwriting a more precise strict-verification warning.
+          searchWarning = "आंशिक परिणाम: केवल " + searchResults.length +
+            " प्रासंगिक मूल लेख उपलब्ध हुआ; इसे पूरी खबर-सूची न मानें।";
         }
         // Fail closed before asking the language model to format stories when
         // a strict independent-confirmation request has no qualified secondary
