@@ -2208,8 +2208,10 @@ assert.match(source, /primaryArticlePages:\s*enrichedPrimaryCandidates\.map/,
   "strict news logs must list every attempted primary original-page candidate");
 assert.match(source, /secondaryCandidateAudit:\s*\[\.\.\.new Map\(\[/,
   "strict news logs must put every attempted secondary page before the bounded discovery sample");
-assert.match(source, /rejectionReason,\s*accepted:\s*rejectionReason === "योग्य स्वतंत्र पुष्टि"/,
-  "secondary candidate logs must provide an explicit accept/reject decision");
+assert.match(source, /rejectionReason,\s*accepted:\s*rejectionReason === "योग्य संबंधित रिपोर्ट — घटना\/तथ्य मिलान पास; संपादकीय स्वतंत्रता अप्रमाणित"/,
+  "secondary candidate logs must mark event/fact-matched reports without claiming editorial independence");
+assert.ok(source.includes("योग्य संबंधित रिपोर्ट — घटना/तथ्य मिलान पास; संपादकीय स्वतंत्रता अप्रमाणित"),
+  "secondary candidate audit must explicitly disclose that editorial independence is unverified");
 assert.match(source, /eventMatched,\s*accepted:/,
   "secondary candidate audit must expose same-event matching separately from page-fetch success");
 
