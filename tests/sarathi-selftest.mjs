@@ -2154,6 +2154,18 @@ assert.match(source, /Number\(item\?\.articleHttpStatus\) >= 200 && Number\(item
 assert.match(source, /Number\(item\.articleHttpStatus\) >= 200 && Number\(item\.articleHttpStatus\) < 300/,
   "cached article evidence without an HTTP status must be fetched again before use");
 
+// Final news pairs must be rebuilt against each exact primary. Never reuse
+// corroborators that may already be attached to grouped/search-result records.
+assert.match(source, /const existingQualifiedSources = new Map\(baseItems\.map\(item => \[/,
+  "final corroborator map must be initialized per accepted primary");
+const sourceMapStart = source.indexOf("const existingQualifiedSources = new Map(baseItems.map(item => [");
+const sourceMapEnd = source.indexOf("]));", sourceMapStart);
+assert.ok(sourceMapStart >= 0 && sourceMapEnd > sourceMapStart &&
+  source.slice(sourceMapStart, sourceMapEnd).includes("[]"),
+  "final corroborator map must not inherit previously attached secondary sources");
+assert.match(source, /validCrossCandidates[\s\S]{0,260}getQualifiedNewsCorroborators\(\{[\s\S]{0,160}corroboratingSources: \[candidate\]/,
+  "every secondary article must be independently tested against the exact primary story");
+
 assert.ok(source.includes("News cross-check diagnostics") &&
   source.includes("qualifiedPairs:") &&
   source.includes("qualifiedPrimaryArticles") &&
