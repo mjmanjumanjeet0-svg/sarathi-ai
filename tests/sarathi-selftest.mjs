@@ -500,7 +500,7 @@ const busyFallback = appSource.slice(busyFallbackStart, busyFallbackEnd);
 assert.match(busyFallback, /source\.title/, "news fallback must preserve the original publisher headline");
 assert.match(busyFallback, /मूल शीर्षक \(स्रोत की भाषा में\)/, "news fallback must label original headlines as source-language text");
 assert.match(busyFallback, /दूसरी रिपोर्ट मिलना अपने-आप स्वतंत्र संपादकीय पुष्टि साबित नहीं करता/, "news fallback must not imply independent-source verification");
-assert.match(busyFallback, /const diagnostics = data\.newsCrossCheckDiagnostics/, "strict unverified-news fallback must retain Worker cross-check diagnostics");
+assert.match(busyFallback, /const diagnostics = executionDiagnostics\.crossCheckDiagnostics\s*\|\|\s*data\.newsCrossCheckDiagnostics/, "strict unverified-news fallback must prefer the final nested Worker cross-check diagnostics");
 assert.match(busyFallback, /स्वतंत्र पुष्टि योग्य जोड़ियाँ/, "strict unverified-news fallback must display the independent corroboration count");
 assert.match(appSource, /data\.providerBusy !== true && data\.newsSummaryUnverified !== true && isCurrentNewsPrompt && !hasUsableInlineNewsUrl/, "unverified-news fallback must not append a second inline source list");
 assert.match(appSource, /data\.newsSummaryUnverified === true/, "unverified-news fallback must use a distinct validation message and sanitize source labels");
