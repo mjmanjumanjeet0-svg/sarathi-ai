@@ -1120,7 +1120,7 @@ const getQualifiedNewsCorroborators = new Function(
   isSameBjpElectionInChargeEvent,
   () => ({ status: "aligned" })
 );
-assert.match(source.slice(qualifiedStart, qualifiedEnd + 2), /compareNewsAuditFacts\\(item, source\\)\\.status === "aligned"/,
+assert.match(source.slice(qualifiedStart, qualifiedEnd + 2), /compareNewsAuditFacts\(item, source\)\.status === "aligned"/,
   "live corroboration must require aligned facts from both opened original article bodies");
 const eventTokenStart = source.indexOf("function normalizeNewsEventTokens(value) {");
 const eventTokenEnd = source.indexOf("\n}", eventTokenStart);
