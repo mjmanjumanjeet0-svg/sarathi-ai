@@ -45,7 +45,10 @@ const secondaryRankEnd = source.indexOf("\nfunction buildNewsCrossCheckQueries",
 assert.ok(secondaryRankStart >= 0 && secondaryRankEnd > secondaryRankStart,
   "secondary candidate ranking helper must exist");
 const secondaryRankSource = source.slice(secondaryRankStart, secondaryRankEnd);
-assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1/);
+assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 2/);
+assert.match(secondaryRankSource, /entry\.distinctiveTitle >= 1 && entry\.sharedEvidence >= 4/);
+assert.match(secondaryRankSource, /token\.length >= 7/);
+assert.match(secondaryRankSource, /token\.length >= 5/);
 assert.match(secondaryRankSource, /"visit", "visited", "message", "leader", "leaders"/);
 assert.match(source, /secondaryCandidateAudit: \[\.\.\.new Map\(\[/);
 assert.match(secondaryRankSource, /"bjp", "demand", "action", "session", "members"/);
@@ -1332,6 +1335,30 @@ const unrelatedTurnCandidate = {
 };
 assert.deepEqual(rankNewsCrossCheckCandidates([unrelatedTurnCandidate], [cyclonePrimary], 4), [],
   "a single generic shared word such as 'turn' must not qualify an unrelated secondary article");
+const bulletTrainPrimary = {
+  title: "Beyond Speed: 8 Features That Could Make India's Bullet Train Stations More Passenger-Friendly",
+  url: "https://news18.com/mumbai/bullet-train-stations-primary",
+  articleEvidence: "India's bullet train stations may include passenger-friendly features, accessibility, facilities and design."
+};
+const unrelatedMysskinCandidate = {
+  title: "Mysskin, on a 'train' of thought",
+  snippet: "Director Mysskin discusses films and his creative thought process.",
+  url: "https://thehindu.com/entertainment/mysskin-train-interview"
+};
+assert.deepEqual(rankNewsCrossCheckCandidates([unrelatedMysskinCandidate], [bulletTrainPrimary], 4), [],
+  "a generic 'train' mention must not make a film interview corroborate a bullet-train station story");
+const mpElectionPrimary = {
+  title: "SC upholds M.P. HC order unseating Congress MLA, declares BJP rival elected",
+  url: "https://thehindu.com/madhya-pradesh/election-primary",
+  articleEvidence: "Supreme Court upholds Madhya Pradesh High Court order in an election dispute involving a Congress MLA and BJP rival."
+};
+const unrelatedKarnatakaPoliticsCandidate = {
+  title: "Cow, Conversion & RSS: Karnataka's Three Battles Set To Rock Assembly With Congress, BJP At Loggerheads",
+  snippet: "Karnataka assembly politics, Congress and BJP debate several state issues.",
+  url: "https://news18.com/karnataka/assembly-politics"
+};
+assert.deepEqual(rankNewsCrossCheckCandidates([unrelatedKarnatakaPoliticsCandidate], [mpElectionPrimary], 4), [],
+  "shared party names alone must not link Karnataka politics to a Madhya Pradesh election judgment");
 const singleAnchorCandidate = {
   title: "Kaani update issued by meteorological office",
   snippet: "Cyclone Kaani formed over East Equatorial Ocean and may intensify.",
