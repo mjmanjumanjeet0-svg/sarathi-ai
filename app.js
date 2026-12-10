@@ -1400,7 +1400,7 @@ async function sendMessage(text) {
       const diagnostics = data.newsCrossCheckDiagnostics ||
         executionDiagnostics.crossCheckDiagnostics || executionDiagnostics;
       const qualifiedPairCount = Number(
-        diagnostics.qualifiedPrimaryArticles ?? diagnostics.qualifiedPairs ?? 0
+        diagnostics.qualifiedPrimaryArticles || diagnostics.qualifiedPairs || 0
       );
       // Preserve the Worker-formatted partial digest when at least one story
       // has a final, page-read, independent corroborator. Only use the
