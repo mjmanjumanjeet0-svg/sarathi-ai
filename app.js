@@ -1675,7 +1675,7 @@ async function sendMessage(text) {
       if (Array.isArray(diagnostics.articlePages) && diagnostics.articlePages.length) {
         cleanAnswer += "\n\nमुख्य लेखों के मूल पेज का विवरण:";
         for (const [index, item] of diagnostics.articlePages.entries()) {
-          cleanAnswer += "\nमुख्य लेख " + (index + 1) + ": " + (item.title || "शीर्षक उपलब्ध नहीं") +
+          cleanAnswer += "\nमुख्य लेख " + (index + 1) + ": " + (item.title || item.pageTitle || "शीर्षक उपलब्ध नहीं") +
             "\nप्रकाशक: " + (item.publisher || "उपलब्ध नहीं") +
             "\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं") +
             "\nHTTP: " + (item.httpStatus ?? "उपलब्ध नहीं") +
