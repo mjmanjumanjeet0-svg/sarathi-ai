@@ -1427,6 +1427,7 @@ const rankedCandidates = rankNewsCrossCheckCandidates([
   { title: "Local cricket tournament results", url: "https://bbc.com/sport/cricket" }
 ], [
   { title: "AAP seeks Lok Sabha MP's disqualification for cross-voting in favour of Delimitation Bill",
+    snippet: "AAP alleges cross-voting by MPs during the Delimitation Bill vote.",
     url: "https://hindustantimes.com/politics/aap-delimitation-primary" }
 ], 2);
 assert.equal(rankedCandidates[0].url, "https://thehindu.com/politics/aap-delimitation",
