@@ -239,7 +239,7 @@ function escapeHTML(value) {
 
 function formatAuditUrl(value) {
   return String(value || "")
-    .replace(/(?:\\n|\/n|\\\/n)HTTP:\s*\d+[\s\S]*$/i, "")
+    .replace(/(?:\n|\/n|\\\/n)HTTP:\s*\d+[\s\S]*$/i, "")
     .replace(/[\r\n].*$/s, "")
     .trim();
 }
@@ -261,7 +261,7 @@ function formatInline(text) {
   return safe;
 }
 function formatText(raw) {
-  const normalizedRaw = String(raw || "").replace(/\\n/g, "\n").replace(/\r/g, "");
+  const normalizedRaw = String(raw || "").replace(/\n/g, "\n").replace(/\r/g, "");
   const lines = normalizedRaw.split("\n");
   const output = [];
   let listType = null;
@@ -1572,7 +1572,7 @@ async function sendMessage(text) {
               " | संख्या: " + (pair.sharedTokenCount ?? 0) +
               " | समानता: " + (pair.overlapPercent ?? 0) + "%";
           } else {
-            cleanAnswer += "\n\\nसबसे नज़दीकी घटना-मिलान: कोई शीर्षक-जोड़ी दर्ज नहीं हुई।";
+            cleanAnswer += "\n\nसबसे नज़दीकी घटना-मिलान: कोई शीर्षक-जोड़ी दर्ज नहीं हुई।";
           }
           if (Array.isArray(diagnostics.crossCheckTargetTitles) && diagnostics.crossCheckTargetTitles.length) {
             cleanAnswer += "\nमुख्य खबरों के जाँच लक्ष्य: " + diagnostics.crossCheckTargetTitles.join(" || ");
@@ -1773,27 +1773,27 @@ async function sendMessage(text) {
       // rejected before a page fetch. Field aliases support both audit schemas
       // used by the current Worker pipeline.
       if (Array.isArray(diagnostics.secondaryCandidateAudit) && diagnostics.secondaryCandidateAudit.length) {
-        cleanAnswer += "\\n\\nदूसरे स्रोत के सभी उम्मीदवारों का विस्तृत ऑडिट:";
+        cleanAnswer += "\n\nदूसरे स्रोत के सभी उम्मीदवारों का विस्तृत ऑडिट:";
         for (const [index, item] of diagnostics.secondaryCandidateAudit.entries()) {
           const relevanceAccepted = item.relevanceAccepted ?? item.relevant;
           const pageFetchAttempted = item.pageFetchAttempted ?? item.ranked;
           const eventMatch = item.eventMatchedPrimary || item.matchedPrimaryTitle || item.matchedPrimary || null;
           const accepted = item.qualified ?? item.accepted;
-          cleanAnswer += "\\nउम्मीदवार " + (index + 1) + ": " + (item.title || item.searchTitle || "शीर्षक उपलब्ध नहीं") +
-            "\\nप्रकाशक: " + (item.publisher || "अज्ञात") +
-            "\\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं") +
+          cleanAnswer += "\nउम्मीदवार " + (index + 1) + ": " + (item.title || item.searchTitle || "शीर्षक उपलब्ध नहीं") +
+            "\nप्रकाशक: " + (item.publisher || "अज्ञात") +
+            "\nURL: " + (formatAuditUrl(item.url) || "उपलब्ध नहीं") +
             " | प्रासंगिक: " + (relevanceAccepted === undefined ? "जाँचा नहीं" : relevanceAccepted ? "हाँ" : "नहीं") +
             " | Fetch चयन: " + (pageFetchAttempted === undefined ? "जाँचा नहीं" : pageFetchAttempted ? "हाँ" : "नहीं") +
             " | HTTP: " + (item.httpStatus ?? "नहीं खुला") +
             " | पेज: " + (item.fetchStatus || "NOT_FETCHED") +
             " | लेख पढ़ा: " + (item.articleRead === true ? "हाँ" : "नहीं") +
             " | पाठ: " + (item.evidenceLength ?? "—") +
-            "\\nपेज शीर्षक: " + (item.pageTitle || "उपलब्ध नहीं") +
+            "\nपेज शीर्षक: " + (item.pageTitle || "उपलब्ध नहीं") +
             " | शीर्षक मिलान: " + (item.titleMatched === null ? "जाँचा नहीं" : item.titleMatched ? "हाँ" : "नहीं") +
-            "\\nघटना-मिलान: " + (eventMatch || (item.eventMatched ? "हाँ" : "नहीं")) +
+            "\nघटना-मिलान: " + (eventMatch || (item.eventMatched ? "हाँ" : "नहीं")) +
             " | योग्य: " + (accepted === undefined ? "जाँचा नहीं" : accepted ? "हाँ" : "नहीं") +
-            "\\nमिलान वाली प्राथमिक खबर: " + (item.matchedPrimaryTitle || item.matchedPrimaryPublisher || "कोई नहीं") +
-            "\\nअस्वीकृति/स्थिति: " + (item.rejectionReason || "कारण उपलब्ध नहीं") +
+            "\nमिलान वाली प्राथमिक खबर: " + (item.matchedPrimaryTitle || item.matchedPrimaryPublisher || "कोई नहीं") +
+            "\nअस्वीकृति/स्थिति: " + (item.rejectionReason || "कारण उपलब्ध नहीं") +
             " | त्रुटि: " + (item.errorCode || "कोई नहीं");
         }
       }
