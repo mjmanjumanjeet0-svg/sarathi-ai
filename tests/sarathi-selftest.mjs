@@ -2480,4 +2480,8 @@ assert.match(appSource, /प्रति-प्राथमिक सटीक �
   "UI must render granular per-primary gate diagnostics");
 assert.match(appSource, /शीर्षक साझा संकेत:/,
   "UI must render shared title and body evidence anchors");
+assert.match(source, /"जोड़ी-जाँच: "[\s\S]{0,700}bestPairDiagnosis\.checks/,
+  "technical audit log must print granular pair gate results and failed checks");
+assert.match(source, /bestPairDiagnosis\.factStatus[\s\S]{0,180}bestPairDiagnosis\.factReason/,
+  "technical audit log must include fact comparison status and reason");
 
