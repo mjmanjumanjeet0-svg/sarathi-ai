@@ -1,6 +1,12 @@
 name: Sarathi From-Scratch Model Smoke Test
 
 on:
+  push:
+    branches:
+      - feat/sarathi-from-scratch-model
+    paths:
+      - "docs/sarathi-from-scratch/**"
+      - ".github/workflows/sarathi-from-scratch.yml"
   pull_request:
     paths:
       - "docs/sarathi-from-scratch/**"
