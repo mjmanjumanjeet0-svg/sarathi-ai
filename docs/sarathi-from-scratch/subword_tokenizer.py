@@ -47,16 +47,22 @@ class BPETokenizer:
             raise ValueError("vocab_size must be at least 2")
         words = []
         alphabet = set()
+        fixed_tokens = set()
         for kind, token in _segments(text):
             if kind == "word":
                 units = _graphemes(token)
                 if units:
                     words.append(units)
                     alphabet.update(units)
+            else:
+                fixed_tokens.add(token)
         if not alphabet:
             raise ValueError("training text must contain at least one word character")
+        minimum_vocab = 1 + len(alphabet) + len(fixed_tokens)
+        if minimum_vocab > vocab_size:
+            raise ValueError(f"vocab_size must be at least {minimum_vocab} for this corpus")
         merges: list[tuple[str, str]] = []
-        target_merges = max(0, vocab_size - 1 - len(alphabet))
+        target_merges = vocab_size - minimum_vocab
         for _ in range(target_merges):
             counts: dict[tuple[str, str], int] = {}
             for units in words:
@@ -83,6 +89,7 @@ class BPETokenizer:
                 new_words.append(row)
             words = new_words
         pieces = sorted(alphabet)
+        pieces.extend(sorted(fixed_tokens))
         pieces.extend(sorted({a + b for a, b in merges}))
         # Stable unique vocabulary; index zero is reserved for unknown input.
         vocab = [UNK_TOKEN] + list(dict.fromkeys(pieces))
