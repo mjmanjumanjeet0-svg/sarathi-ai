@@ -122,6 +122,36 @@ def main() -> None:
         if "Mean next-token loss:" not in evaluated.stdout:
             raise AssertionError("Evaluation did not report a loss.")
 
+        qa_data = Path(temp) / "qa_eval.jsonl"
+        qa_record = {
+            "id": "hindi-basics-001",
+            "topic": "language",
+            "language": "Hindi",
+            "question": "भाषा मॉडल क्या करता है?",
+            "reference_answer": "यह संदर्भ के आधार पर अगले टोकन का अनुमान लगाता है।",
+            "source_name": "Sarathi project-authored test fixture",
+            "source_url_or_location": "temporary smoke-test fixture",
+            "license_or_permission": "Original project-authored test fixture",
+        }
+        import json
+        qa_data.write_text(json.dumps(qa_record, ensure_ascii=False) + "\\n", encoding="utf-8")
+        qa_check = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "validate_qa_dataset.py"),
+                "--data",
+                str(qa_data),
+                "--training-data",
+                str(ROOT / "sample_data.txt"),
+            ],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        if "Evaluation dataset structure passed." not in qa_check.stdout:
+            raise AssertionError("QA evaluation dataset validation did not pass.")
+
     print("Sarathi from-scratch smoke test passed.")
 
 
