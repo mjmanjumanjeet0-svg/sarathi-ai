@@ -2217,8 +2217,17 @@ assert.match(source, /if \(isNewsAuditDiagnosticsQuery\(userText\)\)[\s\S]*?news
 
 assert.ok(source.includes("if (isCurrentNewsQuestion &&") &&
   source.includes("requestsIndependentNewsConfirmation(userText)") &&
-  source.includes("!strictNewsHasQualifiedCorroboration"),
-  "strict independent-confirmation requests with no qualified secondary publisher must return before AI formatting and repair");
+  source.includes("!strictNewsHasQualifiedCorroboration") &&
+  source.includes("!hasMixedNewsAndNonNewsQuestions"),
+  "strict no-corroboration early return must remain limited to news-only prompts");
+assert.match(source, /if \(!searchResults\.length && !hasMixedNewsAndNonNewsQuestions\)/,
+  "empty-news early return must not suppress non-news answers in a mixed prompt");
+assert.match(source, /const isCurrentNewsReply = wantsSearch && isCurrentNewsQuery\(userText\) && !hasMixedNewsAndNonNewsQuestions/,
+  "mixed prompts must use the general answer path rather than the news-only JSON formatter");
+assert.match(source, /समाचार सत्यापन स्थिति:[\s\S]{0,260}बाकी सभी गैर-समाचार प्रश्नों के उत्तर/,
+  "the model must receive the news verification outcome while still answering the remaining questions");
+assert.match(source, /const hasMixedNewsAndNonNewsQuestions = isCurrentNewsQuery\(userText\)[\s\S]{0,160}length >= 2/,
+  "numbered mixed news and non-news prompts must be detected");
 assert.match(source, /if \(requestsIndependentNewsConfirmation\(userText\)\) \{[\s\S]{0,500}searchResults = finalQualifiedItems/,
   "strict requests must pass only fully corroborated primary stories to the answer formatter");
 assert.match(source, /strictVerifiedPrimaryArticles/,
