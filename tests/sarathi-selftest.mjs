@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 // Load the exact Worker source without changing its Cloudflare module format.
 const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
 const appSource = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const wranglerSource = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
 
 // Publisher titles may contain nested HTML entities after RSS/page extraction.
 const cleanTextStart = source.indexOf("function cleanText(value) {");
@@ -76,6 +77,16 @@ assert.match(secondaryRankSource, /!entry\.duplicatePrimaryUrl/);
 assert.match(secondaryRankSource, /entry\.matchedPrimary/);
 // Both the Worker root and the documented /health path expose the public health check.
 assert.ok(source.includes('(url.pathname === "/" || url.pathname === "" || url.pathname === "/health")'), "GET and HEAD health check must be available at /health as well as root");
+
+// Cloudflare Workers AI is an optional open-weights fallback, never the primary paid path.
+assert.match(source, /const CLOUDFLARE_AI_MODEL = "@cf\/zai-org\/glm-4\.7-flash"/,
+  "Cloudflare fallback must use the selected open-weights multilingual model");
+assert.match(source, /env\.AI\.run\(CLOUDFLARE_AI_MODEL/,
+  "Cloudflare AI binding must be used only by the explicit fallback path");
+assert.match(source, /!isCurrentNewsReply \|\| searchResults\.length > 0/,
+  "current-news fallback must never generate a digest without retrieved sources");
+assert.match(wranglerSource, /\[ai\]\s*binding = "AI"/,
+  "production Wrangler configuration must expose the Workers AI binding");
 
 // Groq reasoning controls are model-specific: GPT-OSS rejects reasoning_format.
 assert.match(source, /model\.startsWith\("openai\/gpt-oss-"\)[\s\S]*include_reasoning: false[\s\S]*reasoning_format: "hidden"/, "GPT-OSS must use include_reasoning=false while non-GPT-OSS reasoning models use reasoning_format=hidden");

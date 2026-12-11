@@ -9,3 +9,6 @@ simple = { limit = 10, period = 60 }
 
 [previews.ai]
 binding = "AI"
+
+[ai]
+binding = "AI"

@@ -9,6 +9,8 @@ const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_MODEL = "openai/gpt-oss-20b";
 // Secondary Groq model with its own model-specific rate-limit bucket.
 const GROQ_FALLBACK_MODEL = "qwen/qwen3.8-27b";
+// Cloudflare-hosted open-weights fallback; bounded by the Workers AI free daily allocation.
+const CLOUDFLARE_AI_MODEL = "@cf/zai-org/glm-4.7-flash";
 const SESSION_SECONDS = 12 * 60 * 60;
 
 // The web app and Android WebView both load from this GitHub Pages origin.
@@ -6832,6 +6834,43 @@ export default {
           if (fallbackResponse.ok) activeGroqModel = GROQ_FALLBACK_MODEL;
         } catch (error) {
           console.warn("General chat secondary-model retry failed", error?.name || "unknown");
+        }
+      }
+
+      // Use the Cloudflare-hosted open-weights model only after Groq returns a
+      // retryable HTTP failure. Keep strict-news generation source-bound.
+      if (!groqResponse.ok &&
+          env.AI &&
+          [429, 500, 502, 503, 504].includes(groqResponse.status) &&
+          (!isCurrentNewsReply || searchResults.length > 0)) {
+        const cloudflareAiMessages = isCurrentNewsReply
+          ? [{
+              role: "user",
+              content: "सवाल: " + userText +
+                "\n\nकेवल इन वास्तविक खोज परिणामों का हिंदी सार वैध JSON object में दो। तथ्य या लिंक मत गढ़ो।\n\n" +
+                buildCompactNewsSourceContext(searchResults, isFiveCategoryNewsQuery(userText), userText, requestedNewsScope || "India", isGlobalNewsQuery(userText))
+            }]
+          : safeMessages.slice(-8);
+        try {
+          const cloudflareAiResult = await env.AI.run(CLOUDFLARE_AI_MODEL, {
+            messages: [
+              { role: "system", content: isCurrentNewsReply ? compactNewsSystemPrompt : systemPrompt },
+              ...cloudflareAiMessages
+            ],
+            temperature: 0.3,
+            max_tokens: isCurrentNewsReply ? 2200 : 6000,
+            ...(isCurrentNewsReply ? { response_format: { type: "json_object" } } : {})
+          });
+          if (!cloudflareAiResult?.choices?.[0]?.message?.content) {
+            throw new Error("Cloudflare AI returned no assistant content");
+          }
+          groqResponse = new Response(JSON.stringify(cloudflareAiResult), {
+            status: 200,
+            headers: { "Content-Type": "application/json" }
+          });
+          activeGroqModel = CLOUDFLARE_AI_MODEL;
+        } catch (error) {
+          console.warn("Cloudflare AI fallback failed", error?.name || "unknown");
         }
       }
 
