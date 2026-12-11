@@ -215,7 +215,7 @@ function solveDiscountQuestion(text) {
 }
 function solveBasicArithmetic(text) {
   const input = String(text || "").replace(/,/g, "");
-  const match = input.match(/(?:^|[^0-9])([0-9]+(?:[.][0-9]+)?(?:[ ]*[-+−×*÷/][ ]*[0-9]+(?:[.][0-9]+)?)+)(?=$|[^0-9])/);
+  const match = input.trim().match(/^([0-9]+(?:[.][0-9]+)?(?:[ ]*[-+−×*÷/][ ]*[0-9]+(?:[.][0-9]+)?)+)$/);
   if (!match) return null;
   const expression = match[1].replace(/[ ]+/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
   const tokens = expression.match(/[0-9]+(?:[.][0-9]+)?|[()+*/-]/g) || [];
@@ -6597,9 +6597,9 @@ export default {
       // userText is already validated against the 12,000-character request limit above.
       // Carry chat history only when the newest question explicitly refers to it.
       // Otherwise old news/search failures can contaminate an unrelated answer.
-      const refersToPriorContext = /(?:इसका|इसकी|इसका मतलब|उसका|उसकी|उसके|पहले वाला|पिछला जवाब|ऊपर बताया|उसी के बारे|इसके बारे|उसके बारे|फिर से|और बताओ|आगे बताओ|continue|that answer|previous answer|above|it|this)/i.test(latestUserText);
+      const refersToPriorContext = /(?:इसका|इसकी|इसका मतलब|उसका|उसकी|उसके|पहले वाला|पिछला जवाब|ऊपर बताया|ऊपर भेजा|उपर बताया|उपर भेजा|ऊपर का|उपर का|उसी के बारे|इसके बारे|उसके बारे|फिर से|और बताओ|आगे बताओ|सबका उत्तर|सबके उत्तर|सभी का उत्तर|सभी प्रश्न|सारे प्रश्न|सभी सवाल|सारे सवाल|जो प्रश्न भेजा|जो सवाल भेजा|कितने प्रश्न|कितने सवाल|continue|that answer|previous answer|above|it|this)/i.test(latestUserText);
       const history = refersToPriorContext
-        ? validMessages.slice(Math.max(0, latestUserIndex - 2), latestUserIndex)
+        ? validMessages.slice(Math.max(0, latestUserIndex - 4), latestUserIndex)
         : [];
       let historyBudget = 4500;
       const safeHistory = [];
