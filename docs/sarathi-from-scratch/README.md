@@ -93,6 +93,22 @@ python validate_qa_dataset.py --data qa_eval.jsonl --training-data train.txt --t
 
 The topic and language registries are planning aids, not factual datasets. When `--language-catalog` is supplied, each record must use a valid language ID, the matching language name, `review_status: "reviewed"`, and a named reviewer. Pending or rejected records are blocked from evaluation. The validator also checks required fields, duplicate IDs/questions, topic IDs against the registry, and simple verbatim overlap. It cannot confirm that answers are true, that permissions are legally adequate, or that a model answers correctly. Have a knowledgeable person review every reference answer and source before use. Keep evaluation questions and answers held out from training.
 
+## Human-rated answer quality report
+
+After running the model on a held-out question set, save each generated answer with human ratings in a separate UTF-8 JSONL file. Each record needs `id`, `topic`, `language`, `language_id`, `generated_answer`, `review_status: "reviewed"`, `reviewer`, and integer scores from 0 to 2 for `correctness_score`, `language_quality_score`, and `clarity_score`.
+
+- 0 = not acceptable
+- 1 = partly acceptable / needs improvement
+- 2 = acceptable
+
+Generate a report grouped by language and topic:
+
+```bash
+python evaluate_human_ratings.py --data answer_ratings.jsonl --output answer_quality_report.json
+```
+
+The report includes sample counts, mean scores for each dimension, and the percentage of answers rated at least 1 in all dimensions. It does not automatically grade answers or verify truth. Use qualified fluent reviewers, a shared rubric, and enough held-out examples; never interpret a small sample as proof of broad language capability.
+
 ## Multilingual coverage plan
 
 The planned language/script inventory is in `multilingual_catalog.json`. It includes Indian and international languages and marks each entry as either a basic tokenizer smoke-test target or planned work.
