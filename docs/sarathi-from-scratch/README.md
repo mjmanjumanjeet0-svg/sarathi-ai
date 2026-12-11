@@ -104,3 +104,20 @@ The default model has a small number of parameters (not billions). Increasing pa
 This prototype is isolated under `docs/sarathi-from-scratch/`. It does not modify the existing Sarathi web app, Worker, Android app, deployment settings, login, chat history, or news verification. Do not connect it to production until it has been reviewed, tested, and its resource requirements are understood.
 
 For any real deployment, add dataset provenance/licensing checks, evaluation, abuse/safety tests, rate limits, and clear uncertainty handling. Never use generated text as verified news or factual evidence.
+
+## Hindi topic-wise knowledge plan
+
+A starter topic registry is provided in `topic_catalog.json`. It lists broad school-level areas (Hindi, mathematics, science, history, geography, civics, and general knowledge) and explicitly separates training, validation, and question/answer evaluation data.
+
+Use `qa_eval.example.jsonl` as a format example only. It is a tiny project-authored demonstration, not a meaningful benchmark or knowledge corpus. Replace or extend it only with human-reviewed questions and answers whose sources and reuse permissions have been checked.
+
+Recommended workflow for each topic:
+
+1. Collect only age-appropriate material whose reuse terms or written permission have been checked.
+2. Record the exact source, collection date, language, topic, and permission in its manifest.
+3. Remove duplicates and keep near-duplicates under review.
+4. Split source material into training and genuinely separate validation sets before training.
+5. Prepare a separate human-reviewed question/answer set for evaluation; do not train on it.
+6. Review factual correctness, clarity, ambiguity, and source freshness before accepting results.
+
+The current topic registry is a planning aid. It does not add factual knowledge to the model and does not automatically fetch or approve any source.
