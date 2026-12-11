@@ -91,6 +91,22 @@ def main() -> None:
         if "Training completed" in train.stdout:
             raise AssertionError("Unexpected legacy output marker.")
 
+        resumed = subprocess.run(
+            [
+                sys.executable, str(ROOT / "train.py"),
+                "--data", str(ROOT / "sample_data.txt"),
+                "--validation-data", str(heldout),
+                "--eval-interval", "2", "--steps", "5",
+                "--batch-size", "2", "--seq-len", "32",
+                "--checkpoint", str(checkpoint), "--resume",
+            ],
+            cwd=ROOT, text=True, capture_output=True, check=True,
+        )
+        if "Resuming from step: 3" not in resumed.stdout:
+            raise AssertionError("Training did not resume from the saved step.")
+        if "step 5/5" not in resumed.stdout:
+            raise AssertionError("Resumed training did not reach the target step.")
+
         generated = subprocess.run(
             [
                 sys.executable,
