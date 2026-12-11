@@ -29,7 +29,7 @@ Create a provenance manifest using `data_manifest.example.json`, then run:
 python validate_corpus.py --data data.txt --manifest data_manifest.json
 ```
 
-The manifest records where the text came from and its license or permission. The checker reports basic encoding, duplication, and corpus-size indicators. A passing check does not itself establish that a license is legally sufficient; verify the source terms and permissions before training.
+The manifest records where the text came from and its license or permission. The checker reports corpus size, line/token duplication, token diversity, whitespace, longest-line, and encoding indicators. These are diagnostics, not a quality certificate. A passing check does not itself establish that a license is legally sufficient; verify the source terms and permissions before training.
 
 ## Train
 Place UTF-8 training text in `data.txt` (more clean, licensed, high-quality text generally helps). The file should contain substantially more text than a few example sentences.
