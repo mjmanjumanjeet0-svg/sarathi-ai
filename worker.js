@@ -3485,6 +3485,11 @@ function isNewsItemWithinRequestedScope(item, scope) {
 function isWorldNewsItem(item) {
   return isNewsItemWithinRequestedScope(item, "world");
 }
+function countNumberedPromptItems(text) {
+  // Accept conventional numbering (1., 2), etc.) and labels such as Q1:, Q2:.
+  return (String(text || "").match(/(?:^|\n)\s*(?:Q\s*)?\d+\s*[:.)]\s+/gi) || []).length;
+}
+
 function isCurrentNewsQuery(text) {
   const value = String(text || "");
   return isGlobalNewsQuery(value) || /(?:पिछले|गत|last)\s*48\s*(?:घंटों?|घंटे|hours?).{0,110}(?:खबर|समाचार|न्यूज़|न्यूज|news)|(?:ताज़ा|ताजा|मुख्य|प्रमुख).{0,35}खबर|आज.{0,60}(?:खबर|समाचार)|(?:latest|breaking|current)\s+news|today.?s\s+news|समाचार/i.test(value);
@@ -4692,7 +4697,7 @@ export default {
     // When a numbered prompt combines ordinary questions with current-news verification,
     // a failed news check must not replace the answers to the other questions.
     const hasMixedNewsAndNonNewsQuestions = isCurrentNewsQuery(userText) &&
-      (userText.match(/(?:^|\n)\s*\d+[.)]\s+/g) || []).length >= 2;
+      countNumberedPromptItems(userText) >= 2;
 
     const dateTime = getIndiaDateTime();
 
