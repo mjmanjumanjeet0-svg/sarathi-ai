@@ -26,7 +26,7 @@ def _segments(text: str) -> list[tuple[str, str]]:
     for token in tokenize(text):
         if token.isspace():
             kind = "space"
-        elif token and (unicodedata.category(token[0]).startswith(("L", "M", "N"))):
+        elif token and unicodedata.category(token[0]).startswith(("L", "M", "N")):
             kind = "word"
         else:
             kind = "other"
@@ -36,10 +36,25 @@ def _segments(text: str) -> list[tuple[str, str]]:
 
 class BPETokenizer:
     def __init__(self, merges: list[tuple[str, str]], vocab: list[str]):
-        self.merges = [tuple(pair) for pair in merges]
+        if not vocab or vocab[0] != UNK_TOKEN:
+            raise ValueError("vocabulary must reserve <unk> at index zero")
+        if any(not isinstance(piece, str) or not piece for piece in vocab):
+            raise ValueError("vocabulary entries must be non-empty strings")
+        if len(set(vocab)) != len(vocab):
+            raise ValueError("vocabulary entries must be unique")
+        checked_merges = []
+        for pair in merges:
+            if (not isinstance(pair, (list, tuple)) or len(pair) != 2
+                    or any(not isinstance(part, str) or not part for part in pair)):
+                raise ValueError("each merge must contain exactly two non-empty strings")
+            checked_merges.append((pair[0], pair[1]))
+        vocab_set = set(vocab)
+        for left, right in checked_merges:
+            if left not in vocab_set or right not in vocab_set or left + right not in vocab_set:
+                raise ValueError("merge components and result must exist in vocabulary")
+        self.merges = checked_merges
         self.vocab = list(vocab)
         self.stoi = {piece: i for i, piece in enumerate(self.vocab)}
-        self.ranks = {pair: rank for rank, pair in enumerate(self.merges)}
 
     @classmethod
     def train(cls, text: str, vocab_size: int = 512) -> "BPETokenizer":
@@ -91,7 +106,6 @@ class BPETokenizer:
         pieces = sorted(alphabet)
         pieces.extend(sorted(fixed_tokens))
         pieces.extend(sorted({a + b for a, b in merges}))
-        # Stable unique vocabulary; index zero is reserved for unknown input.
         vocab = [UNK_TOKEN] + list(dict.fromkeys(pieces))
         return cls(merges, vocab)
 
@@ -102,13 +116,12 @@ class BPETokenizer:
                 ids.append(self.stoi.get(token, 0))
                 continue
             units = _graphemes(token)
-            for pair in self.merges:
-                merged = pair[0] + pair[1]
+            for left, right in self.merges:
                 row = []
                 i = 0
                 while i < len(units):
-                    if i + 1 < len(units) and (units[i], units[i + 1]) == pair:
-                        row.append(merged)
+                    if i + 1 < len(units) and (units[i], units[i + 1]) == (left, right):
+                        row.append(left + right)
                         i += 2
                     else:
                         row.append(units[i])
@@ -118,7 +131,12 @@ class BPETokenizer:
         return ids
 
     def decode(self, token_ids: list[int]) -> str:
-        return "".join(self.vocab[index] for index in token_ids)
+        pieces = []
+        for index in token_ids:
+            if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(self.vocab):
+                raise ValueError(f"invalid token id: {index!r}")
+            pieces.append(self.vocab[index])
+        return "".join(pieces)
 
     def to_dict(self) -> dict:
         return {"format": "sarathi-bpe-v1", "merges": [list(p) for p in self.merges],
@@ -131,6 +149,8 @@ class BPETokenizer:
     @classmethod
     def load(cls, path: str | Path) -> "BPETokenizer":
         data = json.loads(Path(path).read_text(encoding="utf-8"))
-        if data.get("format") != "sarathi-bpe-v1" or not isinstance(data.get("merges"), list):
+        if not isinstance(data, dict) or data.get("format") != "sarathi-bpe-v1":
             raise ValueError("unsupported tokenizer file")
+        if not isinstance(data.get("merges"), list) or not isinstance(data.get("vocab"), list):
+            raise ValueError("tokenizer file must contain merge and vocabulary lists")
         return cls(data["merges"], data["vocab"])
