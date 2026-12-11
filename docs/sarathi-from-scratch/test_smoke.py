@@ -11,6 +11,20 @@ ROOT = Path(__file__).resolve().parent
 
 
 def main() -> None:
+    tokenizer_check = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from tokenizer import tokenize; assert tokenize('किताबें पढ़ना') == ['किताबें', ' ', 'पढ़ना']; print('Hindi tokenizer check passed.')",
+        ],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    if "Hindi tokenizer check passed." not in tokenizer_check.stdout:
+        raise AssertionError("Hindi tokenizer check did not pass.")
+
     with tempfile.TemporaryDirectory(prefix="sarathi-model-test-") as temp:
         checkpoint = Path(temp) / "sarathi_test.pt"
         train = subprocess.run(
@@ -97,7 +111,7 @@ def main() -> None:
             capture_output=True,
             check=True,
         )
-        if "Mean next-character loss:" not in evaluated.stdout:
+        if "Mean next-token loss:" not in evaluated.stdout:
             raise AssertionError("Evaluation did not report a loss.")
 
     print("Sarathi from-scratch smoke test passed.")
