@@ -1050,7 +1050,8 @@ function buildBoundedChatMessages(messages, maxTotalChars = 16000) {
   let remaining = Math.max(0, maxTotalChars - latest.length);
   for (let i = history.length - 1; i >= 0 && remaining > 0; i--) {
     const item = history[i];
-    const content = item.content.trim().slice(-Math.min(650, remaining));
+    // Preserve the start of earlier turns so the original questions/context survive.
+    const content = item.content.trim().slice(0, Math.min(1800, remaining));
     if (!content) continue;
     kept.unshift({ role: item.role, content });
     remaining -= content.length;
@@ -1341,7 +1342,8 @@ async function sendMessage(text) {
   // or stable basic facts such as India's capital.
   const isStableGeneralKnowledge = /(?:भारत|india).{0,18}(?:राजधानी|capital)|(?:राजधानी|capital).{0,18}(?:भारत|india)/i.test(prompt);
   const isTinyFollowUp = prompt.trim().length <= 8 && !needsCurrentInfo && !explicitlyRequestsWebSearch(prompt);
-  const isBasicArithmetic = /[0-9][0-9,.]*[ ]*[-+−×*÷/][ ]*[0-9]/.test(prompt);
+  // Only a standalone expression is local arithmetic; mixed prompts may also need web search.
+  const isBasicArithmetic = /^\\s*[0-9]+(?:[.][0-9]+)?(?:[ ]*[-+−×*÷/][ ]*[0-9]+(?:[.][0-9]+)?)+\\s*$/.test(prompt);
   // Never search merely because the web toggle was left on.
   // Search only when the user explicitly asks for the internet, or a current fact is needed.
   const isBasicLearningQuestion = /(?:विज्ञान की उत्पत्ति|मानव शरीर|कंकाल|के बारे में (?:बताओ|जानकारी)|की जानकारी दो|क्या है|कौन थे|कौन थे\?|जीवन मंत्र|गांधी जी|गौतम बुद्ध|बुध ग्रह|समझाओ|परिभाषा|इतिहास बताओ)/i.test(prompt);
