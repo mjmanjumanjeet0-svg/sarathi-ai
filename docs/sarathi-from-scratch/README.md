@@ -182,3 +182,22 @@ These tests check that future input tokens cannot affect earlier-position logits
 ```bash
 python test_smoke.py
 ```
+
+
+## Isolated BPE tokenizer experiment
+
+A side-by-side, dependency-free byte-pair-encoding (BPE) tokenizer experiment is available in `subword_tokenizer.py`. It is deliberately **not connected to the Transformer model**: changing tokenization changes vocabulary IDs and model embeddings, so the model must be trained from scratch with the selected tokenizer.
+
+Run the focused checks:
+
+```bash
+python test_subword_tokenizer.py
+```
+
+Compare the existing word tokenizer with BPE using a genuinely separate held-out text file:
+
+```bash
+python tokenizer_benchmark.py --train train.txt --test heldout.txt --vocab-size 512
+```
+
+The benchmark reports token counts and unknown-token counts only. It is not a language-understanding score. The BPE prototype keeps combining marks attached to preceding characters and preserves whitespace and punctuation in round-trip tests. Its simple Unicode segmentation is an educational baseline, not a complete linguistic grapheme-cluster implementation. Do not replace the baseline tokenizer or claim Bhojpuri/Maithili support until larger rights-cleared corpora and fluent human evaluations show an improvement.
