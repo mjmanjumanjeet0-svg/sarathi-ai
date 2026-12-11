@@ -90,6 +90,18 @@ python validate_qa_dataset.py --data qa_eval.jsonl --training-data train.txt --t
 
 The topic registry is a planning aid, not a factual dataset. The validator checks required fields, duplicate IDs/questions, supported language labels, topic IDs against the registry, and simple verbatim overlap. It cannot confirm that answers are true, that permissions are legally adequate, or that a model answers correctly. Have a knowledgeable person review every reference answer and source before use. Keep evaluation questions and answers held out from training.
 
+## Multilingual coverage plan
+
+The planned language/script inventory is in `multilingual_catalog.json`. It includes Indian and international languages and marks each entry as either a basic tokenizer smoke-test target or planned work.
+
+The smoke test checks that the tokenizer can preserve sample text from Devanagari, Latin, Bengali, Tamil, Gurmukhi, and Arabic-derived Urdu script. This is only a Unicode/token-boundary check. It does **not** prove that the model understands, translates, reads, or writes those languages well. In particular, right-to-left display must also be tested in the eventual app UI.
+
+Before claiming support for any language:
+1. Obtain age-appropriate, rights-cleared training text for that language.
+2. Create a separate held-out evaluation set and human-reviewed questions.
+3. Have fluent reviewers assess grammar, meaning, spelling, and cultural context.
+4. Measure results independently for each language and disclose weak areas.
+
 ## Architecture
 - Unicode-aware word/whitespace/punctuation tokenizer with an unknown token
 - Token embedding + learned positional embedding
