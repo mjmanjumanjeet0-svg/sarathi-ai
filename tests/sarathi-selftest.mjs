@@ -2504,3 +2504,23 @@ assert.match(source, /"जोड़ी-जाँच: "[\s\S]{0,700}bestPairDiagn
 assert.match(source, /bestPairDiagnosis\.factStatus[\s\S]{0,180}bestPairDiagnosis\.factReason/,
   "technical audit log must include fact comparison status and reason");
 
+
+// Multi-question prompts must not be short-circuited by an arithmetic expression
+// embedded in the rest of the request.
+const arithmeticHelperStart = source.indexOf("function solveBasicArithmetic(text) {");
+const arithmeticHelperEnd = source.indexOf("\n}", arithmeticHelperStart);
+assert.ok(arithmeticHelperStart >= 0 && arithmeticHelperEnd > arithmeticHelperStart,
+  "basic arithmetic helper must exist");
+const arithmeticSolverForPromptTest = new Function(
+  source.slice(arithmeticHelperStart, arithmeticHelperEnd + 2) +
+  "\nreturn solveBasicArithmetic;"
+)();
+assert.deepEqual(arithmeticSolverForPromptTest("125 × 24"), {
+  expression: "125*24", result: "3000"
+}, "a standalone arithmetic question must still be solved locally");
+assert.equal(arithmeticSolverForPromptTest(
+  "1. अपना परिचय दो। 2. बिहार की राजधानी बताओ। 3. 125 × 24 का उत्तर दो।"
+), null, "arithmetic inside a multi-question prompt must not trigger an early return");
+assert.match(source, /सबका उत्तर|सभी प्रश्न|ऊपर भेजा|उपर भेजा/,
+  "common Hindi follow-ups must preserve prior question context");
+
