@@ -43,6 +43,16 @@ python generate.py --checkpoint sarathi_tiny.pt --prompt "नमस्ते" --
 
 The prompt must use characters present in the training vocabulary; unknown characters map to an unknown token.
 
+## Evaluate
+
+Use a separate UTF-8 text file that was not used for training:
+
+```bash
+python evaluate.py --checkpoint sarathi_tiny.pt --data heldout.txt
+```
+
+The evaluator reports the unknown-character rate and mean next-character loss. Keep evaluation text separate from training text to make the measurement more meaningful. Loss is only a narrow language-model metric; it does not establish factual accuracy, reasoning, or safety.
+
 ## Architecture
 - Character tokenizer with an unknown token
 - Token embedding + learned positional embedding
