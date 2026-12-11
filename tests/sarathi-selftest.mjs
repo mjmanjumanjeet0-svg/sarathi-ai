@@ -85,6 +85,10 @@ assert.match(source, /env\.AI\.run\(CLOUDFLARE_AI_MODEL/,
   "Cloudflare AI binding must be used only by the explicit fallback path");
 assert.match(source, /!isCurrentNewsReply \|\| searchResults\.length > 0/,
   "current-news fallback must never generate a digest without retrieved sources");
+assert.match(source, /Groq network request failed; checking optional Cloudflare AI fallback/,
+  "Cloudflare AI must also be attempted after a Groq network exception");
+assert.match(source, /Cloudflare AI network-error fallback failed/,
+  "network-error fallback failures must be handled safely");
 assert.match(wranglerSource, /\[ai\]\s*binding = "AI"/,
   "production Wrangler configuration must expose the Workers AI binding");
 
