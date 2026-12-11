@@ -26,10 +26,10 @@ python -m pip install -r requirements.txt
 Create a provenance manifest using `data_manifest.example.json`, then run:
 
 ```bash
-python validate_corpus.py --data data.txt --manifest data_manifest.json
+python validate_corpus.py --data data.txt --manifest data_manifest.json --language-catalog multilingual_catalog.json
 ```
 
-The manifest records where the text came from and its license or permission. The checker reports corpus size, line/token duplication, token diversity, whitespace, longest-line, and encoding indicators. These are diagnostics, not a quality certificate. A passing check does not itself establish that a license is legally sufficient; verify the source terms and permissions before training.
+The manifest records where the text came from, its license or permission, and (when using the multilingual catalog) a stable language ID such as `hi` for Hindi or `mai` for Maithili. The catalog check rejects unknown language IDs; it does not prove that the corpus is actually written in that language. Keep `review_status` and reviewer details accurate, and have a fluent person check the material. The checker reports corpus size, line/token duplication, token diversity, whitespace, longest-line, and encoding indicators. These are diagnostics, not a quality certificate. A passing check does not itself establish that a license is legally sufficient; verify the source terms and permissions before training.
 
 ## Train
 Place UTF-8 training text in `data.txt` (more clean, licensed, high-quality text generally helps). The file should contain substantially more text than a few example sentences.
