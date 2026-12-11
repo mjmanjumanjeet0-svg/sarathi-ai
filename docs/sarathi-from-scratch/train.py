@@ -9,6 +9,7 @@ import torch
 import torch.nn.functional as F
 
 from model import SarathiTinyGPT, count_parameters
+from tokenizer import build_vocabulary, encode
 
 
 def build_vocabulary(text: str) -> tuple[list[str], dict[str, int]]:
@@ -48,9 +49,9 @@ def main() -> None:
 
     torch.manual_seed(args.seed)
     text = Path(args.data).read_text(encoding="utf-8")
-    if len(text) < args.seq_len + 1:
+    if len(encode(text, {token: index for index, token in enumerate(build_vocabulary(text)[0])})) < args.seq_len + 1:
         raise SystemExit(
-            f"Training text has {len(text)} characters; need at least {args.seq_len + 1}. "
+            f"Training text has too few tokens; need at least {args.seq_len + 1}. "
             "Add more text or reduce --seq-len."
         )
 
@@ -98,7 +99,7 @@ def main() -> None:
             "training": {
                 "steps": args.steps,
                 "seed": args.seed,
-                "corpus_characters": len(text),
+                "corpus_characters": len(text),\n                "corpus_tokens": len(encoded),\n                "tokenizer": "unicode_word_v1",
             },
         },
         checkpoint_path,
