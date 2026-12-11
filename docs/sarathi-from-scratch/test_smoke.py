@@ -57,6 +57,30 @@ def main() -> None:
         if not generated.stdout.strip():
             raise AssertionError("Generation returned empty output.")
 
+        manifest = Path(temp) / "manifest.json"
+        manifest.write_text(
+            '{"source_name":"Sarathi educational sample","source_url_or_location":"repository sample_data.txt","license_or_permission":"Original project sample","language":"Hindi"}',
+            encoding="utf-8",
+        )
+        corpus_check = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "validate_corpus.py"),
+                "--data",
+                str(ROOT / "sample_data.txt"),
+                "--manifest",
+                str(manifest),
+                "--min-chars",
+                "100",
+            ],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        if "Corpus validation passed." not in corpus_check.stdout:
+            raise AssertionError("Corpus validation did not pass.")
+
         heldout = Path(temp) / "heldout.txt"
         heldout.write_text("नमस्ते सारथी। यह अलग मूल्यांकन पाठ है। " * 8, encoding="utf-8")
         evaluated = subprocess.run(
