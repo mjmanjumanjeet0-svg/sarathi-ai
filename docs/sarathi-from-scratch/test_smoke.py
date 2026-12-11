@@ -57,6 +57,25 @@ def main() -> None:
         if not generated.stdout.strip():
             raise AssertionError("Generation returned empty output.")
 
+        heldout = Path(temp) / "heldout.txt"
+        heldout.write_text("नमस्ते सारथी। यह अलग मूल्यांकन पाठ है। " * 8, encoding="utf-8")
+        evaluated = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "evaluate.py"),
+                "--checkpoint",
+                str(checkpoint),
+                "--data",
+                str(heldout),
+            ],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        if "Mean next-character loss:" not in evaluated.stdout:
+            raise AssertionError("Evaluation did not report a loss.")
+
     print("Sarathi from-scratch smoke test passed.")
 
 
