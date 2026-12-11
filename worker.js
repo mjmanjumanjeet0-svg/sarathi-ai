@@ -6931,8 +6931,8 @@ export default {
     } catch (error) {
       const providerErrorName = String(error?.name || "Error").slice(0, 60);
       const providerErrorMessage = String(error?.message || "")
-        .replace(/https?:\\/\\/[^\\s]+/gi, "[URL]")
-        .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [REDACTED]")
+        .replace(/https?:\/\/[^\s]+/gi, "[URL]")
+        .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
         .slice(0, 180);
       console.warn("Groq network request failed; checking optional Cloudflare AI fallback", {
         stage: "ai-provider",
