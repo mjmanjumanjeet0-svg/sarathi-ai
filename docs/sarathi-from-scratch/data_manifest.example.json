@@ -4,5 +4,9 @@
   "license_or_permission": "Exact license name or written permission reference",
   "language": "Hindi",
   "collection_date": "YYYY-MM-DD",
-  "notes": "Describe filtering and any restrictions"
+  "notes": "Record dataset scope, filtering, reuse restrictions, and review notes.",
+  "language_id": "hi",
+  "script": "Devanagari",
+  "review_status": "pending",
+  "reviewer": "Name or role of fluent reviewer"
 }
