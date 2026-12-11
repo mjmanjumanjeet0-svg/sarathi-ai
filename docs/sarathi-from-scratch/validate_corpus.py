@@ -6,6 +6,8 @@ import json
 import unicodedata
 from pathlib import Path
 
+from tokenizer import tokenize
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -19,8 +21,16 @@ def main() -> None:
 
     data_path = Path(args.data)
     manifest_path = Path(args.manifest)
-    text = data_path.read_text(encoding="utf-8")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    try:
+        text = data_path.read_text(encoding="utf-8")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except UnicodeDecodeError as error:
+        raise SystemExit(f"Corpus must be valid UTF-8: {error}") from error
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"Manifest must be valid JSON: {error}") from error
+
+    if not isinstance(manifest, dict):
+        raise SystemExit("Manifest must contain a JSON object.")
 
     required = ("source_name", "source_url_or_location", "license_or_permission", "language")
     missing = [key for key in required if not str(manifest.get(key, "")).strip()]
@@ -35,28 +45,44 @@ def main() -> None:
         raise SystemExit(
             f"Corpus has {len(text)} characters; minimum required is {args.min_chars}."
         )
+    if not text.strip():
+        raise SystemExit("Corpus contains no non-whitespace text.")
 
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     unique_lines = set(lines)
+    tokens = tokenize(text)
+    unique_tokens = set(tokens)
     replacement_chars = text.count("\ufffd")
     control_chars = sum(
         1 for character in text
         if unicodedata.category(character) == "Cc" and character not in "\n\r\t"
     )
+    whitespace_chars = sum(1 for character in text if character.isspace())
+    longest_line = max((len(line) for line in lines), default=0)
+    duplicate_line_rate = (len(lines) - len(unique_lines)) / max(1, len(lines))
+    duplicate_token_rate = (len(tokens) - len(unique_tokens)) / max(1, len(tokens))
 
     print("Corpus validation passed.")
     print("Characters:", len(text))
     print("Non-empty lines:", len(lines))
     print("Unique non-empty lines:", len(unique_lines))
-    print(f"Duplicate line rate: {(len(lines) - len(unique_lines)) / max(1, len(lines)):.2%}")
+    print(f"Duplicate line rate: {duplicate_line_rate:.2%}")
+    print("Tokens:", len(tokens))
+    print("Unique tokens:", len(unique_tokens))
+    print(f"Repeated-token rate: {duplicate_token_rate:.2%}")
+    print("Whitespace characters:", whitespace_chars)
+    print("Longest non-empty line:", longest_line)
     print("Unicode replacement characters:", replacement_chars)
     print("Unexpected control characters:", control_chars)
     print("Declared language:", manifest["language"])
     print("Declared license/permission:", manifest["license_or_permission"])
     if replacement_chars or control_chars:
         print("Warning: inspect encoding/control-character issues before training.")
-    if len(unique_lines) < len(lines):
-        print("Warning: repeated lines were found; review possible duplication.")
+    if duplicate_line_rate > 0.10:
+        print("Warning: more than 10% of non-empty lines are duplicates.")
+    if duplicate_token_rate > 0.95:
+        print("Warning: token variety is very low; inspect corpus diversity.")
+    print("Reminder: this report does not independently verify copyright or permissions.")
 
 
 if __name__ == "__main__":
