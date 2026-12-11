@@ -77,7 +77,10 @@ Keep question/answer evaluation records in a separate UTF-8 JSONL file. Do not a
 
 - `id`: unique record identifier
 - `topic`: subject area
-- `language`: `Hindi`, `English`, or `Hinglish`
+- `language`: language name matching the catalog entry
+- `language_id`: stable ID from `multilingual_catalog.json` (for example, `hi`)
+- `review_status`: must be `reviewed` before evaluation
+- `reviewer`: name or identifier of the human reviewer
 - `question`: evaluation question
 - `reference_answer`: human-reviewed expected answer
 - `source_name`, `source_url_or_location`, `license_or_permission`: provenance and rights information
@@ -85,10 +88,10 @@ Keep question/answer evaluation records in a separate UTF-8 JSONL file. Do not a
 Validate its structure and check for exact question/answer leakage into the training text:
 
 ```bash
-python validate_qa_dataset.py --data qa_eval.jsonl --training-data train.txt --topic-catalog topic_catalog.json
+python validate_qa_dataset.py --data qa_eval.jsonl --training-data train.txt --topic-catalog topic_catalog.json --language-catalog multilingual_catalog.json
 ```
 
-The topic registry is a planning aid, not a factual dataset. The validator checks required fields, duplicate IDs/questions, supported language labels, topic IDs against the registry, and simple verbatim overlap. It cannot confirm that answers are true, that permissions are legally adequate, or that a model answers correctly. Have a knowledgeable person review every reference answer and source before use. Keep evaluation questions and answers held out from training.
+The topic and language registries are planning aids, not factual datasets. When `--language-catalog` is supplied, each record must use a valid language ID, the matching language name, `review_status: "reviewed"`, and a named reviewer. Pending or rejected records are blocked from evaluation. The validator also checks required fields, duplicate IDs/questions, topic IDs against the registry, and simple verbatim overlap. It cannot confirm that answers are true, that permissions are legally adequate, or that a model answers correctly. Have a knowledgeable person review every reference answer and source before use. Keep evaluation questions and answers held out from training.
 
 ## Multilingual coverage plan
 
