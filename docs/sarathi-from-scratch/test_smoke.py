@@ -25,6 +25,28 @@ def main() -> None:
     if "Hindi tokenizer check passed." not in tokenizer_check.stdout:
         raise AssertionError("Hindi tokenizer check did not pass.")
 
+    multilingual_check = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from tokenizer import tokenize; samples=['नमस्ते', 'বাংলা', 'தமிழ்', 'ਪੰਜਾਬੀ', 'اردو', 'English']; tokens=tokenize(' '.join(samples)); assert all(sample in tokens for sample in samples); print('Multiscript tokenizer check passed.')",
+        ],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    if "Multiscript tokenizer check passed." not in multilingual_check.stdout:
+        raise AssertionError("Multiscript tokenizer check did not pass.")
+
+    import json
+    language_catalog = json.loads(
+        (ROOT / "multilingual_catalog.json").read_text(encoding="utf-8")
+    )
+    language_ids = {item["id"] for item in language_catalog["languages"]}
+    if not {"hi", "en", "ur", "bn", "pa", "ta"}.issubset(language_ids):
+        raise AssertionError("Multilingual catalog is missing smoke-test languages.")
+
     with tempfile.TemporaryDirectory(prefix="sarathi-model-test-") as temp:
         checkpoint = Path(temp) / "sarathi_test.pt"
         heldout = Path(temp) / "heldout.txt"
