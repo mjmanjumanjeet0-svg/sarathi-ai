@@ -38,6 +38,14 @@ Place UTF-8 training text in `data.txt` (more clean, licensed, high-quality text
 python train.py --data data.txt --steps 1000
 ```
 
+For periodic validation during training, provide a **separate** UTF-8 file that is not present in the training corpus:
+
+```bash
+python train.py --data train.txt --validation-data validation.txt --steps 1000 --eval-interval 100
+```
+
+The trainer reports `train_loss` and (when enabled) `val_loss` at the chosen interval. Keep validation text genuinely held out; do not copy passages from the training file into it. Validation loss measures next-token prediction on that file only—it is not a score for factual accuracy, reasoning, or general intelligence.
+
 For a quick smoke test only:
 
 ```bash
