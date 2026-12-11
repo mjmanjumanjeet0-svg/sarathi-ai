@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 // Load the exact Worker source without changing its Cloudflare module format.
 const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
 const appSource = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const wranglerSource = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
 
 // Publisher titles may contain nested HTML entities after RSS/page extraction.
 const cleanTextStart = source.indexOf("function cleanText(value) {");
@@ -84,7 +85,7 @@ assert.match(source, /env\.AI\.run\(CLOUDFLARE_AI_MODEL/,
   "Cloudflare AI binding must be used only by the explicit fallback path");
 assert.match(source, /!isCurrentNewsReply \|\| searchResults\.length > 0/,
   "current-news fallback must never generate a digest without retrieved sources");
-assert.match(source, /\[ai\]\s*binding = "AI"/,
+assert.match(wranglerSource, /\[ai\]\s*binding = "AI"/,
   "production Wrangler configuration must expose the Workers AI binding");
 
 // Groq reasoning controls are model-specific: GPT-OSS rejects reasoning_format.
