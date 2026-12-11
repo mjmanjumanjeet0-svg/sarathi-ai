@@ -1,8 +1,7 @@
-"""Train SarathiTinyGPT from random initialization on a UTF-8 text corpus."""
+"""Train or resume SarathiTinyGPT from random initialization."""
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 import torch
@@ -53,24 +52,23 @@ def validation_loss(
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", default="data.txt")
-    parser.add_argument(
-        "--validation-data",
-        default=None,
-        help="Optional separate UTF-8 validation file; never reuse training text",
-    )
+    parser.add_argument("--validation-data", default=None)
     parser.add_argument("--eval-interval", type=int, default=100)
-    parser.add_argument("--steps", type=int, default=1000)
+    parser.add_argument("--steps", type=int, default=1000,
+                        help="Total target step count, including steps already completed")
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--seq-len", type=int, default=128)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--checkpoint", default="sarathi_tiny.pt")
+    parser.add_argument("--resume", action="store_true",
+                        help="Resume model, optimizer, and RNG state from --checkpoint")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
     if args.steps < 1 or args.batch_size < 1 or args.seq_len < 2:
         parser.error("steps and batch-size must be positive; seq-len must be at least 2")
-    if args.eval_interval < 1:
-        parser.error("--eval-interval must be positive")
+    if args.eval_interval < 1 or args.learning_rate <= 0:
+        parser.error("eval-interval and learning-rate must be positive")
 
     torch.manual_seed(args.seed)
     text = Path(args.data).read_text(encoding="utf-8")
@@ -96,34 +94,56 @@ def main() -> None:
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     config = {
-        "vocab_size": len(vocab),
-        "d_model": 64,
-        "n_heads": 4,
-        "n_layers": 2,
-        "max_seq_len": args.seq_len,
-        "dropout": 0.1,
+        "vocab_size": len(vocab), "d_model": 64, "n_heads": 4,
+        "n_layers": 2, "max_seq_len": args.seq_len, "dropout": 0.1,
     }
     model = SarathiTinyGPT(**config).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
+    start_step = 0
+    checkpoint_path = Path(args.checkpoint)
+
+    if args.resume:
+        if not checkpoint_path.is_file():
+            raise SystemExit(f"Cannot resume: checkpoint not found: {checkpoint_path}")
+        # Only resume checkpoints created locally by this project's train.py.
+        saved = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        if saved.get("vocab") != vocab or saved.get("config") != config:
+            raise SystemExit(
+                "Cannot resume: training vocabulary or model configuration changed. "
+                "Use the original corpus and matching --seq-len."
+            )
+        required = {"model_state", "optimizer_state", "step", "rng_state"}
+        if not required.issubset(saved):
+            raise SystemExit("Cannot resume: checkpoint lacks resumable training state.")
+        model.load_state_dict(saved["model_state"])
+        optimizer.load_state_dict(saved["optimizer_state"])
+        start_step = int(saved["step"])
+        if start_step < 0 or start_step >= args.steps:
+            raise SystemExit(
+                f"Checkpoint is at step {start_step}; --steps must be greater than it."
+            )
+        torch.set_rng_state(saved["rng_state"])
+        if torch.cuda.is_available() and saved.get("cuda_rng_state") is not None:
+            torch.cuda.set_rng_state_all(saved["cuda_rng_state"])
 
     print("Sarathi from-scratch training")
     print("Device:", device)
     print("Vocabulary size:", len(vocab))
     print("Trainable parameters:", count_parameters(model))
     print("Validation enabled:", validation_encoded is not None)
+    print("Resuming from step:", start_step)
 
     model.train()
-    for step in range(1, args.steps + 1):
+    for step in range(start_step + 1, args.steps + 1):
         inputs, targets = get_batch(encoded, args.batch_size, args.seq_len, device)
         logits = model(inputs)
         loss = F.cross_entropy(logits.reshape(-1, len(vocab)), targets.reshape(-1))
-
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
 
-        if step == 1 or step % args.eval_interval == 0 or step == args.steps:
+        if step == start_step + 1 or step % args.eval_interval == 0 or step == args.steps:
             line = f"step {step}/{args.steps} - train_loss: {loss.item():.4f}"
             if validation_encoded is not None:
                 val_loss = validation_loss(
@@ -132,26 +152,31 @@ def main() -> None:
                 line += f" - val_loss: {val_loss:.4f}"
             print(line)
 
-    checkpoint_path = Path(args.checkpoint)
     checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
         {
             "model_state": model.cpu().state_dict(),
+            "optimizer_state": optimizer.state_dict(),
             "vocab": vocab,
             "config": config,
+            "step": args.steps,
+            "rng_state": torch.get_rng_state(),
+            "cuda_rng_state": torch.cuda.get_rng_state_all()
+                if torch.cuda.is_available() else None,
             "training": {
-                "steps": args.steps,
-                "seed": args.seed,
-                "corpus_characters": len(text),
-                "corpus_tokens": len(encoded),
+                "steps": args.steps, "seed": args.seed,
+                "corpus_characters": len(text), "corpus_tokens": len(encoded),
                 "tokenizer": "unicode_word_v1",
                 "validation_data": str(args.validation_data) if args.validation_data else None,
                 "eval_interval": args.eval_interval,
+                "resumed_from_step": start_step,
+                "learning_rate": args.learning_rate,
+                "batch_size": args.batch_size,
             },
         },
         checkpoint_path,
     )
-    print("Saved checkpoint:", checkpoint_path.resolve())
+    print("Saved resumable checkpoint:", checkpoint_path.resolve())
 
 
 if __name__ == "__main__":
