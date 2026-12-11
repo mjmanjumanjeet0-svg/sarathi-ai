@@ -8,6 +8,7 @@ import torch
 import torch.nn.functional as F
 
 from model import SarathiTinyGPT
+from tokenizer import encode
 
 
 def main() -> None:
@@ -22,20 +23,22 @@ def main() -> None:
 
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     vocab = checkpoint["vocab"]
-    stoi = {character: index for index, character in enumerate(vocab)}
+    stoi = {token: index for index, token in enumerate(vocab)}
     config = checkpoint["config"]
     seq_len = args.seq_len or config["max_seq_len"]
     if seq_len > config["max_seq_len"]:
         parser.error("--seq-len cannot exceed the checkpoint model's max_seq_len")
 
     text = Path(args.data).read_text(encoding="utf-8")
-    if len(text) < seq_len + 1:
+    tokens = text
+    token_ids = encode(tokens, stoi)
+    if len(token_ids) < seq_len + 1:
         raise SystemExit(
-            f"Evaluation text has {len(text)} characters; need at least {seq_len + 1}."
+            f"Evaluation text has {len(token_ids)} tokens; need at least {seq_len + 1}."
         )
 
-    unknown_count = sum(character not in stoi for character in text)
-    encoded = torch.tensor([stoi.get(character, 0) for character in text], dtype=torch.long)
+    unknown_count = sum(token_id == 0 for token_id in token_ids)
+    encoded = torch.tensor(token_ids, dtype=torch.long)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = SarathiTinyGPT(**config).to(device)
     model.load_state_dict(checkpoint["model_state"])
@@ -55,10 +58,10 @@ def main() -> None:
             )
 
     mean_loss = sum(losses) / len(losses)
-    print("Evaluation characters:", len(text))
+    print("Evaluation tokens:", len(token_ids))
     print("Evaluation windows:", len(losses))
-    print(f"Unknown character rate: {unknown_count / len(text):.2%}")
-    print(f"Mean next-character loss: {mean_loss:.4f}")
+    print(f"Unknown token rate: {unknown_count / len(token_ids):.2%}")
+    print(f"Mean next-token loss: {mean_loss:.4f}")
     print("Note: a low loss on one small text file does not prove general language ability.")
 
 
