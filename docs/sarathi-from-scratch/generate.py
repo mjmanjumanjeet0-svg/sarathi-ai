@@ -6,6 +6,7 @@ import argparse
 import torch
 
 from model import SarathiTinyGPT
+from tokenizer import encode, decode
 
 
 @torch.no_grad()
@@ -46,12 +47,12 @@ def main() -> None:
     model = SarathiTinyGPT(**checkpoint["config"])
     model.load_state_dict(checkpoint["model_state"])
 
-    prompt_ids = [stoi.get(character, 0) for character in args.prompt]
+    prompt_ids = encode(args.prompt, stoi)
     if not prompt_ids:
         prompt_ids = [0]
     tokens = torch.tensor([prompt_ids], dtype=torch.long)
     result = generate(model, tokens, args.tokens, args.temperature)[0].tolist()
-    print("".join(vocab[index] for index in result if index != 0))
+    print(decode(result, vocab))
 
 
 if __name__ == "__main__":
