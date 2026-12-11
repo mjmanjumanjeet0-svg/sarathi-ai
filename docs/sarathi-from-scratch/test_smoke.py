@@ -27,12 +27,18 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(prefix="sarathi-model-test-") as temp:
         checkpoint = Path(temp) / "sarathi_test.pt"
+        heldout = Path(temp) / "heldout.txt"
+        heldout.write_text("नमस्ते सारथी। यह अलग मूल्यांकन पाठ है। " * 8, encoding="utf-8")
         train = subprocess.run(
             [
                 sys.executable,
                 str(ROOT / "train.py"),
                 "--data",
                 str(ROOT / "sample_data.txt"),
+                "--validation-data",
+                str(heldout),
+                "--eval-interval",
+                "2",
                 "--steps",
                 "3",
                 "--batch-size",
@@ -49,6 +55,8 @@ def main() -> None:
         )
         if not checkpoint.is_file():
             raise AssertionError("Training did not create a checkpoint.")
+        if "val_loss:" not in train.stdout:
+            raise AssertionError("Training did not report held-out validation loss.")
         if "Training completed" in train.stdout:
             raise AssertionError("Unexpected legacy output marker.")
 
@@ -95,8 +103,6 @@ def main() -> None:
         if "Corpus validation passed." not in corpus_check.stdout:
             raise AssertionError("Corpus validation did not pass.")
 
-        heldout = Path(temp) / "heldout.txt"
-        heldout.write_text("नमस्ते सारथी। यह अलग मूल्यांकन पाठ है। " * 8, encoding="utf-8")
         evaluated = subprocess.run(
             [
                 sys.executable,
