@@ -6637,7 +6637,7 @@ export default {
       const newsStatus = searchResults.length
         ? "केवल नीचे दिए गए वास्तविक खोज परिणामों को स्रोत-संदर्भ मानो; पुष्टि की स्थिति स्पष्ट रखो।"
         : (searchWarning || "दो स्वतंत्र मूल लेखों से खबरों की पुष्टि नहीं हुई; कोई खबर सत्यापित बताकर मत लिखो।");
-      safeMessages[safeMessages.length - 1].content += "\\n\\n[समाचार सत्यापन स्थिति: " + newsStatus + " बाकी सभी गैर-समाचार प्रश्नों के उत्तर मूल क्रम में अलग-अलग दो; समाचार पुष्टि न होने से अन्य उत्तर मत छोड़ो.]";
+      safeMessages[safeMessages.length - 1].content += "\n\n[समाचार सत्यापन स्थिति: " + newsStatus + " बाकी सभी गैर-समाचार प्रश्नों के उत्तर मूल क्रम में अलग-अलग दो; समाचार पुष्टि न होने से अन्य उत्तर मत छोड़ो.]";
     }
 
     const sendGroqRequest = async (requestMessages, maxTokens, systemContent = systemPrompt, reasoningEffort = null, model = GROQ_MODEL) => {
