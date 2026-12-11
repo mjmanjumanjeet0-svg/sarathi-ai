@@ -147,21 +147,38 @@ def main() -> None:
             raise AssertionError("Evaluation did not report a loss.")
 
         qa_data = Path(temp) / "qa_eval.jsonl"
-        qa_record = {
-            "id": "hindi-basics-001",
-            "topic": "language",
-            "language": "Hindi",
-            "question": "भाषा मॉडल क्या करता है?",
-            "reference_answer": "यह संदर्भ के आधार पर अगले टोकन का अनुमान लगाता है।",
-            "source_name": "Sarathi project-authored test fixture",
-            "source_url_or_location": "temporary smoke-test fixture",
-            "license_or_permission": "Original project-authored test fixture",
-            "language_id": "hi",
-            "review_status": "reviewed",
-            "reviewer": "Smoke-test fixture reviewer",
-        }
-        import json
-        qa_data.write_text(json.dumps(qa_record, ensure_ascii=False) + "\n", encoding="utf-8")
+        qa_records = [
+            {
+                "id": "hindi-basics-001",
+                "topic": "language",
+                "language": "Hindi",
+                "question": "भाषा मॉडल क्या करता है?",
+                "reference_answer": "यह संदर्भ के आधार पर अगले टोकन का अनुमान लगाता है।",
+                "source_name": "Sarathi project-authored test fixture",
+                "source_url_or_location": "temporary smoke-test fixture",
+                "license_or_permission": "Original project-authored test fixture",
+                "language_id": "hi",
+                "review_status": "reviewed",
+                "reviewer": "Smoke-test fixture reviewer",
+            },
+            {
+                "id": "bengali-basics-001",
+                "topic": "language",
+                "language": "Bengali",
+                "question": "বাংলা ভাষার একটি নমুনা প্রশ্ন কী?",
+                "reference_answer": "এটি বাংলা ভাষায় লেখা একটি পরীক্ষামূলক উত্তর।",
+                "source_name": "Sarathi project-authored test fixture",
+                "source_url_or_location": "temporary smoke-test fixture",
+                "license_or_permission": "Original project-authored test fixture",
+                "language_id": "bn",
+                "review_status": "reviewed",
+                "reviewer": "Smoke-test fixture reviewer",
+            },
+        ]
+        qa_data.write_text(
+            "".join(json.dumps(record, ensure_ascii=False) + "\n" for record in qa_records),
+            encoding="utf-8",
+        )
         qa_check = subprocess.run(
             [
                 sys.executable,
