@@ -152,3 +152,17 @@ Recommended workflow for each topic:
 6. Review factual correctness, clarity, ambiguity, and source freshness before accepting results.
 
 The current topic registry is a planning aid. It does not add factual knowledge to the model and does not automatically fetch or approve any source.
+
+## Architecture invariant tests
+
+Run the model-specific checks directly:
+
+```bash
+python test_model_invariants.py
+```
+
+These tests check that future input tokens cannot affect earlier-position logits, output tensor dimensions are correct, invalid input shapes and overlong contexts are rejected, and a saved/reloaded state dictionary preserves evaluation logits. They are engineering invariants, not evidence of language understanding or assistant quality. The end-to-end smoke test also runs them:
+
+```bash
+python test_smoke.py
+```
