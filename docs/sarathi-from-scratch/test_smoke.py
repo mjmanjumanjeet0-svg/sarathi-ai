@@ -143,6 +143,8 @@ def main() -> None:
                 str(qa_data),
                 "--training-data",
                 str(ROOT / "sample_data.txt"),
+                "--topic-catalog",
+                str(ROOT / "topic_catalog.json"),
             ],
             cwd=ROOT,
             text=True,
