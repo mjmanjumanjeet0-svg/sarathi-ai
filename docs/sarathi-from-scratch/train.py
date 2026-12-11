@@ -90,7 +90,9 @@ def main() -> None:
             "training": {
                 "steps": args.steps,
                 "seed": args.seed,
-                "corpus_characters": len(text),\n                "corpus_tokens": len(encoded),\n                "tokenizer": "unicode_word_v1",
+                "corpus_characters": len(text),
+                "corpus_tokens": len(encoded),
+                "tokenizer": "unicode_word_v1",
             },
         },
         checkpoint_path,
