@@ -12,16 +12,6 @@ from model import SarathiTinyGPT, count_parameters
 from tokenizer import build_vocabulary, encode
 
 
-def build_vocabulary(text: str) -> tuple[list[str], dict[str, int]]:
-    # ID 0 is reserved for characters not present in the training corpus.
-    vocab = ["<unk>"] + sorted(set(text))
-    return vocab, {character: index for index, character in enumerate(vocab)}
-
-
-def encode(text: str, stoi: dict[str, int]) -> list[int]:
-    return [stoi.get(character, 0) for character in text]
-
-
 def get_batch(
     data: torch.Tensor, batch_size: int, seq_len: int, device: torch.device
 ) -> tuple[torch.Tensor, torch.Tensor]:
@@ -49,14 +39,15 @@ def main() -> None:
 
     torch.manual_seed(args.seed)
     text = Path(args.data).read_text(encoding="utf-8")
-    if len(encode(text, {token: index for index, token in enumerate(build_vocabulary(text)[0])})) < args.seq_len + 1:
+    vocab, stoi = build_vocabulary(text)
+    token_ids = encode(text, stoi)
+    if len(token_ids) < args.seq_len + 1:
         raise SystemExit(
             f"Training text has too few tokens; need at least {args.seq_len + 1}. "
             "Add more text or reduce --seq-len."
         )
 
-    vocab, stoi = build_vocabulary(text)
-    encoded = torch.tensor(encode(text, stoi), dtype=torch.long)
+    encoded = torch.tensor(token_ids, dtype=torch.long)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     config = {
