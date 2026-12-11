@@ -71,6 +71,25 @@ python evaluate.py --checkpoint sarathi_tiny.pt --data heldout.txt
 
 The evaluator reports the unknown-token rate and mean next-token loss. Keep evaluation text separate from training text to make the measurement more meaningful. Loss is only a narrow language-model metric; it does not establish factual accuracy, reasoning, or safety.
 
+## Build a held-out Hindi question/answer evaluation set
+
+Keep question/answer evaluation records in a separate UTF-8 JSONL file. Do not add this file to the training corpus. Each non-empty line must be one JSON object with these string fields:
+
+- `id`: unique record identifier
+- `topic`: subject area
+- `language`: `Hindi`, `English`, or `Hinglish`
+- `question`: evaluation question
+- `reference_answer`: human-reviewed expected answer
+- `source_name`, `source_url_or_location`, `license_or_permission`: provenance and rights information
+
+Validate its structure and check for exact question/answer leakage into the training text:
+
+```bash
+python validate_qa_dataset.py --data qa_eval.jsonl --training-data train.txt
+```
+
+The validator checks required fields, duplicate IDs/questions, supported language labels, and simple verbatim overlap. It cannot confirm that answers are true, that permissions are legally adequate, or that a model answers correctly. Have a knowledgeable person review every reference answer and source before use. Keep evaluation questions and answers held out from training.
+
 ## Architecture
 - Unicode-aware word/whitespace/punctuation tokenizer with an unknown token
 - Token embedding + learned positional embedding
