@@ -53,4 +53,4 @@ def encode(text: str, stoi: dict[str, int]) -> list[int]:
 
 
 def decode(token_ids: list[int], vocab: list[str]) -> str:
-    return "".join(vocab[index] for index in token_ids if index != 0)
+    return "".join(vocab[index] for index in token_ids)
