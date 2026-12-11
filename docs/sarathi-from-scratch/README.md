@@ -123,6 +123,14 @@ The planned language/script inventory is in `multilingual_catalog.json`. It incl
 
 The smoke test checks that the tokenizer can preserve sample text from Devanagari, Latin, Bengali, Tamil, Gurmukhi, and Arabic-derived Urdu script. This is only a Unicode/token-boundary check. It does **not** prove that the model understands, translates, reads, or writes those languages well. In particular, right-to-left display must also be tested in the eventual app UI.
 
+The focused tokenizer tests also check exact text round-trips (including whitespace and punctuation), Hindi word boundaries, mixed-script text, combining marks, and visible handling of out-of-vocabulary tokens. Run them directly with:
+
+```bash
+python test_tokenizer.py
+```
+
+Unknown tokens are represented visibly as `<unk>` when decoded; they are not silently dropped. These tests check tokenizer behavior only, not linguistic quality.
+
 Before claiming support for any language:
 1. Obtain age-appropriate, rights-cleared training text for that language.
 2. Create a separate held-out evaluation set and human-reviewed questions.
