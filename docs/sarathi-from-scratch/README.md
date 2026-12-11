@@ -85,10 +85,10 @@ Keep question/answer evaluation records in a separate UTF-8 JSONL file. Do not a
 Validate its structure and check for exact question/answer leakage into the training text:
 
 ```bash
-python validate_qa_dataset.py --data qa_eval.jsonl --training-data train.txt
+python validate_qa_dataset.py --data qa_eval.jsonl --training-data train.txt --topic-catalog topic_catalog.json
 ```
 
-The validator checks required fields, duplicate IDs/questions, supported language labels, and simple verbatim overlap. It cannot confirm that answers are true, that permissions are legally adequate, or that a model answers correctly. Have a knowledgeable person review every reference answer and source before use. Keep evaluation questions and answers held out from training.
+The topic registry is a planning aid, not a factual dataset. The validator checks required fields, duplicate IDs/questions, supported language labels, topic IDs against the registry, and simple verbatim overlap. It cannot confirm that answers are true, that permissions are legally adequate, or that a model answers correctly. Have a knowledgeable person review every reference answer and source before use. Keep evaluation questions and answers held out from training.
 
 ## Architecture
 - Unicode-aware word/whitespace/punctuation tokenizer with an unknown token
