@@ -2535,6 +2535,24 @@ assert.match(source, /सबका उत्तर|सभी प्रश्न|
 
 
 // Regression tests for mixed multi-question prompts and preservation of earlier context.
+// Numbered mixed-news detection must accept both numeric labels and Q-prefixed labels.
+const numberedPromptHelperStart = source.indexOf("function countNumberedPromptItems(text) {");
+const numberedPromptHelperEnd = source.indexOf("\n}", numberedPromptHelperStart);
+assert.ok(numberedPromptHelperStart >= 0 && numberedPromptHelperEnd > numberedPromptHelperStart,
+  "numbered prompt counter must exist");
+const countNumberedPromptItems = new Function(
+  source.slice(numberedPromptHelperStart, numberedPromptHelperEnd + 2) +
+  "\nreturn countNumberedPromptItems;"
+)();
+assert.equal(countNumberedPromptItems("Q1: परिचय दो।\nQ2: राजधानी बताओ।\nQ10: खबर खोजो।"), 3,
+  "Q1:, Q2:, and Q10: labels must all be counted");
+assert.equal(countNumberedPromptItems("1. परिचय दो।\n2) राजधानी बताओ।\n3. खबर खोजो।"), 3,
+  "existing numeric numbering formats must remain supported");
+assert.equal(countNumberedPromptItems("एक सामान्य सवाल।"), 0,
+  "un-numbered prompts must not be treated as numbered multi-question prompts");
+assert.match(source, /countNumberedPromptItems\(userText\) >= 2/,
+  "mixed news fallback must use the shared numbered-label detector");
+
 const appArithmeticLine = appSource.match(/const isBasicArithmetic = (.*);/);
 assert.ok(appArithmeticLine, "app must define standalone arithmetic detection");
 const appArithmeticDetector = new Function("prompt", "return " + appArithmeticLine[1] + ";");
