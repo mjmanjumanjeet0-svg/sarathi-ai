@@ -14,6 +14,7 @@ def main() -> None:
     parser.add_argument("--data", required=True, help="UTF-8 text corpus")
     parser.add_argument("--manifest", required=True, help="JSON provenance manifest")
     parser.add_argument("--min-chars", type=int, default=100)
+    parser.add_argument("--language-catalog", help="Optional multilingual_catalog.json")
     args = parser.parse_args()
 
     if args.min_chars < 1:
@@ -37,6 +38,23 @@ def main() -> None:
     if missing:
         raise SystemExit("Manifest is missing required fields: " + ", ".join(missing))
 
+    if args.language_catalog:
+        try:
+            catalog = json.loads(Path(args.language_catalog).read_text(encoding="utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise SystemExit(f"Language catalog must be valid UTF-8 JSON: {error}") from error
+        if not isinstance(catalog, dict) or not isinstance(catalog.get("languages"), list):
+            raise SystemExit("Language catalog must contain a languages array.")
+        language_id = str(manifest.get("language_id", "")).strip()
+        if not language_id:
+            raise SystemExit("Manifest must include language_id when --language-catalog is used.")
+        known_ids = {
+            item.get("id") for item in catalog["languages"]
+            if isinstance(item, dict) and isinstance(item.get("id"), str)
+        }
+        if language_id not in known_ids:
+            raise SystemExit(f"Unknown language_id in manifest: {language_id}")
+        print("Validated language ID:", language_id)
     license_text = str(manifest["license_or_permission"]).strip().lower()
     if license_text in {"unknown", "नहीं पता", "n/a", "na"}:
         raise SystemExit("Do not train on this corpus until its license/permission is verified.")
