@@ -27,7 +27,7 @@ def normalize(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip().casefold()
 
 
-def validate(path: Path, training_path: Path | None = None) -> list[str]:
+def validate(path: Path, training_path: Path | None = None, topic_catalog: Path | None = None) -> list[str]:
     errors: list[str] = []
     rows: list[dict[str, Any]] = []
     for line_no, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -69,6 +69,22 @@ def validate(path: Path, training_path: Path | None = None) -> list[str]:
     if duplicate_questions:
         errors.append(f"duplicate normalized questions: {len(duplicate_questions)}")
 
+    if topic_catalog is not None:
+        try:
+            catalog = json.loads(topic_catalog.read_text(encoding="utf-8"))
+            allowed_topics = {
+                item["id"] for item in catalog.get("topics", [])
+                if isinstance(item, dict) and isinstance(item.get("id"), str)
+            }
+        except (OSError, UnicodeError, json.JSONDecodeError, AttributeError) as exc:
+            errors.append(f"could not read topic catalog: {exc}")
+            allowed_topics = set()
+        if not allowed_topics:
+            errors.append("topic catalog contains no valid topic ids")
+        for row in rows:
+            if row["topic"] not in allowed_topics:
+                errors.append(f"record {row['id']}: topic '{row['topic']}' is not in the topic catalog")
+
     if training_path is not None:
         train_text = normalize(training_path.read_text(encoding="utf-8"))
         for row in rows:
@@ -86,9 +102,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", required=True, type=Path, help="UTF-8 JSONL evaluation file")
     parser.add_argument("--training-data", type=Path, help="Optional training text checked for verbatim leakage")
+    parser.add_argument("--topic-catalog", type=Path, help="Optional topic_catalog.json used to check topic IDs")
     args = parser.parse_args()
     try:
-        errors = validate(args.data, args.training_data)
+        errors = validate(args.data, args.training_data, args.topic_catalog)
     except (OSError, UnicodeError) as exc:
         print(f"Could not read input: {exc}", file=sys.stderr)
         return 2
