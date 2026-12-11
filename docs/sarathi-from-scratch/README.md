@@ -52,7 +52,15 @@ For a quick smoke test only:
 python train.py --data sample_data.txt --steps 20 --batch-size 4 --seq-len 32
 ```
 
-A checkpoint is written to `sarathi_tiny.pt`.
+A checkpoint is written to `sarathi_tiny.pt`. It stores model weights, optimizer state, training step, vocabulary/configuration, and random-number-generator state.
+
+To continue training from that checkpoint, keep the same training corpus, vocabulary, and sequence length, then set a larger **total target** step count:
+
+```bash
+python train.py --data train.txt --validation-data validation.txt --steps 2000 --checkpoint sarathi_tiny.pt --resume
+```
+
+For example, if the checkpoint is at step 1000, `--steps 2000` performs the next 1000 steps. The resume option rejects a missing checkpoint, a changed vocabulary/configuration, or a target step count that is not greater than the saved step. Keep checkpoints private and load only files created by this project's own training script; PyTorch checkpoint loading is not safe for untrusted files. Resuming on different hardware may not be bit-for-bit identical.
 
 ## Generate
 ```bash
