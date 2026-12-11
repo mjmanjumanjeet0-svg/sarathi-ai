@@ -103,7 +103,7 @@ def main() -> None:
 
         manifest = Path(temp) / "manifest.json"
         manifest.write_text(
-            '{"source_name":"Sarathi educational sample","source_url_or_location":"repository sample_data.txt","license_or_permission":"Original project sample","language":"Hindi"}',
+            '{"source_name":"Sarathi educational sample","source_url_or_location":"repository sample_data.txt","license_or_permission":"Original project sample","language":"Hindi","language_id":"hi"}',
             encoding="utf-8",
         )
         corpus_check = subprocess.run(
@@ -114,6 +114,8 @@ def main() -> None:
                 str(ROOT / "sample_data.txt"),
                 "--manifest",
                 str(manifest),
+                "--language-catalog",
+                str(ROOT / "multilingual_catalog.json"),
                 "--min-chars",
                 "100",
             ],
