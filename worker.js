@@ -6931,39 +6931,76 @@ export default {
     } catch (error) {
       const providerErrorName = String(error?.name || "Error").slice(0, 60);
       const providerErrorMessage = String(error?.message || "")
-        .replace(/https?:\/\/[^\s]+/gi, "[URL]")
-        .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
+        .replace(/https?:\\/\\/[^\\s]+/gi, "[URL]")
+        .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [REDACTED]")
         .slice(0, 180);
-      console.error("Groq network request failed", {
+      console.warn("Groq network request failed; checking optional Cloudflare AI fallback", {
         stage: "ai-provider",
         model: activeGroqModel,
         errorName: providerErrorName,
         errorMessage: providerErrorMessage
       });
-      if (error?.name === "AbortError") {
+
+      // A thrown network/timeout error is different from an HTTP response.
+      // Only use Workers AI for current news when real search results exist.
+      if (env.AI && (!isCurrentNewsReply || searchResults.length > 0)) {
+        const cloudflareAiMessages = isCurrentNewsReply
+          ? [{
+              role: "user",
+              content: "सवाल: " + userText +
+                "\\n\\nकेवल इन वास्तविक खोज परिणामों का हिंदी सार वैध JSON object में दो। तथ्य या लिंक मत गढ़ो।\\n\\n" +
+                buildCompactNewsSourceContext(searchResults, isFiveCategoryNewsQuery(userText), userText, requestedNewsScope || "India", isGlobalNewsQuery(userText))
+            }]
+          : safeMessages.slice(-8);
+        try {
+          const cloudflareAiResult = await env.AI.run(CLOUDFLARE_AI_MODEL, {
+            messages: [
+              { role: "system", content: isCurrentNewsReply ? compactNewsSystemPrompt : systemPrompt },
+              ...cloudflareAiMessages
+            ],
+            temperature: 0.3,
+            max_tokens: isCurrentNewsReply ? 2200 : 6000,
+            ...(isCurrentNewsReply ? { response_format: { type: "json_object" } } : {})
+          });
+          if (!cloudflareAiResult?.choices?.[0]?.message?.content) {
+            throw new Error("Cloudflare AI returned no assistant content");
+          }
+          groqResponse = new Response(JSON.stringify(cloudflareAiResult), {
+            status: 200,
+            headers: { "Content-Type": "application/json" }
+          });
+          activeGroqModel = CLOUDFLARE_AI_MODEL;
+        } catch (fallbackError) {
+          console.warn("Cloudflare AI network-error fallback failed", fallbackError?.name || "unknown");
+        }
+      }
+
+      if (!groqResponse?.ok) {
+        if (error?.name === "AbortError") {
+          return jsonResponse({
+            success: false,
+            error: "AI सेवा से जवाब आने में समय अधिक लगा। थोड़ी देर बाद फिर कोशिश करें।",
+            code: "AI_PROVIDER_TIMEOUT",
+            stage: "ai-provider",
+            detail: providerErrorName,
+            diagnostic: providerErrorMessage || "Provider request timed out",
+            retryable: true,
+            providerStatus: 504,
+          }, 504);
+        }
         return jsonResponse({
           success: false,
-          error: "AI सेवा से जवाब आने में समय अधिक लगा। थोड़ी देर बाद फिर कोशिश करें।",
-          code: "AI_PROVIDER_TIMEOUT",
+          error: "AI सेवा से संपर्क नहीं हो सका।",
+          code: "AI_PROVIDER_FETCH_FAILED",
           stage: "ai-provider",
           detail: providerErrorName,
-          diagnostic: providerErrorMessage || "Provider request timed out",
+          diagnostic: providerErrorMessage || "Provider network request failed",
+          provider: "Groq",
+          model: activeGroqModel,
           retryable: true,
-          providerStatus: 504,
-        }, 504);
+          providerStatus: 502
+        }, 502);
       }
-      return jsonResponse({
-        success: false,
-        error: "AI सेवा से संपर्क नहीं हो सका।",
-        code: "AI_PROVIDER_FETCH_FAILED",
-        stage: "ai-provider",
-        detail: providerErrorName,
-        diagnostic: providerErrorMessage || "Provider network request failed",
-        provider: "Groq",
-        model: activeGroqModel,
-        retryable: true,
-        providerStatus: 502
-      }, 502);
     }
 
     if (!groqResponse.ok) {
