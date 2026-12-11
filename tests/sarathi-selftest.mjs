@@ -2524,3 +2524,31 @@ assert.equal(arithmeticSolverForPromptTest(
 assert.match(source, /सबका उत्तर|सभी प्रश्न|ऊपर भेजा|उपर भेजा/,
   "common Hindi follow-ups must preserve prior question context");
 
+
+// Regression tests for mixed multi-question prompts and preservation of earlier context.
+const appArithmeticLine = appSource.match(/const isBasicArithmetic = (.*);/);
+assert.ok(appArithmeticLine, "app must define standalone arithmetic detection");
+const appArithmeticDetector = new Function("prompt", "return " + appArithmeticLine[1] + ";");
+assert.equal(appArithmeticDetector("125 × 24"), true, "standalone arithmetic should remain local");
+assert.equal(appArithmeticDetector("1. परिचय दो। 2. 125 × 24 निकालो। 3. आज की खबरें खोजो।"), false,
+  "arithmetic inside a mixed prompt must not suppress web search");
+const boundedHistoryStart = appSource.indexOf("function buildBoundedChatMessages(messages, maxTotalChars = 16000) {");
+const boundedHistoryEnd = appSource.indexOf("\n}", boundedHistoryStart);
+assert.ok(boundedHistoryStart >= 0 && boundedHistoryEnd > boundedHistoryStart,
+  "bounded chat history helper must exist");
+const boundedHistoryHelper = new Function(
+  appSource.slice(boundedHistoryStart, boundedHistoryEnd + 2) + "\nreturn buildBoundedChatMessages;"
+)();
+const longPriorPrompt = "प्रारंभिक प्रश्न-सूची: " + "पहला सवाल। ".repeat(120) + "अंतिम हिस्सा।";
+const preservedHistory = boundedHistoryHelper([
+  { role: "user", content: longPriorPrompt },
+  { role: "assistant", content: "पहले के उत्तर" },
+  { role: "user", content: "ऊपर भेजे सभी सवालों का उत्तर दो।" }
+]);
+assert.ok(preservedHistory[0].content.startsWith("प्रारंभिक प्रश्न-सूची:"),
+  "earlier long user message must retain its beginning");
+assert.ok(source.includes("हर एक का अलग और उसी क्रम में उत्तर दो") &&
+  source.includes("वास्तविक जाँच किए बिना PASS"),
+  "system instructions must require complete ordered answers and prohibit unsupported PASS claims");
+assert.match(source, /m\.content\.trim\(\)\.slice\(0, Math\.min\(1800, historyBudget\)\)/,
+  "Worker history must preserve the beginning of earlier messages");
