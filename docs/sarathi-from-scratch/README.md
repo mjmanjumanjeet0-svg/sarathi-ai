@@ -1,0 +1,59 @@
+# Sarathi From-Scratch Language Model (Prototype 0.1)
+
+This folder contains an educational, randomly initialized, character-level causal Transformer language model. It does **not** download or use pretrained model weights.
+
+## What it does
+- Builds a character vocabulary from a plain-text training corpus.
+- Converts characters to token IDs.
+- Trains a small decoder-style Transformer to predict the next character.
+- Saves learned parameters and vocabulary in a checkpoint.
+- Generates text from a prompt using the trained checkpoint.
+
+This is a small research prototype, not a ChatGPT-equivalent system. Its output quality is limited by the tiny model, training data, and available compute. It may produce incorrect text.
+
+## Requirements
+- Python 3.10+
+- PyTorch 2.x
+
+Install dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+## Train
+Place UTF-8 training text in `data.txt` (more clean, licensed, high-quality text generally helps). The file should contain substantially more text than a few example sentences.
+
+```bash
+python train.py --data data.txt --steps 1000
+```
+
+For a quick smoke test only:
+
+```bash
+python train.py --data sample_data.txt --steps 20 --batch-size 4 --seq-len 32
+```
+
+A checkpoint is written to `sarathi_tiny.pt`.
+
+## Generate
+```bash
+python generate.py --checkpoint sarathi_tiny.pt --prompt "नमस्ते" --tokens 120
+```
+
+The prompt must use characters present in the training vocabulary; unknown characters map to an unknown token.
+
+## Architecture
+- Character tokenizer with an unknown token
+- Token embedding + learned positional embedding
+- 2 causal Transformer blocks by default
+- Linear language-model head
+- Next-token cross-entropy objective
+- AdamW optimizer
+
+The default model has a small number of parameters (not billions). Increasing parameter count alone does not create intelligence; useful capability requires suitable data, training, evaluation, and compute.
+
+## Safety and integration
+This prototype is isolated under `docs/sarathi-from-scratch/`. It does not modify the existing Sarathi web app, Worker, Android app, deployment settings, login, chat history, or news verification. Do not connect it to production until it has been reviewed, tested, and its resource requirements are understood.
+
+For any real deployment, add dataset provenance/licensing checks, evaluation, abuse/safety tests, rate limits, and clear uncertainty handling. Never use generated text as verified news or factual evidence.
