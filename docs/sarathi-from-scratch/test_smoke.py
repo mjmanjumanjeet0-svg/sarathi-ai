@@ -11,6 +11,15 @@ ROOT = Path(__file__).resolve().parent
 
 
 def main() -> None:
+    invariant_check = subprocess.run(
+        [sys.executable, str(ROOT / "test_model_invariants.py")],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    if "Sarathi model invariants passed" not in invariant_check.stdout:
+        raise AssertionError("Model architecture invariant tests did not pass.")
     tokenizer_check = subprocess.run(
         [
             sys.executable,
