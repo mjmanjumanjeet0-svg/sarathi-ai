@@ -200,6 +200,46 @@ def main() -> None:
         if "Evaluation dataset structure passed." not in qa_check.stdout:
             raise AssertionError("QA evaluation dataset validation did not pass.")
 
+        ratings = Path(temp) / "answer_ratings.jsonl"
+        rating_rows = [
+            {
+                "id": "hi-rating-001", "topic": "language", "language": "Hindi",
+                "language_id": "hi", "generated_answer": "एक परीक्षण उत्तर।",
+                "review_status": "reviewed", "reviewer": "Smoke-test reviewer",
+                "correctness_score": 2, "language_quality_score": 1, "clarity_score": 2,
+            },
+            {
+                "id": "bn-rating-001", "topic": "language", "language": "Bengali",
+                "language_id": "bn", "generated_answer": "একটি পরীক্ষামূলক উত্তর।",
+                "review_status": "reviewed", "reviewer": "Smoke-test reviewer",
+                "correctness_score": 1, "language_quality_score": 2, "clarity_score": 2,
+            },
+        ]
+        ratings.write_text(
+            "".join(json.dumps(record, ensure_ascii=False) + "\\n" for record in rating_rows),
+            encoding="utf-8",
+        )
+        report_path = Path(temp) / "answer_quality_report.json"
+        report_check = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "evaluate_human_ratings.py"),
+                "--data",
+                str(ratings),
+                "--output",
+                str(report_path),
+            ],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        if report["overall"]["answers_rated"] != 2 or len(report["groups"]) != 2:
+            raise AssertionError("Human-rating report did not separate languages.")
+        if "limitations" not in report or "overall" not in report:
+            raise AssertionError("Human-rating report is missing required context.")
+
     print("Sarathi from-scratch smoke test passed.")
 
 
