@@ -102,6 +102,8 @@ def main() -> None:
         )
         if "Corpus validation passed." not in corpus_check.stdout:
             raise AssertionError("Corpus validation did not pass.")
+        if "Unique tokens:" not in corpus_check.stdout:
+            raise AssertionError("Corpus validation did not report token diversity.")
 
         evaluated = subprocess.run(
             [
