@@ -1,11 +1,11 @@
 # Sarathi From-Scratch Language Model (Prototype 0.1)
 
-This folder contains an educational, randomly initialized, character-level causal Transformer language model. It does **not** download or use pretrained model weights.
+This folder contains an educational, randomly initialized, word-token causal Transformer language model. It does **not** download or use pretrained model weights.
 
 ## What it does
-- Builds a character vocabulary from a plain-text training corpus.
-- Converts characters to token IDs.
-- Trains a small decoder-style Transformer to predict the next character.
+- Builds a Unicode-aware token vocabulary from a plain-text training corpus.
+- Converts words, whitespace, and punctuation to token IDs while keeping Devanagari combining marks attached to their word.
+- Trains a small decoder-style Transformer to predict the next token.
 - Saves learned parameters and vocabulary in a checkpoint.
 - Generates text from a prompt using the trained checkpoint.
 
@@ -51,7 +51,7 @@ A checkpoint is written to `sarathi_tiny.pt`.
 python generate.py --checkpoint sarathi_tiny.pt --prompt "नमस्ते" --tokens 120
 ```
 
-The prompt must use characters present in the training vocabulary; unknown characters map to an unknown token.
+The prompt is split with the same Unicode-aware tokenizer; unseen tokens map to an unknown token.
 
 ## Evaluate
 
@@ -61,10 +61,10 @@ Use a separate UTF-8 text file that was not used for training:
 python evaluate.py --checkpoint sarathi_tiny.pt --data heldout.txt
 ```
 
-The evaluator reports the unknown-character rate and mean next-character loss. Keep evaluation text separate from training text to make the measurement more meaningful. Loss is only a narrow language-model metric; it does not establish factual accuracy, reasoning, or safety.
+The evaluator reports the unknown-token rate and mean next-token loss. Keep evaluation text separate from training text to make the measurement more meaningful. Loss is only a narrow language-model metric; it does not establish factual accuracy, reasoning, or safety.
 
 ## Architecture
-- Character tokenizer with an unknown token
+- Unicode-aware word/whitespace/punctuation tokenizer with an unknown token
 - Token embedding + learned positional embedding
 - 2 causal Transformer blocks by default
 - Linear language-model head
