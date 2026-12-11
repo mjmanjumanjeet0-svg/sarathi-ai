@@ -19,7 +19,7 @@ REVIEW_STATES = {"reviewed", "pending", "rejected"}
 
 
 def normalize(value: str) -> str:
-    return re.sub(r"\\s+", " ", value).strip().casefold()
+    return re.sub(r"\s+", " ", value).strip().casefold()
 
 
 def validate(
@@ -48,8 +48,8 @@ def validate(
         for key in ("license_or_permission", "source_name", "source_url_or_location"):
             if normalize(item[key]) in UNKNOWN:
                 errors.append(f"line {line_no}: {key} must be explicit, not unknown/TBD")
-        if item["language"].strip().lower() not in {"hindi", "english", "hinglish"}:
-            errors.append(f"line {line_no}: language must be Hindi, English, or Hinglish")
+        if language_catalog is None and item["language"].strip().lower() not in {"hindi", "english", "hinglish"}:
+            errors.append(f"line {line_no}: without --language-catalog, language must be Hindi, English, or Hinglish")
         if len(item["question"].strip()) < 8:
             errors.append(f"line {line_no}: question is too short")
         if len(item["reference_answer"].strip()) < 12:
