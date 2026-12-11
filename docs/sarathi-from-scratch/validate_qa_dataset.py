@@ -11,23 +11,23 @@ from typing import Any
 
 
 REQUIRED = (
-    "id",
-    "topic",
-    "language",
-    "question",
-    "reference_answer",
-    "source_name",
-    "source_url_or_location",
-    "license_or_permission",
+    "id", "topic", "language", "question", "reference_answer",
+    "source_name", "source_url_or_location", "license_or_permission",
 )
 UNKNOWN = {"", "unknown", "नहीं पता", "अज्ञात", "n/a", "na", "tbd"}
+REVIEW_STATES = {"reviewed", "pending", "rejected"}
 
 
 def normalize(value: str) -> str:
-    return re.sub(r"\s+", " ", value).strip().casefold()
+    return re.sub(r"\\s+", " ", value).strip().casefold()
 
 
-def validate(path: Path, training_path: Path | None = None, topic_catalog: Path | None = None) -> list[str]:
+def validate(
+    path: Path,
+    training_path: Path | None = None,
+    topic_catalog: Path | None = None,
+    language_catalog: Path | None = None,
+) -> list[str]:
     errors: list[str] = []
     rows: list[dict[str, Any]] = []
     for line_no, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -85,6 +85,38 @@ def validate(path: Path, training_path: Path | None = None, topic_catalog: Path 
             if row["topic"] not in allowed_topics:
                 errors.append(f"record {row['id']}: topic '{row['topic']}' is not in the topic catalog")
 
+    if language_catalog is not None:
+        try:
+            catalog = json.loads(language_catalog.read_text(encoding="utf-8"))
+            languages = {
+                item["id"]: item for item in catalog.get("languages", [])
+                if isinstance(item, dict) and isinstance(item.get("id"), str)
+            }
+        except (OSError, UnicodeError, json.JSONDecodeError, AttributeError) as exc:
+            errors.append(f"could not read language catalog: {exc}")
+            languages = {}
+        if not languages:
+            errors.append("language catalog contains no valid language ids")
+        for row in rows:
+            language_id = row.get("language_id")
+            if not isinstance(language_id, str) or language_id not in languages:
+                errors.append(f"record {row['id']}: language_id must match an id in the language catalog")
+                continue
+            expected_name = languages[language_id].get("name", "")
+            if normalize(row["language"]) != normalize(expected_name):
+                errors.append(
+                    f"record {row['id']}: language '{row['language']}' does not match "
+                    f"catalog language_id '{language_id}' ({expected_name})"
+                )
+            status = row.get("review_status")
+            reviewer = row.get("reviewer")
+            if status not in REVIEW_STATES:
+                errors.append(f"record {row['id']}: review_status must be reviewed, pending, or rejected")
+            elif status != "reviewed":
+                errors.append(f"record {row['id']}: review_status is '{status}', only reviewed records may enter evaluation")
+            if not isinstance(reviewer, str) or normalize(reviewer) in UNKNOWN:
+                errors.append(f"record {row['id']}: reviewer must identify the human reviewer")
+
     if training_path is not None:
         train_text = normalize(training_path.read_text(encoding="utf-8"))
         for row in rows:
@@ -103,9 +135,10 @@ def main() -> int:
     parser.add_argument("--data", required=True, type=Path, help="UTF-8 JSONL evaluation file")
     parser.add_argument("--training-data", type=Path, help="Optional training text checked for verbatim leakage")
     parser.add_argument("--topic-catalog", type=Path, help="Optional topic_catalog.json used to check topic IDs")
+    parser.add_argument("--language-catalog", type=Path, help="Optional multilingual_catalog.json; requires language_id and human review fields")
     args = parser.parse_args()
     try:
-        errors = validate(args.data, args.training_data, args.topic_catalog)
+        errors = validate(args.data, args.training_data, args.topic_catalog, args.language_catalog)
     except (OSError, UnicodeError) as exc:
         print(f"Could not read input: {exc}", file=sys.stderr)
         return 2
@@ -119,7 +152,7 @@ def main() -> int:
     print(f"Records: {len(records)}")
     print("Topics: " + ", ".join(sorted({row["topic"] for row in records})))
     print("Languages: " + ", ".join(sorted({row["language"] for row in records})))
-    print("Reminder: this validates dataset structure and simple leakage only; it does not verify facts, source rights, or model answer quality.")
+    print("Reminder: this validates structure and simple leakage only; it does not verify facts, source rights, reviewer expertise, or model answer quality.")
     return 0
 
 
