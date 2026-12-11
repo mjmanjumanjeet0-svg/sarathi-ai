@@ -134,7 +134,7 @@ def main() -> None:
             "license_or_permission": "Original project-authored test fixture",
         }
         import json
-        qa_data.write_text(json.dumps(qa_record, ensure_ascii=False) + "\\n", encoding="utf-8")
+        qa_data.write_text(json.dumps(qa_record, ensure_ascii=False) + "\n", encoding="utf-8")
         qa_check = subprocess.run(
             [
                 sys.executable,
