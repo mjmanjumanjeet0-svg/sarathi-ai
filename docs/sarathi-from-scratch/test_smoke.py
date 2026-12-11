@@ -216,7 +216,7 @@ def main() -> None:
             },
         ]
         ratings.write_text(
-            "".join(json.dumps(record, ensure_ascii=False) + "\\n" for record in rating_rows),
+            "".join(json.dumps(record, ensure_ascii=False) + "\n" for record in rating_rows),
             encoding="utf-8",
         )
         report_path = Path(temp) / "answer_quality_report.json"
