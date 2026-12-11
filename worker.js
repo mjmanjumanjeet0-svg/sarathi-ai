@@ -5348,7 +5348,7 @@ export default {
                 ? { ...item, officialRecordStatus: "मिला", officialRecordUrl: officialRecord.url }
                 : null;
             }).filter(Boolean);
-            if (!searchResults.length && !hasMixedNewsAndNonNewsQuestions) {
+            if (!searchResults.length) {
               return jsonResponse({
                 success: true,
                 reply: "पिछले 48 घंटों में मिली समाचार रिपोर्टों का आधिकारिक अदालत रिकॉर्ड से आवश्यक केस/विषय/पक्षकार मिलान नहीं हो सका। इसलिए कोई अदालत की खबर प्रकाशित नहीं की जा रही है। इसका अर्थ यह नहीं कि आदेश मौजूद नहीं है; नीचे इस बार की खोज और अस्वीकृति के तकनीकी कारण दिए हैं।",
@@ -6165,7 +6165,7 @@ export default {
           });
         }
 
-        if (!searchResults.length) {
+        if (!searchResults.length && !hasMixedNewsAndNonNewsQuestions) {
           const todayLabel = new Intl.DateTimeFormat("hi-IN", {
             timeZone: INDIA_TIME_ZONE, day: "numeric", month: "long", year: "numeric"
           }).format(new Date());
