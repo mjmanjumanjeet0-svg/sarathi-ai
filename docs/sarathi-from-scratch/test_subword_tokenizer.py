@@ -1,4 +1,5 @@
 """Correctness tests for the isolated BPE tokenizer experiment."""
+import json
 import tempfile
 from pathlib import Path
 from subword_tokenizer import BPETokenizer, UNK_TOKEN
@@ -23,7 +24,7 @@ def main():
             raise AssertionError(f"Round trip mismatch: {sample!r} -> {decoded!r}")
     if len(tokenizer.vocab) > 128:
         raise AssertionError("Vocabulary exceeded configured limit")
-    if UNK_TOKEN not in tokenizer.vocab or tokenizer.vocab[0] != UNK_TOKEN:
+    if tokenizer.vocab[0] != UNK_TOKEN:
         raise AssertionError("Unknown token must be reserved at index zero")
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "tokenizer.json"
@@ -32,6 +33,24 @@ def main():
         for sample in samples:
             if restored.encode(sample) != tokenizer.encode(sample):
                 raise AssertionError("Save/load changed tokenization")
+        malformed = Path(tmp) / "malformed.json"
+        malformed.write_text(json.dumps({
+            "format": "sarathi-bpe-v1", "merges": [["x", "y"]],
+            "vocab": ["<unk>", "x"],
+        }), encoding="utf-8")
+        try:
+            BPETokenizer.load(malformed)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Malformed merge data should be rejected")
+    for invalid_ids in ([-1], [len(tokenizer.vocab)], [True], ["0"]):
+        try:
+            tokenizer.decode(invalid_ids)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Invalid token IDs should be rejected: {invalid_ids!r}")
     try:
         BPETokenizer.train("   !!!", vocab_size=64)
     except ValueError:
