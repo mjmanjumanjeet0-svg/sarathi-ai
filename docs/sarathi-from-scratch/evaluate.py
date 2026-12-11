@@ -30,8 +30,7 @@ def main() -> None:
         parser.error("--seq-len cannot exceed the checkpoint model's max_seq_len")
 
     text = Path(args.data).read_text(encoding="utf-8")
-    tokens = text
-    token_ids = encode(tokens, stoi)
+    token_ids = encode(text, stoi)
     if len(token_ids) < seq_len + 1:
         raise SystemExit(
             f"Evaluation text has {len(token_ids)} tokens; need at least {seq_len + 1}."
