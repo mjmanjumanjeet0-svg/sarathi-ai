@@ -156,6 +156,9 @@ def main() -> None:
             "source_name": "Sarathi project-authored test fixture",
             "source_url_or_location": "temporary smoke-test fixture",
             "license_or_permission": "Original project-authored test fixture",
+            "language_id": "hi",
+            "review_status": "reviewed",
+            "reviewer": "Smoke-test fixture reviewer",
         }
         import json
         qa_data.write_text(json.dumps(qa_record, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -169,6 +172,8 @@ def main() -> None:
                 str(ROOT / "sample_data.txt"),
                 "--topic-catalog",
                 str(ROOT / "topic_catalog.json"),
+                "--language-catalog",
+                str(ROOT / "multilingual_catalog.json"),
             ],
             cwd=ROOT,
             text=True,
