@@ -33,10 +33,22 @@ def main() -> None:
     if not isinstance(manifest, dict):
         raise SystemExit("Manifest must contain a JSON object.")
 
-    required = ("source_name", "source_url_or_location", "license_or_permission", "language")
+    required = (
+        "source_name", "source_url_or_location", "license_or_permission",
+        "language", "review_status", "reviewer", "permission_reference",
+    )
     missing = [key for key in required if not str(manifest.get(key, "")).strip()]
     if missing:
         raise SystemExit("Manifest is missing required fields: " + ", ".join(missing))
+    if manifest["review_status"] != "approved":
+        raise SystemExit(
+            "Do not train on this corpus: review_status must be approved "
+            "after a human has checked the source and reuse permission."
+        )
+    if manifest["reviewer"].strip().casefold() in {"unknown", "none", "pending", "tbd"}:
+        raise SystemExit("Manifest must identify the human reviewer.")
+    if manifest["permission_reference"].strip().casefold() in {"unknown", "none", "pending", "tbd"}:
+        raise SystemExit("Manifest must include the exact license or written permission reference.")
 
     if args.language_catalog:
         try:
