@@ -31,6 +31,18 @@ python validate_corpus.py --data data.txt --manifest data_manifest.json --langua
 
 The manifest records where the text came from, its license or permission, and (when using the multilingual catalog) a stable language ID such as `hi` for Hindi or `mai` for Maithili. The catalog check rejects unknown language IDs; it does not prove that the corpus is actually written in that language. Keep `review_status` and reviewer details accurate, and have a fluent person check the material. The checker reports corpus size, line/token duplication, token diversity, whitespace, longest-line, and encoding indicators. These are diagnostics, not a quality certificate. A passing check does not itself establish that a license is legally sufficient; verify the source terms and permissions before training.
 
+## Track and validate data sources
+
+Start with the blank `data_source_ledger.template.csv`. Keep one row per source/document and record its exact origin, language, topic, review status, permission reference, split, and SHA-256 checksum. Do not mark a source approved unless a human has checked the actual reuse terms or documented permission.
+
+Validate the ledger before ingestion:
+
+```bash
+python validate_source_ledger.py --ledger data_source_ledger.csv
+```
+
+Use `--require-records` when a non-empty ledger is required. The validator checks required fields, approved review status, split names, date format, duplicate source IDs, and exact content hashes. It does not provide legal advice or independently verify licenses, permissions, source authenticity, facts, language, or reviewer expertise. The separate JSONL split audit remains necessary for cross-split source/hash overlap checks.
+
 ## Train
 Place UTF-8 training text in `data.txt` (more clean, licensed, high-quality text generally helps). The file should contain substantially more text than a few example sentences.
 
