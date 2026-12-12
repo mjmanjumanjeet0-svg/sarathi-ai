@@ -238,6 +238,31 @@ def main() -> None:
         if "Mean next-token loss:" not in bpe_evaluated.stdout:
             raise AssertionError("BPE checkpoint evaluation did not report loss.")
 
+        bpe_resumed = subprocess.run(
+            [
+                sys.executable, str(ROOT / "train.py"),
+                "--data", str(ROOT / "sample_data.txt"),
+                "--validation-data", str(heldout),
+                "--steps", "3", "--batch-size", "2", "--seq-len", "16",
+                "--tokenizer", "bpe", "--bpe-vocab-size", "256",
+                "--checkpoint", str(bpe_checkpoint), "--resume",
+            ],
+            cwd=ROOT, text=True, capture_output=True, check=True,
+        )
+        if "Resuming from step: 2" not in bpe_resumed.stdout:
+            raise AssertionError("BPE checkpoint did not resume with its tokenizer.")
+        mismatched_resume = subprocess.run(
+            [
+                sys.executable, str(ROOT / "train.py"),
+                "--data", str(ROOT / "sample_data.txt"),
+                "--steps", "4", "--batch-size", "2", "--seq-len", "16",
+                "--tokenizer", "word", "--checkpoint", str(bpe_checkpoint), "--resume",
+            ],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if mismatched_resume.returncode == 0 or "vocabulary or model configuration changed" not in mismatched_resume.stderr:
+            raise AssertionError("Resume did not reject a mismatched tokenizer.")
+
         manifest = Path(temp) / "manifest.json"
         manifest.write_text(
             '{"source_name":"Sarathi educational sample","source_url_or_location":"repository sample_data.txt","license_or_permission":"Original project-authored sample","permission_reference":"Project-authored smoke-test fixture","review_status":"approved","reviewer":"Project smoke-test fixture","language":"Hindi","language_id":"hi"}',
