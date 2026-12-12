@@ -67,6 +67,7 @@ def audit(paths: dict[str, Path]) -> dict[str, Any]:
     errors: list[str] = []
     seen_ids: dict[str, str] = {}
     seen_hashes: dict[str, str] = {}
+    seen_locations: dict[str, str] = {}
     counts: dict[str, int] = {}
 
     for split in SPLITS:
@@ -74,6 +75,7 @@ def audit(paths: dict[str, Path]) -> dict[str, Any]:
         for row in by_split[split]:
             source_id = row["source_id"]
             digest = row["content_sha256"].lower()
+            location = row["source_url_or_location"].strip().rstrip("/")
             if source_id in seen_ids:
                 errors.append(
                     f"source_id {source_id!r} appears in both "
@@ -81,6 +83,13 @@ def audit(paths: dict[str, Path]) -> dict[str, Any]:
                 )
             else:
                 seen_ids[source_id] = split
+            if location in seen_locations:
+                errors.append(
+                    f"source location {location!r} appears in both "
+                    f"{seen_locations[location]} and {split}"
+                )
+            else:
+                seen_locations[location] = split
             if digest in seen_hashes:
                 errors.append(
                     f"identical content hash appears in both "
@@ -96,6 +105,7 @@ def audit(paths: dict[str, Path]) -> dict[str, Any]:
         "records": counts,
         "unique_source_ids": len(seen_ids),
         "unique_content_hashes": len(seen_hashes),
+        "unique_source_locations": len(seen_locations),
         "limitations": [
             "Checks exact SHA-256 duplicates only; it does not detect near-duplicates.",
             "Does not establish legal permission or verify source authenticity.",
