@@ -145,6 +145,26 @@ def main() -> None:
         if "step 5/5" not in resumed.stdout:
             raise AssertionError("Resumed training did not reach the target step.")
 
+        import hashlib
+        import torch
+
+        saved_checkpoint = torch.load(checkpoint, map_location="cpu", weights_only=False)
+        metadata = saved_checkpoint.get("experiment_metadata", {})
+        expected_train_hash = hashlib.sha256(
+            (ROOT / "sample_data.txt").read_bytes()
+        ).hexdigest()
+        expected_validation_hash = hashlib.sha256(heldout.read_bytes()).hexdigest()
+        if metadata.get("training_data_sha256") != expected_train_hash:
+            raise AssertionError("Checkpoint training-data fingerprint is missing or incorrect.")
+        if metadata.get("validation_data_sha256") != expected_validation_hash:
+            raise AssertionError("Checkpoint validation-data fingerprint is missing or incorrect.")
+        if metadata.get("parameter_count", 0) <= 0:
+            raise AssertionError("Checkpoint parameter count is missing.")
+        if not metadata.get("python_version") or not metadata.get("pytorch_version"):
+            raise AssertionError("Checkpoint runtime versions are missing.")
+        if not metadata.get("created_at_utc"):
+            raise AssertionError("Checkpoint creation timestamp is missing.")
+
         generated = subprocess.run(
             [
                 sys.executable,
