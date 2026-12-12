@@ -199,6 +199,45 @@ def main() -> None:
         if not generated.stdout.strip():
             raise AssertionError("Generation returned empty output.")
 
+        bpe_checkpoint = Path(temp) / "sarathi_bpe_test.pt"
+        bpe_train = subprocess.run(
+            [
+                sys.executable, str(ROOT / "train.py"),
+                "--data", str(ROOT / "sample_data.txt"),
+                "--validation-data", str(heldout),
+                "--steps", "2", "--batch-size", "2", "--seq-len", "16",
+                "--tokenizer", "bpe", "--bpe-vocab-size", "256",
+                "--checkpoint", str(bpe_checkpoint),
+            ],
+            cwd=ROOT, text=True, capture_output=True, check=True,
+        )
+        if not bpe_checkpoint.is_file():
+            raise AssertionError("BPE training did not create a checkpoint.")
+        bpe_saved = torch.load(bpe_checkpoint, map_location="cpu", weights_only=False)
+        if bpe_saved.get("tokenizer_type") != "bpe" or not bpe_saved.get("tokenizer_data"):
+            raise AssertionError("BPE tokenizer metadata was not saved in the checkpoint.")
+        if bpe_saved["tokenizer_data"].get("format") != "sarathi-bpe-v1":
+            raise AssertionError("Unexpected BPE tokenizer checkpoint format.")
+        bpe_generated = subprocess.run(
+            [
+                sys.executable, str(ROOT / "generate.py"),
+                "--checkpoint", str(bpe_checkpoint),
+                "--prompt", "नमस्ते", "--tokens", "3",
+            ],
+            cwd=ROOT, text=True, capture_output=True, check=True,
+        )
+        if not bpe_generated.stdout.strip():
+            raise AssertionError("BPE checkpoint generation returned empty output.")
+        bpe_evaluated = subprocess.run(
+            [
+                sys.executable, str(ROOT / "evaluate.py"),
+                "--checkpoint", str(bpe_checkpoint), "--data", str(heldout),
+            ],
+            cwd=ROOT, text=True, capture_output=True, check=True,
+        )
+        if "Mean next-token loss:" not in bpe_evaluated.stdout:
+            raise AssertionError("BPE checkpoint evaluation did not report loss.")
+
         manifest = Path(temp) / "manifest.json"
         manifest.write_text(
             '{"source_name":"Sarathi educational sample","source_url_or_location":"repository sample_data.txt","license_or_permission":"Original project-authored sample","permission_reference":"Project-authored smoke-test fixture","review_status":"approved","reviewer":"Project smoke-test fixture","language":"Hindi","language_id":"hi"}',
