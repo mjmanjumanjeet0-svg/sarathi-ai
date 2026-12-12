@@ -11,11 +11,12 @@ from typing import Any
 
 
 REQUIRED = (
-    "id", "topic", "language", "question", "reference_answer",
+    "id", "topic", "language", "difficulty", "question", "reference_answer",
     "source_name", "source_url_or_location", "license_or_permission",
 )
 UNKNOWN = {"", "unknown", "नहीं पता", "अज्ञात", "n/a", "na", "tbd"}
 REVIEW_STATES = {"reviewed", "pending", "rejected"}
+DIFFICULTY_LEVELS = {"easy", "medium", "hard"}
 
 
 def normalize(value: str) -> str:
@@ -50,6 +51,8 @@ def validate(
                 errors.append(f"line {line_no}: {key} must be explicit, not unknown/TBD")
         if language_catalog is None and item["language"].strip().lower() not in {"hindi", "english", "hinglish"}:
             errors.append(f"line {line_no}: without --language-catalog, language must be Hindi, English, or Hinglish")
+        if item["difficulty"].strip().lower() not in DIFFICULTY_LEVELS:
+            errors.append(f"line {line_no}: difficulty must be easy, medium, or hard")
         if len(item["question"].strip()) < 8:
             errors.append(f"line {line_no}: question is too short")
         if len(item["reference_answer"].strip()) < 12:
@@ -152,6 +155,10 @@ def main() -> int:
     print(f"Records: {len(records)}")
     print("Topics: " + ", ".join(sorted({row["topic"] for row in records})))
     print("Languages: " + ", ".join(sorted({row["language"] for row in records})))
+    print("Topic/difficulty counts:")
+    counts = Counter((row["topic"], row["difficulty"].strip().lower()) for row in records)
+    for topic, difficulty in sorted(counts):
+        print(f"  {topic} / {difficulty}: {counts[(topic, difficulty)]}")
     print("Reminder: this validates structure and simple leakage only; it does not verify facts, source rights, reviewer expertise, or model answer quality.")
     return 0
 
