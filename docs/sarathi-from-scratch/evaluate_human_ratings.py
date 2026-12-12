@@ -13,7 +13,11 @@ from pathlib import Path
 from typing import Any
 
 SCORE_FIELDS = ("correctness_score", "language_quality_score", "clarity_score")
-REQUIRED = ("id", "topic", "language", "language_id", "generated_answer", "review_status", "reviewer")
+REQUIRED = (
+    "id", "topic", "language", "language_id", "question", "reference_answer",
+    "generated_answer", "source_name", "source_url_or_location",
+    "license_or_permission", "review_status", "reviewer",
+)
 
 
 def load_ratings(path: Path) -> tuple[list[dict[str, Any]], list[str]]:
