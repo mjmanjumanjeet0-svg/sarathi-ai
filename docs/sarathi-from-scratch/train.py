@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import platform
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -147,6 +148,12 @@ def main() -> None:
     print("Resuming from step:", start_step)
 
     model.train()
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+        torch.cuda.synchronize(device)
+    training_started = time.perf_counter()
+    final_train_loss = None
+    final_val_loss = None
     for step in range(start_step + 1, args.steps + 1):
         inputs, targets = get_batch(encoded, args.batch_size, args.seq_len, device)
         logits = model(inputs)
@@ -155,6 +162,7 @@ def main() -> None:
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
+        final_train_loss = float(loss.detach().item())
 
         if step == start_step + 1 or step % args.eval_interval == 0 or step == args.steps:
             line = f"step {step}/{args.steps} - train_loss: {loss.item():.4f}"
@@ -163,7 +171,33 @@ def main() -> None:
                     model, validation_encoded, args.seq_len, len(vocab), device
                 )
                 line += f" - val_loss: {val_loss:.4f}"
+                final_val_loss = val_loss
             print(line)
+
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    training_seconds = max(time.perf_counter() - training_started, 1e-9)
+    completed_steps = args.steps - start_step
+    tokens_processed = completed_steps * args.batch_size * args.seq_len
+    training_metrics = {
+        "training_seconds": training_seconds,
+        "completed_steps_this_run": completed_steps,
+        "tokens_processed_estimate": tokens_processed,
+        "tokens_per_second_estimate": tokens_processed / training_seconds,
+        "final_train_loss": final_train_loss,
+        "final_validation_loss": final_val_loss,
+        "cuda_peak_memory_bytes": (
+            torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None
+        ),
+        "memory_metric_note": (
+            "CUDA peak allocated tensor memory; null on CPU, not total device/system RAM."
+        ),
+        "throughput_note": (
+            "Approximation: batch_size × sequence_length × completed optimizer steps "
+            "divided by wall-clock training-loop time; excludes validation and setup."
+        ),
+    }
+    print("Training metrics:", training_metrics)
 
     checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
     experiment_metadata = {
@@ -198,6 +232,7 @@ def main() -> None:
                 "batch_size": args.batch_size,
             },
             "experiment_metadata": experiment_metadata,
+            "training_metrics": training_metrics,
         },
         checkpoint_path,
     )
