@@ -377,7 +377,7 @@ def main() -> None:
         invalid_qa = Path(temp) / "qa_invalid_difficulty.jsonl"
         invalid_record = dict(qa_records[0])
         invalid_record["difficulty"] = "expert"
-        invalid_qa.write_text(json.dumps(invalid_record, ensure_ascii=False) + "\\n", encoding="utf-8")
+        invalid_qa.write_text(json.dumps(invalid_record, ensure_ascii=False) + "\n", encoding="utf-8")
         invalid_check = subprocess.run(
             [sys.executable, str(ROOT / "validate_qa_dataset.py"), "--data", str(invalid_qa)],
             cwd=ROOT, text=True, capture_output=True,
