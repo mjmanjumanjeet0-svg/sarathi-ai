@@ -1,7 +1,10 @@
-"""Train or resume SarathiTinyGPT from random initialization."""
+""""Train or resume SarathiTinyGPT from random initialization."""
 from __future__ import annotations
 
 import argparse
+import hashlib
+import platform
+from datetime import datetime, timezone
 from pathlib import Path
 
 import torch
@@ -49,6 +52,14 @@ def validation_loss(
     return sum(losses) / len(losses)
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", default="data.txt")
@@ -71,7 +82,8 @@ def main() -> None:
         parser.error("eval-interval and learning-rate must be positive")
 
     torch.manual_seed(args.seed)
-    text = Path(args.data).read_text(encoding="utf-8")
+    data_path = Path(args.data)
+    text = data_path.read_text(encoding="utf-8")
     vocab, stoi = build_vocabulary(text)
     token_ids = encode(text, stoi)
     if len(token_ids) < args.seq_len + 1:
@@ -82,8 +94,9 @@ def main() -> None:
 
     encoded = torch.tensor(token_ids, dtype=torch.long)
     validation_encoded = None
-    if args.validation_data:
-        validation_text = Path(args.validation_data).read_text(encoding="utf-8")
+    validation_path = Path(args.validation_data) if args.validation_data else None
+    if validation_path:
+        validation_text = validation_path.read_text(encoding="utf-8")
         validation_ids = encode(validation_text, stoi)
         if len(validation_ids) <= args.seq_len:
             raise SystemExit(
@@ -153,6 +166,17 @@ def main() -> None:
             print(line)
 
     checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+    experiment_metadata = {
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "python_version": platform.python_version(),
+        "pytorch_version": torch.__version__,
+        "device": str(device),
+        "parameter_count": count_parameters(model),
+        "training_data_sha256": sha256_file(data_path),
+        "validation_data_sha256": sha256_file(validation_path) if validation_path else None,
+        "training_data_path_label": data_path.name,
+        "validation_data_path_label": validation_path.name if validation_path else None,
+    }
     torch.save(
         {
             "model_state": model.cpu().state_dict(),
@@ -167,16 +191,18 @@ def main() -> None:
                 "steps": args.steps, "seed": args.seed,
                 "corpus_characters": len(text), "corpus_tokens": len(encoded),
                 "tokenizer": "unicode_word_v1",
-                "validation_data": str(args.validation_data) if args.validation_data else None,
+                "validation_data": str(validation_path) if validation_path else None,
                 "eval_interval": args.eval_interval,
                 "resumed_from_step": start_step,
                 "learning_rate": args.learning_rate,
                 "batch_size": args.batch_size,
             },
+            "experiment_metadata": experiment_metadata,
         },
         checkpoint_path,
     )
     print("Saved resumable checkpoint:", checkpoint_path.resolve())
+    print("Experiment metadata:", experiment_metadata)
 
 
 if __name__ == "__main__":
