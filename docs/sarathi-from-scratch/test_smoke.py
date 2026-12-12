@@ -166,7 +166,7 @@ def main() -> None:
 
         manifest = Path(temp) / "manifest.json"
         manifest.write_text(
-            '{"source_name":"Sarathi educational sample","source_url_or_location":"repository sample_data.txt","license_or_permission":"Original project sample","language":"Hindi","language_id":"hi"}',
+            '{"source_name":"Sarathi educational sample","source_url_or_location":"repository sample_data.txt","license_or_permission":"Original project-authored sample","permission_reference":"Project-authored smoke-test fixture","review_status":"approved","reviewer":"Project smoke-test fixture","language":"Hindi","language_id":"hi"}',
             encoding="utf-8",
         )
         corpus_check = subprocess.run(
