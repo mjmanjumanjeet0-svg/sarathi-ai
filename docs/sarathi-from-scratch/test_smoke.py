@@ -175,6 +175,8 @@ def main() -> None:
             raise AssertionError("Estimated token throughput is missing or invalid.")
         if metrics.get("final_train_loss") is None or metrics.get("final_validation_loss") is None:
             raise AssertionError("Final train/validation loss metrics are missing.")
+        if "randomly sampled training mini-batch" not in metrics.get("final_train_loss_note", ""):
+            raise AssertionError("Training-loss scope is not documented.")
         if metadata.get("device") == "cpu" and metrics.get("cuda_peak_memory_bytes") is not None:
             raise AssertionError("CPU run must not claim CUDA memory usage.")
         if not metrics.get("throughput_note") or not metrics.get("memory_metric_note"):
