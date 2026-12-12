@@ -154,11 +154,19 @@ def main() -> int:
     records = [json.loads(line) for line in args.data.read_text(encoding="utf-8").splitlines() if line.strip()]
     print("Evaluation dataset structure passed.")
     print(f"Records: {len(records)}")
-    print("Topics: " + ", ".join(sorted({row["topic"] for row in records})))
     print("Languages: " + ", ".join(sorted({row["language"] for row in records})))
+    if args.topic_catalog is not None:
+        catalog = json.loads(args.topic_catalog.read_text(encoding="utf-8"))
+        topic_ids = sorted(
+            item["id"] for item in catalog.get("topics", [])
+            if isinstance(item, dict) and isinstance(item.get("id"), str)
+        )
+    else:
+        topic_ids = sorted({row["topic"] for row in records})
+    print("Topics: " + ", ".join(topic_ids))
     print("Topic/difficulty counts:")
     counts = Counter((row["topic"], row["difficulty"].strip().lower()) for row in records)
-    for topic in sorted({row["topic"] for row in records}):
+    for topic in topic_ids:
         for difficulty in ("easy", "medium", "hard"):
             print(f"  {topic} / {difficulty}: {counts[(topic, difficulty)]}")
     print("Reminder: this validates structure and simple leakage only; it does not verify facts, source rights, reviewer expertise, or model answer quality.")
