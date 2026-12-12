@@ -44,7 +44,7 @@ Maintain one ledger row per source and language. Suggested columns:
 | license_or_permission | Exact license/permission reference |
 | accessed_on | ISO date |
 | split | training, validation, or evaluation |
-| review_status | pending, reviewed, or rejected |
+| review_status | pending, approved, or rejected |
 | reviewer | Person who checked the source |
 | notes | Quality, dialect, OCR, or formatting concerns |
 
