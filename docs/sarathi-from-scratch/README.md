@@ -137,6 +137,10 @@ python validate_qa_dataset.py --data qa_eval.jsonl --training-data train.txt --t
 
 The topic and language registries are planning aids, not factual datasets. When `--language-catalog` is supplied, each record must use a valid language ID, the matching language name, `review_status: "reviewed"`, and a named reviewer. Pending or rejected records are blocked from evaluation. The validator also checks required fields, duplicate IDs/questions, topic IDs against the registry, and simple verbatim overlap. It cannot confirm that answers are true, that permissions are legally adequate, or that a model answers correctly. Have a knowledgeable person review every reference answer and source before use. Keep evaluation questions and answers held out from training.
 
+## Question authoring and human review
+
+Before creating held-out questions, follow [QA_AUTHORING_RUBRIC.md](QA_AUTHORING_RUBRIC.md). It defines source-rights checks, question clarity, difficulty labels, reference-answer verification, independent review, and the checklist for marking an item `reviewed`. Automated validation is not a substitute for these human checks.
+
 ## Human-rated answer quality report
 
 Each rating record needs a unique `id`, a shared `answer_id` for the answer being reviewed, `topic`, `language`, `language_id`, `question`, the human-reviewed `reference_answer`, `generated_answer`, `source_name`, `source_url_or_location`, `license_or_permission`, `review_status: reviewed`, `reviewer`, and integer scores from 0 to 2 for `correctness_score`, `language_quality_score`, and `clarity_score`. Multiple reviewers may submit separate records with the same `answer_id`; a reviewer cannot rate the same answer twice, and the question/answer metadata must match across those records.
