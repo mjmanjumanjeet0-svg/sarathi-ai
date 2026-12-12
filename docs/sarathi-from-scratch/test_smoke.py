@@ -402,6 +402,43 @@ def main() -> None:
         if "limitations" not in report or "overall" not in report:
             raise AssertionError("Human-rating report is missing required context.")
 
+        # Per-language tokenizer report uses separate train and held-out files.
+        multilingual_dir = Path(temp) / "multilingual"
+        multilingual_dir.mkdir()
+        (multilingual_dir / "hi_train.txt").write_text("नमस्ते दुनिया। हिंदी भाषा का नमूना। " * 8, encoding="utf-8")
+        (multilingual_dir / "hi_test.txt").write_text("नमस्ते नई हिंदी दुनिया।", encoding="utf-8")
+        (multilingual_dir / "en_train.txt").write_text("hello world. this is an english sample. " * 8, encoding="utf-8")
+        (multilingual_dir / "en_test.txt").write_text("hello new world.", encoding="utf-8")
+        multilingual_manifest = multilingual_dir / "manifest.json"
+        multilingual_manifest.write_text(
+            json.dumps([
+                {"language_id": "hi", "language_name": "Hindi", "train_file": "hi_train.txt", "test_file": "hi_test.txt", "bpe_vocab_size": 128},
+                {"language_id": "en", "language_name": "English", "train_file": "en_train.txt", "test_file": "en_test.txt", "bpe_vocab_size": 128},
+            ], ensure_ascii=False),
+            encoding="utf-8",
+        )
+        multilingual_report_path = multilingual_dir / "report.json"
+        multilingual_run = subprocess.run(
+            [
+                sys.executable, str(ROOT / "multilingual_tokenizer_report.py"),
+                "--manifest", str(multilingual_manifest),
+                "--output", str(multilingual_report_path),
+            ],
+            cwd=ROOT, text=True, capture_output=True, check=True,
+        )
+        multilingual_report = json.loads(multilingual_report_path.read_text(encoding="utf-8"))
+        if len(multilingual_report.get("languages", [])) != 2:
+            raise AssertionError("Multilingual tokenizer report did not include both languages.")
+        for language_result in multilingual_report["languages"]:
+            if not language_result["bpe_tokenizer"]["round_trip_exact"]:
+                raise AssertionError("BPE tokenizer did not exactly reconstruct held-out text.")
+            if "unknown_rate" not in language_result["word_tokenizer"]:
+                raise AssertionError("Word tokenizer report omitted unknown-token rate.")
+        if "does not measure" not in " ".join(multilingual_report.get("limitations", [])).lower():
+            raise AssertionError("Multilingual report limitations are missing.")
+        if not multilingual_run.stdout.strip():
+            raise AssertionError("Multilingual tokenizer report returned empty output.")
+
     print("Sarathi from-scratch smoke test passed.")
 
 
