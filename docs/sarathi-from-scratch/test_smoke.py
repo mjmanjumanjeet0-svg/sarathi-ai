@@ -28,8 +28,13 @@ def main() -> None:
         raise AssertionError("Tokenizer unit tests did not pass.")
     bpe_check = subprocess.run(
         [sys.executable, str(ROOT / "test_subword_tokenizer.py")],
-        cwd=ROOT, text=True, capture_output=True, check=True,
+        cwd=ROOT, text=True, capture_output=True, check=False,
     )
+    if bpe_check.returncode != 0:
+        raise AssertionError(
+            "BPE tokenizer test failed. stdout:\\n"
+            + bpe_check.stdout + "\\nstderr:\\n" + bpe_check.stderr
+        )
     if "Sarathi BPE tokenizer tests passed." not in bpe_check.stdout:
         raise AssertionError("BPE tokenizer tests did not pass.")
     tokenizer_check = subprocess.run(
