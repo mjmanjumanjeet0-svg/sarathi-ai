@@ -405,7 +405,7 @@ def main() -> None:
         # Per-language tokenizer report uses separate train and held-out files.
         multilingual_dir = Path(temp) / "multilingual"
         multilingual_dir.mkdir()
-        (multilingual_dir / "hi_train.txt").write_text("नमस्ते दुनिया। हिंदी भाषा का नमूना। " * 8, encoding="utf-8")
+        (multilingual_dir / "hi_train.txt").write_text("नमस्ते दुनिया। हिंदी भाषा का नमूना। ई " * 8, encoding="utf-8")
         (multilingual_dir / "hi_test.txt").write_text("नमस्ते नई हिंदी दुनिया।", encoding="utf-8")
         (multilingual_dir / "en_train.txt").write_text("hello world. this is an english sample. " * 8, encoding="utf-8")
         (multilingual_dir / "en_test.txt").write_text("hello new world.", encoding="utf-8")
