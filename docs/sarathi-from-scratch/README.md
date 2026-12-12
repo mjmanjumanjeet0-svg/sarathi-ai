@@ -120,6 +120,7 @@ Keep question/answer evaluation records in a separate UTF-8 JSONL file. Do not a
 
 - `id`: unique record identifier
 - `topic`: subject area
+- `difficulty`: `easy`, `medium`, or `hard`; the validator reports counts by topic and difficulty
 - `language`: language name matching the catalog entry
 - `language_id`: stable ID from `multilingual_catalog.json` (for example, `hi`)
 - `review_status`: must be `reviewed` before evaluation
