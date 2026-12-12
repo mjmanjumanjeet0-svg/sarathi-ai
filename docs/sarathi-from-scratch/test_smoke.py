@@ -323,6 +323,7 @@ def main() -> None:
                 "id": "hindi-basics-001",
                 "topic": "language",
                 "language": "Hindi",
+                "difficulty": "easy",
                 "question": "भाषा मॉडल क्या करता है?",
                 "reference_answer": "यह संदर्भ के आधार पर अगले टोकन का अनुमान लगाता है।",
                 "source_name": "Sarathi project-authored test fixture",
@@ -336,6 +337,7 @@ def main() -> None:
                 "id": "bengali-basics-001",
                 "topic": "language",
                 "language": "Bengali",
+                "difficulty": "medium",
                 "question": "বাংলা ভাষার একটি নমুনা প্রশ্ন কী?",
                 "reference_answer": "এটি বাংলা ভাষায় লেখা একটি পরীক্ষামূলক উত্তর।",
                 "source_name": "Sarathi project-authored test fixture",
@@ -370,6 +372,8 @@ def main() -> None:
         )
         if "Evaluation dataset structure passed." not in qa_check.stdout:
             raise AssertionError("QA evaluation dataset validation did not pass.")
+        if "language / easy: 1" not in qa_check.stdout or "language / medium: 1" not in qa_check.stdout:
+            raise AssertionError("QA evaluation topic/difficulty counts were not reported.")
 
         ratings = Path(temp) / "answer_ratings.jsonl"
         rating_rows = [
