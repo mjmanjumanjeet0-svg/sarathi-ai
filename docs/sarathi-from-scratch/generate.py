@@ -7,6 +7,7 @@ import torch
 
 from model import SarathiTinyGPT
 from tokenizer import encode, decode
+from subword_tokenizer import BPETokenizer
 
 
 @torch.no_grad()
@@ -43,16 +44,28 @@ def main() -> None:
     # Checkpoints are locally created by train.py; do not load untrusted files.
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     vocab = checkpoint["vocab"]
-    stoi = {character: index for index, character in enumerate(vocab)}
+    bpe_tokenizer = None
+    if checkpoint.get("tokenizer_type", "word") == "bpe":
+        tokenizer_data = checkpoint.get("tokenizer_data")
+        if not isinstance(tokenizer_data, dict):
+            raise SystemExit("BPE checkpoint is missing tokenizer data.")
+        bpe_tokenizer = BPETokenizer(tokenizer_data["merges"], tokenizer_data["vocab"])
+        if bpe_tokenizer.vocab != vocab:
+            raise SystemExit("BPE tokenizer vocabulary does not match checkpoint.")
+        stoi = None
+    else:
+        stoi = {character: index for index, character in enumerate(vocab)}
     model = SarathiTinyGPT(**checkpoint["config"])
     model.load_state_dict(checkpoint["model_state"])
 
-    prompt_ids = encode(args.prompt, stoi)
+    prompt_ids = (
+        bpe_tokenizer.encode(args.prompt) if bpe_tokenizer else encode(args.prompt, stoi)
+    )
     if not prompt_ids:
         prompt_ids = [0]
     tokens = torch.tensor([prompt_ids], dtype=torch.long)
     result = generate(model, tokens, args.tokens, args.temperature)[0].tolist()
-    print(decode(result, vocab))
+    print(bpe_tokenizer.decode(result) if bpe_tokenizer else decode(result, vocab))
 
 
 if __name__ == "__main__":
