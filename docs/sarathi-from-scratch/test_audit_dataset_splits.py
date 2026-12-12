@@ -61,7 +61,7 @@ def main() -> None:
         rows["validation"][0]["source_url_or_location"] = rows["training"][0]["source_url_or_location"]
         rows["validation"][0]["content_sha256"] = "d" * 64
         paths["validation"].write_text(
-            json.dumps(rows["validation"][0]) + "\\n", encoding="utf-8"
+            json.dumps(rows["validation"][0]) + "\n", encoding="utf-8"
         )
         same_location = subprocess.run(command, text=True, capture_output=True)
         if same_location.returncode == 0 or "source location" not in same_location.stderr:
