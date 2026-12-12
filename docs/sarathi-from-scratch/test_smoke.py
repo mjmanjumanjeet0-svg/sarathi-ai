@@ -164,6 +164,21 @@ def main() -> None:
             raise AssertionError("Checkpoint runtime versions are missing.")
         if not metadata.get("created_at_utc"):
             raise AssertionError("Checkpoint creation timestamp is missing.")
+        metrics = saved_checkpoint.get("training_metrics", {})
+        if metrics.get("training_seconds", 0) <= 0:
+            raise AssertionError("Training duration metric is missing or invalid.")
+        if metrics.get("completed_steps_this_run") != 2:
+            raise AssertionError("Resumed-run step count metric is incorrect.")
+        if metrics.get("tokens_processed_estimate") != 2 * 2 * 32:
+            raise AssertionError("Estimated processed-token count is incorrect.")
+        if metrics.get("tokens_per_second_estimate", 0) <= 0:
+            raise AssertionError("Estimated token throughput is missing or invalid.")
+        if metrics.get("final_train_loss") is None or metrics.get("final_validation_loss") is None:
+            raise AssertionError("Final train/validation loss metrics are missing.")
+        if metadata.get("device") == "cpu" and metrics.get("cuda_peak_memory_bytes") is not None:
+            raise AssertionError("CPU run must not claim CUDA memory usage.")
+        if not metrics.get("throughput_note") or not metrics.get("memory_metric_note"):
+            raise AssertionError("Training metric limitations are not documented.")
 
         generated = subprocess.run(
             [
