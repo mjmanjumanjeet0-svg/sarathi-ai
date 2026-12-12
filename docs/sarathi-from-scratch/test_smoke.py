@@ -384,6 +384,30 @@ def main() -> None:
         )
         if invalid_check.returncode == 0 or "difficulty must be easy, medium, or hard" not in invalid_check.stdout:
             raise AssertionError("QA validator did not reject an unsupported difficulty.")
+        duplicate_qa = Path(temp) / "qa_duplicate_question.jsonl"
+        duplicate_record = dict(qa_records[0])
+        duplicate_record["id"] = "hindi-basics-duplicate"
+        duplicate_qa.write_text(
+            "".join(json.dumps(record, ensure_ascii=False) + "\n" for record in (qa_records[0], duplicate_record)),
+            encoding="utf-8",
+        )
+        duplicate_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"), "--data", str(duplicate_qa)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if duplicate_check.returncode == 0 or "duplicate normalized questions" not in duplicate_check.stdout:
+            raise AssertionError("QA validator did not reject a duplicate normalized question.")
+
+        unknown_topic = Path(temp) / "qa_unknown_topic.jsonl"
+        unknown_topic_record = dict(qa_records[0])
+        unknown_topic_record["topic"] = "invented_subject"
+        unknown_topic.write_text(json.dumps(unknown_topic_record, ensure_ascii=False) + "\n", encoding="utf-8")
+        topic_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"), "--data", str(unknown_topic), "--topic-catalog", str(ROOT / "topic_catalog.json")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if topic_check.returncode == 0 or "is not in the topic catalog" not in topic_check.stdout:
+            raise AssertionError("QA validator did not reject an unknown topic.")
 
         ratings = Path(temp) / "answer_ratings.jsonl"
         rating_rows = [
