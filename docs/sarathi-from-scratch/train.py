@@ -13,6 +13,7 @@ import torch.nn.functional as F
 
 from model import SarathiTinyGPT, count_parameters
 from tokenizer import build_vocabulary, encode
+from subword_tokenizer import BPETokenizer
 
 
 def get_batch(
@@ -75,6 +76,8 @@ def main() -> None:
     parser.add_argument("--resume", action="store_true",
                         help="Resume model, optimizer, and RNG state from --checkpoint")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--tokenizer", choices=("word", "bpe"), default="word")
+    parser.add_argument("--bpe-vocab-size", type=int, default=512)
     args = parser.parse_args()
 
     if args.steps < 1 or args.batch_size < 1 or args.seq_len < 2:
@@ -85,8 +88,19 @@ def main() -> None:
     torch.manual_seed(args.seed)
     data_path = Path(args.data)
     text = data_path.read_text(encoding="utf-8")
-    vocab, stoi = build_vocabulary(text)
-    token_ids = encode(text, stoi)
+    bpe_tokenizer = None
+    if args.tokenizer == "bpe":
+        try:
+            bpe_tokenizer = BPETokenizer.train(text, vocab_size=args.bpe_vocab_size)
+        except ValueError as exc:
+            parser.error(f"Cannot train BPE tokenizer: {exc}")
+        vocab = bpe_tokenizer.vocab
+        tokenizer_data = bpe_tokenizer.to_dict()
+        token_ids = bpe_tokenizer.encode(text)
+    else:
+        vocab, stoi = build_vocabulary(text)
+        tokenizer_data = None
+        token_ids = encode(text, stoi)
     if len(token_ids) < args.seq_len + 1:
         raise SystemExit(
             f"Training text has too few tokens; need at least {args.seq_len + 1}. "
@@ -98,7 +112,10 @@ def main() -> None:
     validation_path = Path(args.validation_data) if args.validation_data else None
     if validation_path:
         validation_text = validation_path.read_text(encoding="utf-8")
-        validation_ids = encode(validation_text, stoi)
+        validation_ids = (
+            bpe_tokenizer.encode(validation_text) if bpe_tokenizer
+            else encode(validation_text, stoi)
+        )
         if len(validation_ids) <= args.seq_len:
             raise SystemExit(
                 f"Validation text has {len(validation_ids)} tokens; need more than "
@@ -121,7 +138,9 @@ def main() -> None:
             raise SystemExit(f"Cannot resume: checkpoint not found: {checkpoint_path}")
         # Only resume checkpoints created locally by this project's train.py.
         saved = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
-        if saved.get("vocab") != vocab or saved.get("config") != config:
+        if (saved.get("vocab") != vocab or saved.get("config") != config
+                or saved.get("tokenizer_type", "word") != args.tokenizer
+                or saved.get("tokenizer_data") != tokenizer_data):
             raise SystemExit(
                 "Cannot resume: training vocabulary or model configuration changed. "
                 "Use the original corpus and matching --seq-len."
@@ -217,6 +236,8 @@ def main() -> None:
             "optimizer_state": optimizer.state_dict(),
             "vocab": vocab,
             "config": config,
+            "tokenizer_type": args.tokenizer,
+            "tokenizer_data": tokenizer_data,
             "step": args.steps,
             "rng_state": torch.get_rng_state(),
             "cuda_rng_state": torch.cuda.get_rng_state_all()
@@ -224,7 +245,8 @@ def main() -> None:
             "training": {
                 "steps": args.steps, "seed": args.seed,
                 "corpus_characters": len(text), "corpus_tokens": len(encoded),
-                "tokenizer": "unicode_word_v1",
+                "tokenizer": "sarathi_bpe_v1" if bpe_tokenizer else "unicode_word_v1",
+                "tokenizer_vocab_size": len(vocab),
                 "validation_data": str(validation_path) if validation_path else None,
                 "eval_interval": args.eval_interval,
                 "resumed_from_step": start_step,
