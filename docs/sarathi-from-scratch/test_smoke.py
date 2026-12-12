@@ -374,6 +374,10 @@ def main() -> None:
             raise AssertionError("QA evaluation dataset validation did not pass.")
         if "language / easy: 1" not in qa_check.stdout or "language / medium: 1" not in qa_check.stdout:
             raise AssertionError("QA evaluation topic/difficulty counts were not reported.")
+        for empty_topic in ("mathematics", "science", "history", "geography", "civics", "general_knowledge"):
+            if f"{empty_topic} / easy: 0" not in qa_check.stdout:
+                raise AssertionError("QA report did not show zero-count catalog topics.")
+
         invalid_qa = Path(temp) / "qa_invalid_difficulty.jsonl"
         invalid_record = dict(qa_records[0])
         invalid_record["difficulty"] = "expert"
