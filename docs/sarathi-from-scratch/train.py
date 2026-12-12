@@ -194,7 +194,7 @@ def main() -> None:
         ),
         "throughput_note": (
             "Approximation: batch_size × sequence_length × completed optimizer steps "
-            "divided by wall-clock training-loop time; excludes validation and setup."
+            "divided by elapsed training-phase time; includes periodic validation, excludes setup."
         ),
     }
     print("Training metrics:", training_metrics)
