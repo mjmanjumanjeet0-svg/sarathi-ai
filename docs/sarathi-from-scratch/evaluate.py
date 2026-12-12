@@ -9,6 +9,7 @@ import torch.nn.functional as F
 
 from model import SarathiTinyGPT
 from tokenizer import encode
+from subword_tokenizer import BPETokenizer
 
 
 def main() -> None:
@@ -23,14 +24,24 @@ def main() -> None:
 
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     vocab = checkpoint["vocab"]
-    stoi = {token: index for index, token in enumerate(vocab)}
+    bpe_tokenizer = None
+    if checkpoint.get("tokenizer_type", "word") == "bpe":
+        tokenizer_data = checkpoint.get("tokenizer_data")
+        if not isinstance(tokenizer_data, dict):
+            raise SystemExit("BPE checkpoint is missing tokenizer data.")
+        bpe_tokenizer = BPETokenizer(tokenizer_data["merges"], tokenizer_data["vocab"])
+        if bpe_tokenizer.vocab != vocab:
+            raise SystemExit("BPE tokenizer vocabulary does not match checkpoint.")
+        stoi = None
+    else:
+        stoi = {token: index for index, token in enumerate(vocab)}
     config = checkpoint["config"]
     seq_len = args.seq_len or config["max_seq_len"]
     if seq_len > config["max_seq_len"]:
         parser.error("--seq-len cannot exceed the checkpoint model's max_seq_len")
 
     text = Path(args.data).read_text(encoding="utf-8")
-    token_ids = encode(text, stoi)
+    token_ids = bpe_tokenizer.encode(text) if bpe_tokenizer else encode(text, stoi)
     if len(token_ids) < seq_len + 1:
         raise SystemExit(
             f"Evaluation text has {len(token_ids)} tokens; need at least {seq_len + 1}."
