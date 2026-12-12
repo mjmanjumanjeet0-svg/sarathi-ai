@@ -374,13 +374,13 @@ def main() -> None:
         ratings = Path(temp) / "answer_ratings.jsonl"
         rating_rows = [
             {
-                "id": "hi-rating-001", "topic": "language", "language": "Hindi",
+                "id": "hi-rating-001", "answer_id": "hi-answer-001", "topic": "language", "language": "Hindi",
                 "language_id": "hi", "question": "भाषा मॉडल क्या करता है?", "reference_answer": "यह अगले टोकन का अनुमान लगाता है।", "generated_answer": "एक परीक्षण उत्तर।", "source_name": "Project-authored smoke fixture", "source_url_or_location": "local smoke fixture", "license_or_permission": "Original project-authored test data",
                 "review_status": "reviewed", "reviewer": "Smoke-test reviewer",
                 "correctness_score": 2, "language_quality_score": 1, "clarity_score": 2,
             },
             {
-                "id": "bn-rating-001", "topic": "language", "language": "Bengali",
+                "id": "bn-rating-001", "answer_id": "bn-answer-001", "topic": "language", "language": "Bengali",
                 "language_id": "bn", "question": "ভাষা মডেল কী করে?", "reference_answer": "এটি পরবর্তী টোকেনের অনুমান করে।", "generated_answer": "একটি পরীক্ষামূলক উত্তর।", "source_name": "Project-authored smoke fixture", "source_url_or_location": "local smoke fixture", "license_or_permission": "Original project-authored test data",
                 "review_status": "reviewed", "reviewer": "Smoke-test reviewer",
                 "correctness_score": 1, "language_quality_score": 2, "clarity_score": 2,
