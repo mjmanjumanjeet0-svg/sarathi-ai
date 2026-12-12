@@ -8,7 +8,7 @@ from subword_tokenizer import BPETokenizer, UNK_TOKEN
 def main():
     corpus = ("नमस्ते भारत। भारत महान है। हिन्दी भाषा। भोजपुरी भाषा प्यारी बा। "
               "मैथिली भाषा सुन्दर अछि। বাংলা தமிழ் ਪੰਜਾਬੀ اردو English 123!\n"
-              "क़लम और फ़सल 🙂 — ✓ " * 8)
+              "क़लम और फ़सल 🙂 — ✓ - " * 8)
     tokenizer = BPETokenizer.train(corpus, vocab_size=128)
     samples = [
         "नमस्ते भारत।",
