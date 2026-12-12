@@ -157,8 +157,9 @@ def main() -> int:
     print("Languages: " + ", ".join(sorted({row["language"] for row in records})))
     print("Topic/difficulty counts:")
     counts = Counter((row["topic"], row["difficulty"].strip().lower()) for row in records)
-    for topic, difficulty in sorted(counts):
-        print(f"  {topic} / {difficulty}: {counts[(topic, difficulty)]}")
+    for topic in sorted({row["topic"] for row in records}):
+        for difficulty in ("easy", "medium", "hard"):
+            print(f"  {topic} / {difficulty}: {counts[(topic, difficulty)]}")
     print("Reminder: this validates structure and simple leakage only; it does not verify facts, source rights, reviewer expertise, or model answer quality.")
     return 0
 
