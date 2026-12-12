@@ -5,6 +5,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,7 @@ DIFFICULTY_LEVELS = {"easy", "medium", "hard"}
 
 
 def normalize(value: str) -> str:
-    return re.sub(r"\s+", " ", value).strip().casefold()
+    return unicodedata.normalize("NFC", re.sub(r"\s+", " ", value).strip()).casefold()
 
 
 def validate(
