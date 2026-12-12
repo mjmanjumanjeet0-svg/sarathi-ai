@@ -406,7 +406,7 @@ def main() -> None:
             check=True,
         )
         report = json.loads(report_path.read_text(encoding="utf-8"))
-        if report["overall"]["answers_rated"] != 2 or len(report["groups"]) != 2:
+        if report["overall"]["rating_count"] != 2 or report["overall"]["answers_reviewed"] != 2 or len(report["groups"]) != 2:
             raise AssertionError("Human-rating report did not separate languages.")
         if "limitations" not in report or "overall" not in report:
             raise AssertionError("Human-rating report is missing required context.")
