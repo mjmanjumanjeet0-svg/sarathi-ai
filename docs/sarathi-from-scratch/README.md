@@ -3,8 +3,8 @@
 This folder contains an educational, randomly initialized, word-token causal Transformer language model. It does **not** download or use pretrained model weights.
 
 ## What it does
-- Builds a Unicode-aware token vocabulary from a plain-text training corpus.
-- Converts words, whitespace, and punctuation to token IDs while keeping Devanagari combining marks attached to their word.
+- Supports the original Unicode-aware word tokenizer and an optional corpus-trained BPE subword tokenizer.
+- Preserves whitespace and punctuation; BPE keeps combining marks attached to preceding characters in its educational segmentation scheme.
 - Trains a small decoder-style Transformer to predict the next token.
 - Saves learned parameters and vocabulary in a checkpoint.
 - Generates text from a prompt using the trained checkpoint.
@@ -57,6 +57,14 @@ Place UTF-8 training text in `data.txt` (more clean, licensed, high-quality text
 ```bash
 python train.py --data data.txt --steps 1000
 ```
+
+To train a fresh model with the optional BPE subword tokenizer instead of the default word tokenizer:
+
+```bash
+python train.py --data data.txt --tokenizer bpe --bpe-vocab-size 512 --steps 1000
+```
+
+The BPE vocabulary and merge rules are stored in the checkpoint and reused by generation and evaluation. Resuming requires the same tokenizer mode, BPE vocabulary settings, training text, and model configuration. The default remains `--tokenizer word` so existing checkpoints and workflows continue to work. BPE changes the token IDs and model vocabulary, so a BPE model must be trained from scratch; do not reuse word-tokenizer weights with it.
 
 For periodic validation during training, provide a **separate** UTF-8 file that is not present in the training corpus:
 
@@ -211,9 +219,9 @@ python test_smoke.py
 ```
 
 
-## Isolated BPE tokenizer experiment
+## BPE tokenizer
 
-A side-by-side, dependency-free byte-pair-encoding (BPE) tokenizer experiment is available in `subword_tokenizer.py`. It is deliberately **not connected to the Transformer model**: changing tokenization changes vocabulary IDs and model embeddings, so the model must be trained from scratch with the selected tokenizer.
+The dependency-free byte-pair-encoding (BPE) tokenizer in `subword_tokenizer.py` can now be selected for actual model training with `--tokenizer bpe`. The default word tokenizer remains unchanged. BPE is an educational baseline, not a complete linguistic tokenizer; its Unicode segmentation is not a complete grapheme-cluster implementation, and it does not establish language understanding or support.
 
 Run the focused checks:
 
