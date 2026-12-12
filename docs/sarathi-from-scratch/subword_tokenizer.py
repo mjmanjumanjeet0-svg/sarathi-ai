@@ -1,4 +1,4 @@
-"""Small dependency-free BPE tokenizer experiment; not wired into the model."""
+"""Small dependency-free BPE tokenizer used by Sarathi model experiments."""
 from __future__ import annotations
 
 import json
