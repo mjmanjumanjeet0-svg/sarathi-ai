@@ -65,7 +65,7 @@ def validate(path: Path, require_records: bool = False) -> dict:
             errors.append(f"line {line}: duplicate content_sha256 (exact duplicate source content)")
         seen_hashes.add(digest)
         date = row.get("accessed_on", "").strip()
-        if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", date):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
             errors.append(f"line {line}: accessed_on must use YYYY-MM-DD")
 
     if errors:
