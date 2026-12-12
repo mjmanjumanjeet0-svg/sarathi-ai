@@ -1,7 +1,7 @@
-"""Summarize human ratings of Sarathi answers by language and topic.
+"""Summarize human ratings of Sarathi answers by language, topic, and reviewer agreement.
 
-Input is UTF-8 JSONL. This tool does not judge answers automatically; it only
-aggregates ratings entered by human reviewers.
+Input is UTF-8 JSONL. This tool aggregates human-entered ratings; it does not
+automatically judge answer correctness.
 """
 from __future__ import annotations
 
@@ -9,21 +9,24 @@ import argparse
 import json
 import sys
 from collections import defaultdict
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
 SCORE_FIELDS = ("correctness_score", "language_quality_score", "clarity_score")
 REQUIRED = (
-    "id", "topic", "language", "language_id", "question", "reference_answer",
-    "generated_answer", "source_name", "source_url_or_location",
-    "license_or_permission", "review_status", "reviewer",
+    "id", "answer_id", "topic", "language", "language_id", "question",
+    "reference_answer", "generated_answer", "source_name",
+    "source_url_or_location", "license_or_permission", "review_status", "reviewer",
 )
 
 
 def load_ratings(path: Path) -> tuple[list[dict[str, Any]], list[str]]:
     rows: list[dict[str, Any]] = []
     errors: list[str] = []
-    seen: set[str] = set()
+    seen_ids: set[str] = set()
+    seen_answer_reviewers: set[tuple[str, str]] = set()
+    answer_content: dict[str, tuple[str, str, str, str, str, str]] = {}
     for line_no, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not raw.strip():
             continue
@@ -41,13 +44,19 @@ def load_ratings(path: Path) -> tuple[list[dict[str, Any]], list[str]]:
             continue
         if item["review_status"] != "reviewed":
             errors.append(f"line {line_no}: review_status must be 'reviewed'")
-        if not item["generated_answer"].strip():
-            errors.append(f"line {line_no}: generated_answer is empty")
-        if not item["reviewer"].strip():
-            errors.append(f"line {line_no}: reviewer is required")
-        if item["id"] in seen:
-            errors.append(f"line {line_no}: duplicate id '{item['id']}'")
-        seen.add(item["id"])
+        if item["id"] in seen_ids:
+            errors.append(f"line {line_no}: duplicate rating id '{item['id']}'")
+        seen_ids.add(item["id"])
+        pair = (item["answer_id"], item["reviewer"])
+        if pair in seen_answer_reviewers:
+            errors.append(f"line {line_no}: reviewer '{item['reviewer']}' rated answer_id '{item['answer_id']}' more than once")
+        seen_answer_reviewers.add(pair)
+        identity = tuple(item[key] for key in (
+            "topic", "language", "language_id", "question", "reference_answer", "generated_answer"
+        ))
+        previous = answer_content.setdefault(item["answer_id"], identity)
+        if previous != identity:
+            errors.append(f"line {line_no}: answer_id '{item['answer_id']}' has inconsistent question/answer metadata")
         for field in SCORE_FIELDS:
             score = item.get(field)
             if isinstance(score, bool) or not isinstance(score, int) or score not in (0, 1, 2):
@@ -60,11 +69,13 @@ def load_ratings(path: Path) -> tuple[list[dict[str, Any]], list[str]]:
 
 def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    by_answer: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         groups[(row["language_id"], row["language"], row["topic"])].append(row)
+        by_answer[row["answer_id"]].append(row)
 
     def stats(items: list[dict[str, Any]]) -> dict[str, Any]:
-        result: dict[str, Any] = {"answers_rated": len(items)}
+        result: dict[str, Any] = {"rating_count": len(items)}
         for field in SCORE_FIELDS:
             result[field] = round(sum(row[field] for row in items) / len(items), 3)
         result["all_dimensions_at_least_1_rate_pct"] = round(
@@ -72,8 +83,41 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         )
         return result
 
+    pairwise: dict[str, dict[str, Any]] = {}
+    for field in SCORE_FIELDS:
+        compared_pairs = 0
+        exact_matches = 0
+        compared_answers = 0
+        for answer_rows in by_answer.values():
+            if len(answer_rows) < 2:
+                continue
+            compared_answers += 1
+            for left, right in combinations(answer_rows, 2):
+                compared_pairs += 1
+                exact_matches += int(left[field] == right[field])
+        pairwise[field] = {
+            "answers_with_multiple_reviewers": compared_answers,
+            "reviewer_pairs_compared": compared_pairs,
+            "exact_agreement_rate_pct": round(100 * exact_matches / compared_pairs, 1) if compared_pairs else None,
+            "status": "measured" if compared_pairs else "insufficient_multiple_reviewers",
+        }
+
     return {
-        "overall": stats(rows),
+        "overall": {
+            **stats(rows),
+            "answers_reviewed": len(by_answer),
+            "answers_with_multiple_reviewers": sum(len(items) >= 2 for items in by_answer.values()),
+            "reviewers": len({row["reviewer"] for row in rows}),
+        },
+        "reviewer_agreement": {
+            "method": "Pairwise exact agreement on the 0-2 human score for each answer; each reviewer pair is counted once per answer.",
+            "by_dimension": pairwise,
+            "limitations": [
+                "Agreement measures consistency, not whether a rating is correct.",
+                "A null agreement rate means no answer had ratings from at least two reviewers.",
+                "Small reviewer samples produce unstable agreement estimates.",
+            ],
+        },
         "groups": [
             {
                 "language_id": language_id,
@@ -91,7 +135,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "limitations": [
             "Scores are human ratings, not automatic truth verification.",
             "Results are meaningful only if reviewers are qualified and apply a consistent rubric.",
-            "Small samples are unstable; always report answers_rated with every score.",
+            "Small samples are unstable; always report rating_count with every score.",
             "This report does not establish general intelligence or support for an entire language.",
         ],
     }
