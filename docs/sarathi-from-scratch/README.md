@@ -236,3 +236,34 @@ python tokenizer_benchmark.py --train train.txt --test heldout.txt --vocab-size 
 ```
 
 The benchmark reports token counts, unknown-token rates, tokens per character, and a repeated local encode-throughput measurement in characters per second. Run both tokenizers on the same machine and held-out file; timing is a microbenchmark, not a universal speed claim. It is not a language-understanding score. The BPE prototype keeps combining marks attached to preceding characters and preserves whitespace and punctuation in round-trip tests. Its simple Unicode segmentation is an educational baseline, not a complete linguistic grapheme-cluster implementation. Do not replace the baseline tokenizer or claim Bhojpuri/Maithili support until larger rights-cleared corpora and fluent human evaluations show an improvement.
+
+## Compare tokenizer coverage across languages
+
+Prepare separate UTF-8 training and held-out test text files for each language. Use only text whose reuse permissions have been checked. Create a JSON manifest beside those files:
+
+```json
+[
+  {
+    "language_id": "hi",
+    "language_name": "Hindi",
+    "train_file": "hindi_train.txt",
+    "test_file": "hindi_heldout.txt",
+    "bpe_vocab_size": 512
+  },
+  {
+    "language_id": "en",
+    "language_name": "English",
+    "train_file": "english_train.txt",
+    "test_file": "english_heldout.txt",
+    "bpe_vocab_size": 512
+  }
+]
+```
+
+Run:
+
+```bash
+python multilingual_tokenizer_report.py --manifest multilingual_eval_manifest.json --output tokenizer_coverage_report.json
+```
+
+The report compares word-tokenizer and BPE vocabulary size, token count, unknown-token rate, and exact text round-trip for each language. Each language is fitted only on its own training file and measured on its separate held-out file. The script does not detect semantic overlap or verify source rights; keep the data-source ledger and split audit up to date. Unknown-token rate and exact reconstruction are tokenizer diagnostics only, not evidence of understanding, fluency, factuality, or model quality. Do not compare languages as if their corpora were equally representative unless their data sizes and domains are suitably controlled.
