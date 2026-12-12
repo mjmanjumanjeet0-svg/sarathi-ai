@@ -67,8 +67,8 @@ python train.py --data train.txt --validation-data validation.txt --steps 1000 -
 The trainer reports `train_loss` and (when enabled) `val_loss` at the chosen interval. Keep validation text genuinely held out; do not copy passages from the training file into it. Validation loss measures next-token prediction on that file only—it is not a score for factual accuracy, reasoning, or general intelligence.
 
 At the end of each run, the trainer also reports and saves:
-- Wall-clock time spent in the optimizer training loop (validation and setup excluded).
-- Completed optimizer steps and an estimated token count / tokens per second. The estimate is `batch_size × sequence_length × steps`; it is a useful run-to-run indicator, not an exact count of non-padding or unique tokens.
+- Elapsed time for the training phase, including periodic validation but excluding model/data setup.
+- Completed optimizer steps and an estimated token count / tokens per second. The estimate is `batch_size × sequence_length × steps`; it is a useful run-to-run indicator, not an exact count of non-padding or unique tokens; its elapsed-time denominator includes periodic validation.
 - Final training loss and the last measured held-out validation loss.
 - Peak CUDA tensor memory allocated, when running on CUDA. This field is `null` on CPU; it is not a measurement of total system RAM or all GPU memory.
 These metrics describe the current run only. When resuming, they describe the newly completed segment, while the checkpoint's saved step remains the total step count.
