@@ -11,6 +11,13 @@ ROOT = Path(__file__).resolve().parent
 
 
 def main() -> None:
+    source_recorder_check = subprocess.run(
+        [sys.executable, str(ROOT / "test_record_source.py")],
+        cwd=ROOT, text=True, capture_output=True, check=True,
+    )
+    if "Sarathi source recorder tests passed." not in source_recorder_check.stdout:
+        raise AssertionError("Source recorder tests did not pass.")
+
     ledger_check = subprocess.run(
         [sys.executable, str(ROOT / "test_source_ledger.py")],
         cwd=ROOT, text=True, capture_output=True, check=True,
