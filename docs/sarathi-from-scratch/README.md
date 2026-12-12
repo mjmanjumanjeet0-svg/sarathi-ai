@@ -138,7 +138,7 @@ The topic and language registries are planning aids, not factual datasets. When 
 
 ## Human-rated answer quality report
 
-Each record needs `id`, `topic`, `language`, `language_id`, `question`, the human-reviewed `reference_answer`, `generated_answer`, `source_name`, `source_url_or_location`, `license_or_permission`, `review_status: reviewed`, `reviewer`, and integer scores from 0 to 2 for `correctness_score`, `language_quality_score`, and `clarity_score`. The evaluator rejects missing reference answers or source provenance so ratings remain auditable.
+Each rating record needs a unique `id`, a shared `answer_id` for the answer being reviewed, `topic`, `language`, `language_id`, `question`, the human-reviewed `reference_answer`, `generated_answer`, `source_name`, `source_url_or_location`, `license_or_permission`, `review_status: reviewed`, `reviewer`, and integer scores from 0 to 2 for `correctness_score`, `language_quality_score`, and `clarity_score`. Multiple reviewers may submit separate records with the same `answer_id`; a reviewer cannot rate the same answer twice, and the question/answer metadata must match across those records.
 
 - 0 = not acceptable
 - 1 = partly acceptable / needs improvement
@@ -150,7 +150,7 @@ Generate a report grouped by language and topic:
 python evaluate_human_ratings.py --data answer_ratings.jsonl --output answer_quality_report.json
 ```
 
-The report includes sample counts, mean scores for each dimension, and the percentage of answers rated at least 1 in all dimensions. It does not automatically grade answers or verify truth. Use qualified fluent reviewers, a shared rubric, and enough held-out examples; never interpret a small sample as proof of broad language capability.
+The report includes rating counts, distinct answer counts, mean scores for each dimension, the percentage of ratings at least 1 in all dimensions, and pairwise exact reviewer-agreement rates for each score dimension when at least two reviewers rated the same answer. Agreement is a consistency measure, not proof that a rating is correct; the report marks agreement unavailable when there are no reviewer pairs. It does not automatically grade answers or verify truth. Use qualified fluent reviewers, a shared rubric, and enough held-out examples; never interpret a small sample as proof of broad language capability.
 
 ## Multilingual coverage plan
 
