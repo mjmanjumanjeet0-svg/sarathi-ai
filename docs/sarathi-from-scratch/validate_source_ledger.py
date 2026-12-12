@@ -1,0 +1,105 @@
+"""Validate a CSV source ledger before dataset ingestion.
+
+This checks completeness and internal consistency only. It cannot establish
+that a license or permission is legally sufficient or that a source is truthful.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import re
+from pathlib import Path
+
+REQUIRED = (
+    "source_id", "source_name", "source_url_or_location",
+    "license_or_permission", "review_status", "reviewer", "language_id",
+    "language_name", "script", "topic_id", "accessed_on", "split",
+    "content_sha256", "permission_reference", "notes",
+)
+SPLITS = {"training", "validation", "evaluation"}
+UNKNOWN = {"", "unknown", "none", "not checked", "pending", "n/a", "na", "tbd", "अज्ञात", "नहीं पता"}
+
+
+def validate(path: Path, require_records: bool = False) -> dict:
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        headers = reader.fieldnames or []
+        missing_headers = sorted(set(REQUIRED) - set(headers))
+        if missing_headers:
+            raise ValueError("Missing CSV columns: " + ", ".join(missing_headers))
+        rows = list(reader)
+
+    if require_records and not rows:
+        raise ValueError("Ledger has no source records.")
+    seen_ids: set[str] = set()
+    seen_hashes: set[str] = set()
+    counts = {split: 0 for split in sorted(SPLITS)}
+    errors: list[str] = []
+
+    for line, row in enumerate(rows, 2):
+        for field in REQUIRED:
+            if row.get(field) is None:
+                errors.append(f"line {line}: missing value for {field}")
+        if any(row.get(field, "").strip().casefold() in UNKNOWN for field in (
+            "source_id", "source_name", "source_url_or_location",
+            "license_or_permission", "reviewer", "language_id", "language_name",
+            "script", "topic_id", "accessed_on", "permission_reference",
+        )):
+            errors.append(f"line {line}: required provenance/review fields are blank or unknown")
+        if row.get("review_status", "").strip() != "approved":
+            errors.append(f"line {line}: review_status must be 'approved' before ingestion")
+        split = row.get("split", "").strip()
+        if split not in SPLITS:
+            errors.append(f"line {line}: split must be one of {', '.join(sorted(SPLITS))}")
+        else:
+            counts[split] += 1
+        source_id = row.get("source_id", "").strip()
+        if source_id and source_id in seen_ids:
+            errors.append(f"line {line}: duplicate source_id {source_id!r}")
+        seen_ids.add(source_id)
+        digest = row.get("content_sha256", "").strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            errors.append(f"line {line}: content_sha256 must be a 64-character SHA-256 hex digest")
+        elif digest in seen_hashes:
+            errors.append(f"line {line}: duplicate content_sha256 (exact duplicate source content)")
+        seen_hashes.add(digest)
+        date = row.get("accessed_on", "").strip()
+        if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", date):
+            errors.append(f"line {line}: accessed_on must use YYYY-MM-DD")
+
+    if errors:
+        raise ValueError("Source ledger validation failed:\\n- " + "\\n- ".join(errors))
+    return {
+        "status": "passed" if rows else "empty_template",
+        "source_records": len(rows),
+        "records_by_split": counts,
+        "limitations": [
+            "Does not independently verify copyright, license terms, or written permission.",
+            "Does not verify source authenticity, language, factual accuracy, or reviewer expertise.",
+            "Checks exact hashes only; near-duplicate documents need a separate review.",
+        ],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ledger", required=True, type=Path, help="CSV source ledger")
+    parser.add_argument("--require-records", action="store_true", help="Fail if the ledger is empty")
+    parser.add_argument("--output", type=Path, help="Optional JSON report path")
+    args = parser.parse_args()
+    try:
+        result = validate(args.ledger, args.require_records)
+    except (OSError, UnicodeError, csv.Error, ValueError) as exc:
+        print(str(exc))
+        return 1
+    rendered = json.dumps(result, ensure_ascii=False, indent=2)
+    if args.output:
+        args.output.write_text(rendered + "\\n", encoding="utf-8")
+    print(rendered)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
