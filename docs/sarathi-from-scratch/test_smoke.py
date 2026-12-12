@@ -11,6 +11,13 @@ ROOT = Path(__file__).resolve().parent
 
 
 def main() -> None:
+    split_audit_check = subprocess.run(
+        [sys.executable, str(ROOT / "test_audit_dataset_splits.py")],
+        cwd=ROOT, text=True, capture_output=True, check=True,
+    )
+    if "Sarathi dataset split audit tests passed." not in split_audit_check.stdout:
+        raise AssertionError("Dataset split audit tests did not pass.")
+
     invariant_check = subprocess.run(
         [sys.executable, str(ROOT / "test_model_invariants.py")],
         cwd=ROOT,
