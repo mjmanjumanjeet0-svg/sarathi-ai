@@ -32,6 +32,13 @@ def main() -> None:
     if "Sarathi dataset split audit tests passed." not in split_audit_check.stdout:
         raise AssertionError("Dataset split audit tests did not pass.")
 
+    human_rating_check = subprocess.run(
+        [sys.executable, str(ROOT / "test_human_ratings.py")],
+        cwd=ROOT, text=True, capture_output=True, check=True,
+    )
+    if "Sarathi human-rating tests passed." not in human_rating_check.stdout:
+        raise AssertionError("Human-rating provenance tests did not pass.")
+
     invariant_check = subprocess.run(
         [sys.executable, str(ROOT / "test_model_invariants.py")],
         cwd=ROOT,
