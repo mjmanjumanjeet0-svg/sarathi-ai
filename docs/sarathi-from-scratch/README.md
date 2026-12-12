@@ -43,6 +43,14 @@ python validate_source_ledger.py --ledger data_source_ledger.csv
 
 Use `--require-records` when a non-empty ledger is required. The validator checks required fields, approved review status, split names, date format, duplicate source IDs, and exact content hashes. It does not provide legal advice or independently verify licenses, permissions, source authenticity, facts, language, or reviewer expertise. The separate JSONL split audit remains necessary for cross-split source/hash overlap checks.
 
+To register a local source file and calculate its SHA-256 automatically, use:
+
+```bash
+python record_source.py --ledger data_source_ledger.csv --file path/to/source.txt --source-id hindi-book-001 --source-name "Book title" --source-url-or-location "Exact source URL or local origin" --license-or-permission "Exact license name or written permission details" --reviewer "Reviewer name" --language-id hi --language-name Hindi --script Devanagari --topic-id language --split training --permission-reference "URL or document reference"
+```
+
+The recorder defaults to `pending` and deliberately refuses to mark new records approved. A human must verify the permission and content, then update the review record before the validator accepts it. It refuses duplicate source IDs and exact file hashes. It records a checksum of the file bytes; it does not copy, publish, fetch, or train on the source file.
+
 ## Train
 Place UTF-8 training text in `data.txt` (more clean, licensed, high-quality text generally helps). The file should contain substantially more text than a few example sentences.
 
