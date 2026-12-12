@@ -34,7 +34,7 @@ jobs:
       - name: Install CPU PyTorch
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r docs/sarathi-from-scratch/requirements.txt
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r docs/sarathi-from-scratch/requirements.txt
 
       - name: Run training and generation smoke test
         run: python docs/sarathi-from-scratch/test_smoke.py
