@@ -331,7 +331,10 @@ def main() -> None:
                 "license_or_permission": "Original project-authored test fixture",
                 "language_id": "hi",
                 "review_status": "reviewed",
-                "reviewer": "Smoke-test fixture reviewer",
+                "author": "Smoke-test fixture author",
+                "reviewer": "Smoke-test independent reviewer",
+                "review_notes": "Synthetic smoke-test record; fields exercise validator only.",
+                "review_evidence": "Synthetic fixture; no real-world factual approval is implied.",
             },
             {
                 "id": "bengali-basics-001",
@@ -345,7 +348,10 @@ def main() -> None:
                 "license_or_permission": "Original project-authored test fixture",
                 "language_id": "bn",
                 "review_status": "reviewed",
-                "reviewer": "Smoke-test fixture reviewer",
+                "author": "Smoke-test fixture author",
+                "reviewer": "Smoke-test independent reviewer",
+                "review_notes": "Synthetic smoke-test record; fields exercise validator only.",
+                "review_evidence": "Synthetic fixture; no real-world factual approval is implied.",
             },
         ]
         qa_data.write_text(
