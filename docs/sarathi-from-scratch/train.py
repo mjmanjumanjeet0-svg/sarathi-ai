@@ -204,6 +204,9 @@ def main() -> None:
         "tokens_processed_estimate": tokens_processed,
         "tokens_per_second_estimate": tokens_processed / training_seconds,
         "final_train_loss": final_train_loss,
+        "final_train_loss_note": (
+            "Loss from the final randomly sampled training mini-batch; not a full-corpus average."
+        ),
         "final_validation_loss": final_val_loss,
         "cuda_peak_memory_bytes": (
             torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None
