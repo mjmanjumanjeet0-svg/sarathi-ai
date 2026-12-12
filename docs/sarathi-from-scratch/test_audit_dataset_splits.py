@@ -56,6 +56,19 @@ def main() -> None:
         if overlap.returncode == 0 or "appears in both" not in overlap.stderr:
             raise AssertionError("Cross-split source overlap was not rejected.")
 
+        # The same original source location must not cross dataset splits.
+        rows["validation"][0]["source_id"] = "valid-1"
+        rows["validation"][0]["source_url_or_location"] = rows["training"][0]["source_url_or_location"]
+        rows["validation"][0]["content_sha256"] = "d" * 64
+        paths["validation"].write_text(
+            json.dumps(rows["validation"][0]) + "\\n", encoding="utf-8"
+        )
+        same_location = subprocess.run(command, text=True, capture_output=True)
+        if same_location.returncode == 0 or "source location" not in same_location.stderr:
+            raise AssertionError("Cross-split source-location overlap was not rejected.")
+
+        rows["validation"][0]["source_url_or_location"] = "project fixture valid-1"
+
         # Restore ID, then test exact content hash duplication.
         rows["validation"][0]["source_id"] = "valid-1"
         rows["validation"][0]["content_sha256"] = "a" * 64
