@@ -374,6 +374,16 @@ def main() -> None:
             raise AssertionError("QA evaluation dataset validation did not pass.")
         if "language / easy: 1" not in qa_check.stdout or "language / medium: 1" not in qa_check.stdout:
             raise AssertionError("QA evaluation topic/difficulty counts were not reported.")
+        invalid_qa = Path(temp) / "qa_invalid_difficulty.jsonl"
+        invalid_record = dict(qa_records[0])
+        invalid_record["difficulty"] = "expert"
+        invalid_qa.write_text(json.dumps(invalid_record, ensure_ascii=False) + "\\n", encoding="utf-8")
+        invalid_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"), "--data", str(invalid_qa)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if invalid_check.returncode == 0 or "difficulty must be easy, medium, or hard" not in invalid_check.stdout:
+            raise AssertionError("QA validator did not reject an unsupported difficulty.")
 
         ratings = Path(temp) / "answer_ratings.jsonl"
         rating_rows = [
