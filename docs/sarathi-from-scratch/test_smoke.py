@@ -419,6 +419,22 @@ def main() -> None:
         if topic_check.returncode == 0 or "is not in the topic catalog" not in topic_check.stdout:
             raise AssertionError("QA validator did not reject an unknown topic.")
 
+        for case_name, changes, expected_error in (
+            ("pending", {"review_status": "pending"}, "only reviewed records may enter evaluation"),
+            ("same_author", {"reviewer": qa_records[0]["author"]}, "reviewer must be different from the question author"),
+            ("missing_evidence", {"review_evidence": "TBD"}, "review_evidence must contain a concrete review record"),
+        ):
+            invalid_review = Path(temp) / ("qa_invalid_review_" + case_name + ".jsonl")
+            invalid_review_record = dict(qa_records[0])
+            invalid_review_record.update(changes)
+            invalid_review.write_text(json.dumps(invalid_review_record, ensure_ascii=False) + "\n", encoding="utf-8")
+            review_check = subprocess.run(
+                [sys.executable, str(ROOT / "validate_qa_dataset.py"), "--data", str(invalid_review)],
+                cwd=ROOT, text=True, capture_output=True,
+            )
+            if review_check.returncode == 0 or expected_error not in review_check.stdout:
+                raise AssertionError("QA validator did not reject invalid review case: " + case_name)
+
         ratings = Path(temp) / "answer_ratings.jsonl"
         rating_rows = [
             {
