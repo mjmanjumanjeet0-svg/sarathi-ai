@@ -14,6 +14,7 @@ from typing import Any
 REQUIRED = (
     "id", "topic", "language", "difficulty", "question", "reference_answer",
     "source_name", "source_url_or_location", "license_or_permission",
+    "author", "review_notes", "review_evidence",
 )
 UNKNOWN = {"", "unknown", "नहीं पता", "अज्ञात", "n/a", "na", "tbd"}
 REVIEW_STATES = {"reviewed", "pending", "rejected"}
@@ -58,6 +59,21 @@ def validate(
             errors.append(f"line {line_no}: question is too short")
         if len(item["reference_answer"].strip()) < 12:
             errors.append(f"line {line_no}: reference_answer is too short")
+        status = item.get("review_status")
+        if status not in REVIEW_STATES:
+            errors.append(f"line {line_no}: review_status must be reviewed, pending, or rejected")
+        elif status != "reviewed":
+            errors.append(f"line {line_no}: review_status is '{status}', only reviewed records may enter evaluation")
+        author = normalize(item["author"])
+        reviewer = normalize(item.get("reviewer", ""))
+        if reviewer in UNKNOWN:
+            errors.append(f"line {line_no}: reviewer must identify the human reviewer")
+        elif author == reviewer:
+            errors.append(f"line {line_no}: reviewer must be different from the question author")
+        for key in ("review_notes", "review_evidence"):
+            if normalize(item[key]) in UNKNOWN:
+                errors.append(f"line {line_no}: {key} must contain a concrete review record")
+
         rows.append(item)
 
     if not rows:
@@ -112,14 +128,7 @@ def validate(
                     f"record {row['id']}: language '{row['language']}' does not match "
                     f"catalog language_id '{language_id}' ({expected_name})"
                 )
-            status = row.get("review_status")
-            reviewer = row.get("reviewer")
-            if status not in REVIEW_STATES:
-                errors.append(f"record {row['id']}: review_status must be reviewed, pending, or rejected")
-            elif status != "reviewed":
-                errors.append(f"record {row['id']}: review_status is '{status}', only reviewed records may enter evaluation")
-            if not isinstance(reviewer, str) or normalize(reviewer) in UNKNOWN:
-                errors.append(f"record {row['id']}: reviewer must identify the human reviewer")
+
 
     if training_path is not None:
         train_text = normalize(training_path.read_text(encoding="utf-8"))
