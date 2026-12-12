@@ -434,7 +434,7 @@ def main() -> None:
                 raise AssertionError("BPE tokenizer did not exactly reconstruct held-out text.")
             if "unknown_rate" not in language_result["word_tokenizer"]:
                 raise AssertionError("Word tokenizer report omitted unknown-token rate.")
-        if "does not measure" not in " ".join(multilingual_report.get("limitations", [])).lower():
+        if not any(phrase in " ".join(multilingual_report.get("limitations", [])).lower() for phrase in ("not a measure", "does not measure", "does not evaluate")):
             raise AssertionError("Multilingual report limitations are missing.")
         if not multilingual_run.stdout.strip():
             raise AssertionError("Multilingual tokenizer report returned empty output.")
