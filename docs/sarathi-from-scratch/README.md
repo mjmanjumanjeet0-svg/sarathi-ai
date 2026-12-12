@@ -197,7 +197,7 @@ python test_subword_tokenizer.py
 Compare the existing word tokenizer with BPE using a genuinely separate held-out text file:
 
 ```bash
-python tokenizer_benchmark.py --train train.txt --test heldout.txt --vocab-size 512
+python tokenizer_benchmark.py --train train.txt --test heldout.txt --vocab-size 512 --repeats 5
 ```
 
-The benchmark reports token counts and unknown-token counts only. It is not a language-understanding score. The BPE prototype keeps combining marks attached to preceding characters and preserves whitespace and punctuation in round-trip tests. Its simple Unicode segmentation is an educational baseline, not a complete linguistic grapheme-cluster implementation. Do not replace the baseline tokenizer or claim Bhojpuri/Maithili support until larger rights-cleared corpora and fluent human evaluations show an improvement.
+The benchmark reports token counts, unknown-token rates, tokens per character, and a repeated local encode-throughput measurement in characters per second. Run both tokenizers on the same machine and held-out file; timing is a microbenchmark, not a universal speed claim. It is not a language-understanding score. The BPE prototype keeps combining marks attached to preceding characters and preserves whitespace and punctuation in round-trip tests. Its simple Unicode segmentation is an educational baseline, not a complete linguistic grapheme-cluster implementation. Do not replace the baseline tokenizer or claim Bhojpuri/Maithili support until larger rights-cleared corpora and fluent human evaluations show an improvement.
