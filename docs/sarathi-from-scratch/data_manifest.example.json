@@ -1,0 +1,13 @@
+{
+  "source_name": "Describe the dataset or author",
+  "source_url_or_location": "URL or local source location",
+  "license_or_permission": "Exact license name or written permission reference",
+  "language": "Hindi",
+  "collection_date": "YYYY-MM-DD",
+  "notes": "Record dataset scope, filtering, reuse restrictions, and review notes.",
+  "language_id": "hi",
+  "script": "Devanagari",
+  "review_status": "pending",
+  "reviewer": "Name or role of fluent reviewer",
+  "permission_reference": "Exact license URL or written permission document reference"
+}

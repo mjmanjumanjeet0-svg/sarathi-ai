@@ -1,0 +1,274 @@
+# Sarathi From-Scratch Language Model (Prototype 0.1)
+
+This folder contains an educational, randomly initialized, word-token causal Transformer language model. It does **not** download or use pretrained model weights.
+
+## What it does
+- Supports the original Unicode-aware word tokenizer and an optional corpus-trained BPE subword tokenizer.
+- Preserves whitespace and punctuation; BPE keeps combining marks attached to preceding characters in its educational segmentation scheme.
+- Trains a small decoder-style Transformer to predict the next token.
+- Saves learned parameters and vocabulary in a checkpoint.
+- Generates text from a prompt using the trained checkpoint.
+
+This is a small research prototype, not a ChatGPT-equivalent system. Its output quality is limited by the tiny model, training data, and available compute. It may produce incorrect text.
+
+## Requirements
+- Python 3.10+
+- PyTorch 2.x
+
+Install dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+## Check a training corpus first
+
+Create a provenance manifest using `data_manifest.example.json`, then run:
+
+```bash
+python validate_corpus.py --data data.txt --manifest data_manifest.json --language-catalog multilingual_catalog.json
+```
+
+The manifest records where the text came from, its exact license/permission reference, a human reviewer, and review status. Corpus validation now requires `review_status` to be `approved`, plus a named reviewer and permission reference, before the corpus is accepted. Keep the example manifest at `pending` until a human has checked the actual reuse terms and content. When using the multilingual catalog, provide a stable language ID such as `hi` for Hindi or `mai` for Maithili. The catalog check rejects unknown language IDs; it does not prove that the corpus is actually written in that language. The checker reports corpus size, line/token duplication, token diversity, whitespace, longest-line, and encoding indicators. These are diagnostics, not a quality certificate. A passing check does not itself establish that a license is legally sufficient; verify the source terms and permissions before training.
+
+## Track and validate data sources
+
+Start with the blank `data_source_ledger.template.csv`. Keep one row per source/document and record its exact origin, language, topic, review status, permission reference, split, and SHA-256 checksum. Do not mark a source approved unless a human has checked the actual reuse terms or documented permission.
+
+Validate the ledger before ingestion:
+
+```bash
+python validate_source_ledger.py --ledger data_source_ledger.csv
+```
+
+Use `--require-records` when a non-empty ledger is required. The validator checks required fields, approved review status, split names, date format, duplicate source IDs, and exact content hashes. It does not provide legal advice or independently verify licenses, permissions, source authenticity, facts, language, or reviewer expertise. The separate JSONL split audit remains necessary for cross-split source/hash overlap checks.
+
+To register a local source file and calculate its SHA-256 automatically, use:
+
+```bash
+python record_source.py --ledger data_source_ledger.csv --file path/to/source.txt --source-id hindi-book-001 --source-name "Book title" --source-url-or-location "Exact source URL or local origin" --license-or-permission "Exact license name or written permission details" --reviewer "Reviewer name" --language-id hi --language-name Hindi --script Devanagari --topic-id language --split training --permission-reference "URL or document reference"
+```
+
+The recorder defaults to `pending` and deliberately refuses to mark new records approved. A human must verify the permission and content, then update the review record before the validator accepts it. It refuses duplicate source IDs and exact file hashes. It records a checksum of the file bytes; it does not copy, publish, fetch, or train on the source file.
+
+## Train
+Place UTF-8 training text in `data.txt` (more clean, licensed, high-quality text generally helps). The file should contain substantially more text than a few example sentences.
+
+```bash
+python train.py --data data.txt --steps 1000
+```
+
+To train a fresh model with the optional BPE subword tokenizer instead of the default word tokenizer:
+
+```bash
+python train.py --data data.txt --tokenizer bpe --bpe-vocab-size 512 --steps 1000
+```
+
+The BPE vocabulary and merge rules are stored in the checkpoint and reused by generation and evaluation. Resuming requires the same tokenizer mode, BPE vocabulary settings, training text, and model configuration. The default remains `--tokenizer word` so existing checkpoints and workflows continue to work. BPE changes the token IDs and model vocabulary, so a BPE model must be trained from scratch; do not reuse word-tokenizer weights with it.
+
+For periodic validation during training, provide a **separate** UTF-8 file that is not present in the training corpus:
+
+```bash
+python train.py --data train.txt --validation-data validation.txt --steps 1000 --eval-interval 100
+```
+
+The trainer reports `train_loss` and (when enabled) `val_loss` at the chosen interval. Keep validation text genuinely held out; do not copy passages from the training file into it. Validation loss measures next-token prediction on that file only—it is not a score for factual accuracy, reasoning, or general intelligence.
+
+At the end of each run, the trainer also reports and saves:
+- Elapsed time for the training phase, including periodic validation but excluding model/data setup.
+- Completed optimizer steps and an estimated token count / tokens per second. The estimate is `batch_size × sequence_length × steps`; it is a useful run-to-run indicator, not an exact count of non-padding or unique tokens; its elapsed-time denominator includes periodic validation.
+- Final training loss and the last measured held-out validation loss.
+- Peak CUDA tensor memory allocated, when running on CUDA. This field is `null` on CPU; it is not a measurement of total system RAM or all GPU memory.
+These metrics describe the current run only. When resuming, they describe the newly completed segment, while the checkpoint's saved step remains the total step count.
+
+For a quick smoke test only:
+
+```bash
+python train.py --data sample_data.txt --steps 20 --batch-size 4 --seq-len 32
+```
+
+A checkpoint is written to `sarathi_tiny.pt`. It stores model weights, optimizer state, training step, vocabulary/configuration, random-number-generator state, experiment metadata, and metrics for the latest training run.
+
+To continue training from that checkpoint, keep the same training corpus, vocabulary, and sequence length, then set a larger **total target** step count:
+
+```bash
+python train.py --data train.txt --validation-data validation.txt --steps 2000 --checkpoint sarathi_tiny.pt --resume
+```
+
+For example, if the checkpoint is at step 1000, `--steps 2000` performs the next 1000 steps. The resume option rejects a missing checkpoint, a changed vocabulary/configuration, or a target step count that is not greater than the saved step. Keep checkpoints private and load only files created by this project's own training script; PyTorch checkpoint loading is not safe for untrusted files. Resuming on different hardware may not be bit-for-bit identical.
+
+## Generate
+```bash
+python generate.py --checkpoint sarathi_tiny.pt --prompt "नमस्ते" --tokens 120
+```
+
+The prompt is split with the same Unicode-aware tokenizer; unseen tokens map to an unknown token.
+
+## Evaluate
+
+Use a separate UTF-8 text file that was not used for training:
+
+```bash
+python evaluate.py --checkpoint sarathi_tiny.pt --data heldout.txt
+```
+
+The evaluator reports the unknown-token rate and mean next-token loss. Keep evaluation text separate from training text to make the measurement more meaningful. Loss is only a narrow language-model metric; it does not establish factual accuracy, reasoning, or safety.
+
+## Build a held-out Hindi question/answer evaluation set
+
+Keep question/answer evaluation records in a separate UTF-8 JSONL file. Do not add this file to the training corpus. Each non-empty line must be one JSON object with these string fields:
+
+- `id`: unique record identifier
+- `topic`: subject area
+- `difficulty`: `easy`, `medium`, or `hard`; the validator reports counts by every catalog topic and difficulty, including zero-count topic/level combinations
+- `language`: language name matching the catalog entry
+- `language_id`: stable ID from `multilingual_catalog.json` (for example, `hi`)
+- `review_status`: must be `reviewed` before evaluation
+- `reviewer`: name or identifier of the human reviewer
+- `question`: evaluation question
+- `reference_answer`: human-reviewed expected answer
+- `source_name`, `source_url_or_location`, `license_or_permission`: provenance and rights information
+
+Validate its structure and check for exact question/answer leakage into the training text:
+
+```bash
+python validate_qa_dataset.py --data qa_eval.jsonl --training-data train.txt --topic-catalog topic_catalog.json --language-catalog multilingual_catalog.json
+```
+
+The topic and language registries are planning aids, not factual datasets. Each evaluation record must include an author, a different named human reviewer, `review_status: "reviewed"`, non-empty `review_notes`, and `review_evidence`; pending or rejected records are blocked. The language-catalog check additionally requires a valid language ID and matching language name. The validator also checks required fields, duplicate IDs/questions, topic IDs against the registry, and simple verbatim overlap. These review fields are auditable declarations, not proof that the reviewer is qualified or that evidence is genuine. It cannot confirm factual truth, legal sufficiency of permissions, or model answer quality. Have a knowledgeable person inspect every reference answer and source, and keep evaluation questions and answers held out from training.
+
+## Question authoring and human review
+
+Before creating held-out questions, follow [QA_AUTHORING_RUBRIC.md](QA_AUTHORING_RUBRIC.md). It defines source-rights checks, question clarity, difficulty labels, reference-answer verification, independent review, and the checklist for marking an item `reviewed`. Automated validation is not a substitute for these human checks.
+
+## Human-rated answer quality report
+
+Each rating record needs a unique `id`, a shared `answer_id` for the answer being reviewed, `topic`, `language`, `language_id`, `question`, the human-reviewed `reference_answer`, `generated_answer`, `source_name`, `source_url_or_location`, `license_or_permission`, `review_status: reviewed`, `reviewer`, and integer scores from 0 to 2 for `correctness_score`, `language_quality_score`, and `clarity_score`. Multiple reviewers may submit separate records with the same `answer_id`; a reviewer cannot rate the same answer twice, and the question/answer metadata must match across those records.
+
+- 0 = not acceptable
+- 1 = partly acceptable / needs improvement
+- 2 = acceptable
+
+Generate a report grouped by language and topic:
+
+```bash
+python evaluate_human_ratings.py --data answer_ratings.jsonl --output answer_quality_report.json
+```
+
+The report includes rating counts, distinct answer counts, mean scores for each dimension, the percentage of ratings at least 1 in all dimensions, and pairwise exact reviewer-agreement rates for each score dimension when at least two reviewers rated the same answer. Agreement is a consistency measure, not proof that a rating is correct; the report marks agreement unavailable when there are no reviewer pairs. It does not automatically grade answers or verify truth. Use qualified fluent reviewers, a shared rubric, and enough held-out examples; never interpret a small sample as proof of broad language capability.
+
+## Multilingual coverage plan
+
+The planned language/script inventory is in `multilingual_catalog.json`. It includes Indian and international languages and marks each entry as either a basic tokenizer smoke-test target or planned work.
+
+The smoke test checks that the tokenizer can preserve sample text from Devanagari, Latin, Bengali, Tamil, Gurmukhi, and Arabic-derived Urdu script. This is only a Unicode/token-boundary check. It does **not** prove that the model understands, translates, reads, or writes those languages well. In particular, right-to-left display must also be tested in the eventual app UI.
+
+The focused tokenizer tests also check exact text round-trips (including whitespace and punctuation), Hindi word boundaries, mixed-script text, combining marks, and visible handling of out-of-vocabulary tokens. Run them directly with:
+
+```bash
+python test_tokenizer.py
+```
+
+Unknown tokens are represented visibly as `<unk>` when decoded; they are not silently dropped. These tests check tokenizer behavior only, not linguistic quality.
+
+Before claiming support for any language:
+1. Obtain age-appropriate, rights-cleared training text for that language.
+2. Create a separate held-out evaluation set and human-reviewed questions.
+3. Have fluent reviewers assess grammar, meaning, spelling, and cultural context.
+4. Measure results independently for each language and disclose weak areas.
+
+## Architecture
+- Unicode-aware word/whitespace/punctuation tokenizer with an unknown token
+- Token embedding + learned positional embedding
+- 2 causal Transformer blocks by default
+- Linear language-model head
+- Next-token cross-entropy objective
+- AdamW optimizer
+
+The default model has a small number of parameters (not billions). Increasing parameter count alone does not create intelligence; useful capability requires suitable data, training, evaluation, and compute.
+
+## Safety and integration
+This prototype is isolated under `docs/sarathi-from-scratch/`. It does not modify the existing Sarathi web app, Worker, Android app, deployment settings, login, chat history, or news verification. Do not connect it to production until it has been reviewed, tested, and its resource requirements are understood.
+
+For any real deployment, add dataset provenance/licensing checks, evaluation, abuse/safety tests, rate limits, and clear uncertainty handling. Never use generated text as verified news or factual evidence.
+
+## Hindi topic-wise knowledge plan
+
+A starter topic registry is provided in `topic_catalog.json`. It lists broad school-level areas (Hindi, mathematics, science, history, geography, civics, and general knowledge) and explicitly separates training, validation, and question/answer evaluation data.
+
+Use `qa_eval.example.jsonl` as a format example only. It is a tiny project-authored demonstration, not a meaningful benchmark or knowledge corpus. Replace or extend it only with human-reviewed questions and answers whose sources and reuse permissions have been checked.
+
+Recommended workflow for each topic:
+
+1. Collect only age-appropriate material whose reuse terms or written permission have been checked.
+2. Record the exact source, collection date, language, topic, and permission in its manifest.
+3. Remove duplicates and keep near-duplicates under review.
+4. Split source material into training and genuinely separate validation sets before training.
+5. Prepare a separate human-reviewed question/answer set for evaluation; do not train on it.
+6. Review factual correctness, clarity, ambiguity, and source freshness before accepting results.
+
+The current topic registry is a planning aid. It does not add factual knowledge to the model and does not automatically fetch or approve any source.
+
+## Architecture invariant tests
+
+Run the model-specific checks directly:
+
+```bash
+python test_model_invariants.py
+```
+
+These tests check that future input tokens cannot affect earlier-position logits, output tensor dimensions are correct, invalid input shapes and overlong contexts are rejected, and a saved/reloaded state dictionary preserves evaluation logits. They are engineering invariants, not evidence of language understanding or assistant quality. The end-to-end smoke test also runs them:
+
+```bash
+python test_smoke.py
+```
+
+
+## BPE tokenizer
+
+The dependency-free byte-pair-encoding (BPE) tokenizer in `subword_tokenizer.py` can now be selected for actual model training with `--tokenizer bpe`. The default word tokenizer remains unchanged. BPE is an educational baseline, not a complete linguistic tokenizer; its Unicode segmentation is not a complete grapheme-cluster implementation, and it does not establish language understanding or support.
+
+Run the focused checks:
+
+```bash
+python test_subword_tokenizer.py
+```
+
+Compare the existing word tokenizer with BPE using a genuinely separate held-out text file:
+
+```bash
+python tokenizer_benchmark.py --train train.txt --test heldout.txt --vocab-size 512 --repeats 5
+```
+
+The benchmark reports token counts, unknown-token rates, tokens per character, and a repeated local encode-throughput measurement in characters per second. Run both tokenizers on the same machine and held-out file; timing is a microbenchmark, not a universal speed claim. It is not a language-understanding score. The BPE prototype keeps combining marks attached to preceding characters and preserves whitespace and punctuation in round-trip tests. Its simple Unicode segmentation is an educational baseline, not a complete linguistic grapheme-cluster implementation. Do not replace the baseline tokenizer or claim Bhojpuri/Maithili support until larger rights-cleared corpora and fluent human evaluations show an improvement.
+
+## Compare tokenizer coverage across languages
+
+Prepare separate UTF-8 training and held-out test text files for each language. Use only text whose reuse permissions have been checked. Create a JSON manifest beside those files:
+
+```json
+[
+  {
+    "language_id": "hi",
+    "language_name": "Hindi",
+    "train_file": "hindi_train.txt",
+    "test_file": "hindi_heldout.txt",
+    "bpe_vocab_size": 512
+  },
+  {
+    "language_id": "en",
+    "language_name": "English",
+    "train_file": "english_train.txt",
+    "test_file": "english_heldout.txt",
+    "bpe_vocab_size": 512
+  }
+]
+```
+
+Run:
+
+```bash
+python multilingual_tokenizer_report.py --manifest multilingual_eval_manifest.json --output tokenizer_coverage_report.json
+```
+
+The report compares word-tokenizer and BPE vocabulary size, token count, unknown-token rate, and exact text round-trip for each language. Each language is fitted only on its own training file and measured on its separate held-out file. The script does not detect semantic overlap or verify source rights; keep the data-source ledger and split audit up to date. Unknown-token rate and exact reconstruction are tokenizer diagnostics only, not evidence of understanding, fluency, factuality, or model quality. Do not compare languages as if their corpora were equally representative unless their data sizes and domains are suitably controlled.

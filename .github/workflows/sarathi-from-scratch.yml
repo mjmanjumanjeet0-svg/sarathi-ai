@@ -1,0 +1,40 @@
+name: Sarathi From-Scratch Model Smoke Test
+
+on:
+  push:
+    branches:
+      - feat/sarathi-from-scratch-model
+    paths:
+      - "docs/sarathi-from-scratch/**"
+      - ".github/workflows/sarathi-from-scratch.yml"
+  pull_request:
+    paths:
+      - "docs/sarathi-from-scratch/**"
+      - ".github/workflows/sarathi-from-scratch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tiny-transformer-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: docs/sarathi-from-scratch/requirements.txt
+
+      - name: Install CPU PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r docs/sarathi-from-scratch/requirements.txt
+
+      - name: Run training and generation smoke test
+        run: python docs/sarathi-from-scratch/test_smoke.py
