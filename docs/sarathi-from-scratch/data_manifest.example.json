@@ -8,5 +8,6 @@
   "language_id": "hi",
   "script": "Devanagari",
   "review_status": "pending",
-  "reviewer": "Name or role of fluent reviewer"
+  "reviewer": "Name or role of fluent reviewer",
+  "permission_reference": "Exact license URL or written permission document reference"
 }
