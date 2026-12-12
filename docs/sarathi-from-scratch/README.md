@@ -138,7 +138,7 @@ The topic and language registries are planning aids, not factual datasets. When 
 
 ## Human-rated answer quality report
 
-After running the model on a held-out question set, save each generated answer with human ratings in a separate UTF-8 JSONL file. Each record needs `id`, `topic`, `language`, `language_id`, `generated_answer`, `review_status: "reviewed"`, `reviewer`, and integer scores from 0 to 2 for `correctness_score`, `language_quality_score`, and `clarity_score`.
+Each record needs `id`, `topic`, `language`, `language_id`, `question`, the human-reviewed `reference_answer`, `generated_answer`, `source_name`, `source_url_or_location`, `license_or_permission`, `review_status: reviewed`, `reviewer`, and integer scores from 0 to 2 for `correctness_score`, `language_quality_score`, and `clarity_score`. The evaluator rejects missing reference answers or source provenance so ratings remain auditable.
 
 - 0 = not acceptable
 - 1 = partly acceptable / needs improvement
