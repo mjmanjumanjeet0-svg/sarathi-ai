@@ -6,12 +6,13 @@ from subword_tokenizer import BPETokenizer, UNK_TOKEN
 
 
 def main():
-    corpus = ("नमस्ते भारत। भारत महान है। भोजपुरी भाषा प्यारी बा। "
+    corpus = ("नमस्ते भारत। भारत महान है। हिन्दी भाषा। भोजपुरी भाषा प्यारी बा। "
               "मैथिली भाषा सुन्दर अछि। বাংলা தமிழ் ਪੰਜਾਬੀ اردو English 123!\n"
               "क़लम और फ़सल 🙂 — ✓ " * 8)
     tokenizer = BPETokenizer.train(corpus, vocab_size=128)
     samples = [
         "नमस्ते भारत।",
+        "हिन्दी भाषा।",
         "भोजपुरी भाषा प्यारी बा।",
         "मैथिली भाषा सुन्दर अछि।",
         "हिन्दी-English 123!\n",
@@ -22,6 +23,9 @@ def main():
         decoded = tokenizer.decode(tokenizer.encode(sample))
         if decoded != sample:
             raise AssertionError(f"Round trip mismatch: {sample!r} -> {decoded!r}")
+    unknown_ids = tokenizer.encode("Ω")
+    if tokenizer.decode(unknown_ids) != UNK_TOKEN:
+        raise AssertionError("Out-of-vocabulary characters must remain visible as <unk>")
     if len(tokenizer.vocab) > 128:
         raise AssertionError("Vocabulary exceeded configured limit")
     if tokenizer.vocab[0] != UNK_TOKEN:
