@@ -26,3 +26,20 @@ These instructions record the project owner's request to continue the Sarathi AI
 "आगे तुम काम करते रहे, तुम पूछना मत; इस निर्देश को फाइल में दर्ज करो।"
 
 Continue the next unfinished roadmap task from the latest repository state.
+
+
+## Verified progress checkpoint — 2026-12-12
+
+### Repository and CI audit
+- The latest commit visible in the repository commit search is `17de97d14ec5f64abfe5f86179b73d1ca2040061` (2026-12-11), titled "Fix mixed prompt detector source assertion".
+- Its diff changes only `tests/sarathi-selftest.mjs`, replacing a brittle regular-expression assertion with an exact source-string assertion for numbered mixed news/non-news prompt detection.
+- The push-triggered runs associated with that commit completed successfully:
+  - JavaScript and Android manifest validation: success.
+  - Worker conversation self-test and live Worker health check: success.
+  - Android debug APK build and artifact upload: success.
+  - Worker syntax validation, deployment, live health, CORS preflight, and POST reachability: success.
+- These results verify the listed CI/deployment checks only. They do not certify model quality, multilingual capability, or completion of the from-scratch model.
+- The experimental branch remains `feat/sarathi-from-scratch-model`; its continuation rules were fetched successfully. Do not assume the latest default-branch commit is also the head of this experimental branch.
+
+### Next work item
+Build a small, rights-cleared, human-reviewable evaluation dataset specification before collecting real examples. Each item must carry a stable ID, subject, language, difficulty, prompt, reference answer, source URL/title, license or permission evidence, reviewer identity, review decision, and review note. Reject missing provenance, duplicate normalized prompts, self-review, and any evaluation item reused in training. Keep the first batch explicitly marked as a schema/fixture until independently reviewed real questions exist.
