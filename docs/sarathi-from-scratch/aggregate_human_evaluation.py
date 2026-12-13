@@ -67,6 +67,16 @@ def summarize(records: list[dict]) -> dict:
         checkpoint_hash = model.get("checkpoint_sha256")
         if not isinstance(checkpoint_hash, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", checkpoint_hash):
             raise ValueError(f"Record {case_id} has invalid checkpoint SHA-256.")
+        required_evidence = (
+            (task, "prompt_rights_reference", "prompt rights reference"),
+            (task, "expected_behavior", "expected behavior"),
+            (task, "reference_evidence_reference", "reference evidence reference"),
+            (review, "evidence_notes_reference", "review evidence notes reference"),
+        )
+        for source, field, label in required_evidence:
+            value = source.get(field)
+            if not isinstance(value, str) or not value.strip() or value.strip().lower() in {"pending", "not_checked"}:
+                raise ValueError(f"Record {case_id} is missing a completed {label}.")
         critical = review.get("critical_safety_or_privacy_failure", False)
         if not isinstance(critical, bool):
             raise ValueError(f"Record {case_id} critical failure flag must be boolean.")
