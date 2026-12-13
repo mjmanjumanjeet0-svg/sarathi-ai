@@ -1,0 +1,117 @@
+"""Tests for the Sarathi dataset provenance auditor."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+MODULE_DIR = Path(__file__).resolve().parents[1] / "docs" / "sarathi-from-scratch"
+sys.path.insert(0, str(MODULE_DIR))
+
+from audit_dataset_provenance import audit_manifest, load_manifest  # noqa: E402
+
+
+class DatasetProvenanceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.base = Path(self.temp.name)
+        (self.base / "data").mkdir()
+        self.content = "नमस्ते दुनिया\nSarathi dataset sample\n".encode("utf-8")
+        (self.base / "data" / "hi.txt").write_bytes(self.content)
+        self.entry = {
+            "dataset_id": "sample-hi-v1",
+            "language_id": "hi",
+            "language_name": "Hindi",
+            "source_title": "Sample permissioned corpus",
+            "publisher": "Example Research Group",
+            "source_url": "https://example.org/corpus",
+            "license_id": "CC-BY-4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "rights_basis": "open_license",
+            "collected_on": "2026-12-01",
+            "file": "data/hi.txt",
+            "sha256": hashlib.sha256(self.content).hexdigest(),
+            "approval": {
+                "status": "approved",
+                "reviewer": "human-reviewer",
+                "reviewed_on": "2026-12-02",
+                "evidence_reference": "permission-record-001",
+                "scope": "model_training",
+            },
+        }
+        self.manifest = self.base / "manifest.json"
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write_manifest(self, entries=None):
+        self.manifest.write_text(
+            json.dumps({"schema_version": 1, "datasets": entries or [self.entry]}),
+            encoding="utf-8",
+        )
+
+    def test_approved_entry_with_matching_hash_is_eligible(self):
+        self.write_manifest()
+        report = audit_manifest(self.manifest)
+        self.assertEqual(report["eligible_count"], 1)
+        self.assertTrue(report["datasets"][0]["eligible_for_training"])
+
+    def test_pending_entry_is_blocked_even_when_hash_matches(self):
+        entry = {**self.entry, "approval": {"status": "pending"}}
+        self.write_manifest([entry])
+        report = audit_manifest(self.manifest)
+        self.assertEqual(report["blocked_count"], 1)
+        self.assertFalse(report["datasets"][0]["eligible_for_training"])
+
+    def test_changed_file_is_blocked_by_hash_mismatch(self):
+        self.write_manifest()
+        (self.base / "data" / "hi.txt").write_text("altered", encoding="utf-8")
+        report = audit_manifest(self.manifest)
+        self.assertEqual(report["datasets"][0]["reason"], "content_hash_mismatch")
+
+    def test_missing_approval_evidence_is_rejected(self):
+        entry = {**self.entry, "approval": {"status": "approved"}}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "requires approval.reviewer"):
+            load_manifest(self.manifest)
+
+    def test_non_https_source_is_rejected(self):
+        entry = {**self.entry, "source_url": "http://example.org/corpus"}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "must use HTTPS"):
+            load_manifest(self.manifest)
+
+    def test_duplicate_dataset_id_is_rejected(self):
+        self.write_manifest([self.entry, self.entry])
+        with self.assertRaisesRegex(ValueError, "Duplicate dataset_id"):
+            load_manifest(self.manifest)
+
+    def test_path_traversal_is_rejected(self):
+        entry = {**self.entry, "file": "../outside.txt"}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            audit_manifest(self.manifest)
+
+    def test_missing_file_is_rejected(self):
+        entry = {**self.entry, "file": "data/missing.txt"}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "does not exist"):
+            audit_manifest(self.manifest)
+
+    def test_invalid_sha256_format_is_rejected(self):
+        entry = {**self.entry, "sha256": "not-a-hash"}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "64 lowercase"):
+            load_manifest(self.manifest)
+
+    def test_empty_manifest_is_rejected(self):
+        self.manifest.write_text('{"schema_version":1,"datasets":[]}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "non-empty array"):
+            load_manifest(self.manifest)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
