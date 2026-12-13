@@ -197,6 +197,28 @@ class DatasetProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate JSON object key: dataset_id"):
             load_manifest(self.manifest)
 
+    def test_unknown_dataset_field_is_rejected(self):
+        entry = {**self.entry, "rights_approved_by_magic": True}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "unsupported fields: rights_approved_by_magic"):
+            load_manifest(self.manifest)
+
+    def test_unknown_approval_field_is_rejected(self):
+        entry = {**self.entry, "approval": {
+            **self.entry["approval"], "unrestricted": True
+        }}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "unsupported approval fields: unrestricted"):
+            load_manifest(self.manifest)
+
+    def test_unknown_language_review_field_is_rejected(self):
+        entry = {**self.entry, "language_review": {
+            **self.entry["language_review"], "all_languages": True
+        }}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "unsupported language_review fields: all_languages"):
+            load_manifest(self.manifest)
+
     def test_empty_manifest_is_rejected(self):
         self.manifest.write_text('{"schema_version":1,"datasets":[]}', encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "non-empty array"):
