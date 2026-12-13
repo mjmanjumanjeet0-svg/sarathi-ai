@@ -59,6 +59,23 @@ class DatasetProvenanceTests(unittest.TestCase):
         self.assertEqual(report["eligible_count"], 1)
         self.assertTrue(report["datasets"][0]["eligible_for_training"])
 
+    def test_evaluation_scope_is_not_eligible_for_training(self):
+        entry = {**self.entry, "approval": {
+            "status": "approved", "reviewer": "human-reviewer",
+            "reviewed_on": "2026-12-02", "evidence_reference": "review-002",
+            "scope": "model_evaluation",
+        }}
+        self.write_manifest([entry])
+        result = audit_manifest(self.manifest)["datasets"][0]
+        self.assertFalse(result["eligible_for_training"])
+        self.assertTrue(result["eligible_for_evaluation"])
+
+    def test_training_scope_is_not_eligible_for_final_evaluation(self):
+        self.write_manifest()
+        result = audit_manifest(self.manifest)["datasets"][0]
+        self.assertTrue(result["eligible_for_training"])
+        self.assertFalse(result["eligible_for_evaluation"])
+
     def test_pending_entry_is_blocked_even_when_hash_matches(self):
         entry = {**self.entry, "approval": {"status": "pending"}}
         self.write_manifest([entry])
