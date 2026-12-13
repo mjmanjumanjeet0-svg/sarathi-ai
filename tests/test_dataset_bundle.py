@@ -30,6 +30,25 @@ class DatasetBundleTests(unittest.TestCase):
             "validation": "hi-validation-v1",
             "test": "hi-test-v1",
         }
+        self.inventory_path = self.base / "candidate-inventory.json"
+        self.inventory_path.write_text(json.dumps({
+            "schema_version": 1,
+            "record_type": "sarathi_test_contamination_candidate_inventory",
+            "status": "complete",
+            "test_set_revision": "synthetic-test-v1",
+            "source_set_revision": "synthetic-train-validation-v1",
+            "discovery_method": "synthetic CI fixture only",
+            "discovery_run_reference": "synthetic-ci-discovery",
+            "candidate_pairs": [{
+                "review_id": "synthetic-review-1",
+                "test_case_ref": "synthetic-test",
+                "test_language_id": "hi",
+                "candidate_source_ref": "synthetic-train",
+                "source_language_id": "hi",
+                "source_split": "train",
+                "review_type": "semantic"
+            }]
+        }, ensure_ascii=False), encoding="utf-8")
         self.review_path = self.base / "contamination-review.json"
         self.review_path.write_text(json.dumps({
             "schema_version": 1,
@@ -143,7 +162,7 @@ class DatasetBundleTests(unittest.TestCase):
         self.assertEqual(destination, (self.base / "reports" / "readiness.json").resolve())
 
     def test_consistent_approved_bundle_is_ready(self):
-        report = validate_bundle(self.split_path, self.provenance_path, self.review_path)
+        report = validate_bundle(self.split_path, self.provenance_path, self.review_path, self.inventory_path)
         self.assertTrue(report["ready"])
         self.assertTrue(report["training_ready"])
         self.assertTrue(report["evaluation_ready"])
