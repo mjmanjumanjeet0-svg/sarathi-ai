@@ -47,6 +47,24 @@ class InferenceCheckpointValidationTests(unittest.TestCase):
                 "tokenizer_data": {"merges": [["x"]], "vocab": ["<unk>", "x"]},
             })
 
+    def test_invalid_model_configuration_is_rejected_cleanly(self):
+        with self.assertRaisesRegex(ValueError, "configuration or weights are invalid"):
+            self.load_mock_checkpoint({
+                "config": {}, "vocab": ["<unk>", "x"],
+                "tokenizer_type": "word",
+            })
+
+    def test_invalid_model_weights_are_rejected_cleanly(self):
+        config = {
+            "vocab_size": 2, "max_seq_len": 4, "n_embd": 8,
+            "n_head": 2, "n_layer": 1, "dropout": 0.0,
+        }
+        with self.assertRaisesRegex(ValueError, "configuration or weights are invalid"):
+            self.load_mock_checkpoint({
+                "config": config, "vocab": ["<unk>", "x"],
+                "tokenizer_type": "word", "model_state": {},
+            })
+
     def test_unknown_tokenizer_type_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Unsupported tokenizer type"):
             self.load_mock_checkpoint({
