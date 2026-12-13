@@ -16,7 +16,7 @@ from audit_multilingual_splits import (
     load_manifest as load_split_manifest,
 )
 from audit_text_quality import audit_text_file
-from validate_test_contamination_review import load_register, validate_register
+from validate_test_contamination_review import (load_register, validate_register, load_candidate_inventory, validate_inventory_coverage)
 
 
 SPLITS = (
@@ -26,14 +26,26 @@ SPLITS = (
 )
 
 
-def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path, contamination_review_path: Path | None = None) -> dict[str, Any]:
+def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path, contamination_review_path: Path | None = None, candidate_inventory_path: Path | None = None) -> dict[str, Any]:
     split_manifest_path = split_manifest_path.resolve()
     provenance_manifest_path = provenance_manifest_path.resolve()
     languages = load_split_manifest(split_manifest_path)
     contamination_report = None
     contamination_review_ok = False
-    if contamination_review_path is not None:
-        contamination_report = validate_register(load_register(contamination_review_path.resolve()))
+    if contamination_review_path is not None and candidate_inventory_path is not None:
+        inventory = load_candidate_inventory(candidate_inventory_path.resolve())
+        register = load_register(contamination_review_path.resolve())
+        expected_ids = {item["review_id"] for item in inventory["candidate_pairs"]}
+        contamination_report = validate_register(register, expected_ids)
+        coverage = validate_inventory_coverage(inventory, register)
+        contamination_report["candidate_inventory_coverage"] = coverage
+        if coverage["status"] != "coverage_matches_inventory":
+            contamination_report["status"] = "blocked"
+            contamination_report["blocked_count"] += (
+                len(coverage["missing_review_ids"])
+                + len(coverage["unexpected_review_ids"])
+                + len(coverage["pair_mismatch_review_ids"])
+            )
         contamination_review_ok = contamination_report["status"] == "review_complete_no_confirmed_overlap"
     provenance_report = audit_manifest(provenance_manifest_path)
     provenance_payload = json.loads(
@@ -201,7 +213,8 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path, c
 def validate_report_output_path(output_path: Path, split_manifest_path: Path,
                                 provenance_manifest_path: Path,
                                 languages: list[dict[str, Any]],
-                                contamination_review_path: Path | None = None) -> Path:
+                                contamination_review_path: Path | None = None,
+                                candidate_inventory_path: Path | None = None) -> Path:
     """Prevent a readiness report from overwriting manifests or source datasets."""
     destination = output_path.resolve()
     split_manifest_path = split_manifest_path.resolve()
@@ -209,6 +222,8 @@ def validate_report_output_path(output_path: Path, split_manifest_path: Path,
     protected = {split_manifest_path, provenance_manifest_path}
     if contamination_review_path is not None:
         protected.add(contamination_review_path.resolve())
+    if candidate_inventory_path is not None:
+        protected.add(candidate_inventory_path.resolve())
     base = split_manifest_path.parent
     for language in languages:
         for _, file_key, _, _ in SPLITS:
@@ -225,11 +240,12 @@ def main() -> None:
     parser.add_argument("--splits-manifest", required=True)
     parser.add_argument("--provenance-manifest", required=True)
     parser.add_argument("--contamination-review-register", required=True)
+    parser.add_argument("--contamination-candidate-inventory", required=True)
     parser.add_argument("--output")
     parser.add_argument("--require-ready", action="store_true")
     args = parser.parse_args()
     try:
-        report = validate_bundle(Path(args.splits_manifest), Path(args.provenance_manifest), Path(args.contamination_review_register))
+        report = validate_bundle(Path(args.splits_manifest), Path(args.provenance_manifest), Path(args.contamination_review_register), Path(args.contamination_candidate_inventory))
     except (ValueError, OSError, KeyError, UnicodeError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
@@ -240,7 +256,7 @@ def main() -> None:
             destination = validate_report_output_path(
                 Path(args.output), Path(args.splits_manifest),
                 Path(args.provenance_manifest), languages,
-                Path(args.contamination_review_register)
+                Path(args.contamination_review_register), Path(args.contamination_candidate_inventory)
             )
         except (ValueError, OSError, KeyError, UnicodeError, json.JSONDecodeError) as exc:
             parser.error(str(exc))
