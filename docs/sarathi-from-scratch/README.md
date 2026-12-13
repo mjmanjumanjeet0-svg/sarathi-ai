@@ -108,6 +108,23 @@ python model_registry.py list --registry model_registry.json
 
 The registry is an append-only-by-command local experiment index; it does not copy model weights, host a model, select a production model, or promote entries. Back up the JSON registry and checkpoint files together. Do not edit status to imply approval: any future release process must add independent held-out evaluation, human review, safety checks, and an explicit release decision. The registry is not integrated with the existing Sarathi app or Worker.
 
+## Append-only experiment history index
+
+After exporting a checkpoint record, add it to a separate local experiment history. Optionally attach a JSON evaluation report produced by the project's evaluation tools:
+
+```bash
+python experiment_history.py append --history experiment_history.json --record experiment_record.json --evaluation-report answer_quality_report.json
+python experiment_history.py list --history experiment_history.json
+python experiment_history.py verify --history experiment_history.json
+```
+
+Each entry records a stable experiment ID, checkpoint fingerprint, training-data fingerprint, model configuration, training metrics, exported-record fingerprint, and optional evaluation-report fingerprint. Duplicate checkpoint/step IDs are rejected. The history file is written atomically. Keep the referenced JSON files alongside the history file if you want the verify command to check their current bytes; this index does not archive checkpoint weights. Hashes detect file changes but do not prove data permissions, evaluation correctness, or metric truth. Entries remain experimental and are not connected to the existing Sarathi app.
+
+Run its focused tests with:
+
+```bash
+python test_experiment_history.py
+```
 ## Audit multilingual dataset splits
 
 Prepare a JSON manifest with one entry per language, each pointing to separate UTF-8 training, validation, and test files:
