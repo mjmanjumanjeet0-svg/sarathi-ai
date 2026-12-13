@@ -52,11 +52,10 @@ def _jaccard(left: set[str], right: set[str]) -> float:
     return len(left & right) / len(union) if union else 0.0
 
 
-def _read_lines(path: Path) -> list[tuple[int, str]]:
+def _decode_lines(raw: bytes, path: Path) -> list[tuple[int, str]]:
     try:
-        raw = path.read_bytes()
         decoded = raw.decode("utf-8")
-    except (OSError, UnicodeError) as exc:
+    except UnicodeError as exc:
         raise ValueError(f"Cannot read UTF-8 dataset file {path}: {exc}") from exc
     return [(number, line.strip()) for number, line in enumerate(decoded.splitlines(), 1) if line.strip()]
 
@@ -96,8 +95,11 @@ def discover(manifest_path: Path, threshold: float = 0.8) -> dict[str, Any]:
             dataset_id = entry.get(f"{split}_dataset_id", f"{language}-{split}")
             if not isinstance(dataset_id, str) or not dataset_id.strip():
                 raise ValueError(f"{language} has invalid {split}_dataset_id.")
-            file_bytes = path.read_bytes()
-            rows = [(language, split, dataset_id, number, text) for number, text in _read_lines(path)]
+            try:
+                file_bytes = path.read_bytes()
+            except OSError as exc:
+                raise ValueError(f"Cannot read dataset file {path}: {exc}") from exc
+            rows = [(language, split, dataset_id, number, text) for number, text in _decode_lines(file_bytes, path)]
             if split == "test":
                 test_rows.extend(rows)
                 test_revision_parts.append(language.encode("utf-8") + bytes([0]) + file_bytes)
