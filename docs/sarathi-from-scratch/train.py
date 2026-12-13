@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 import os
+import platform
 import random
 import tempfile
 import time
@@ -234,6 +235,13 @@ def main() -> None:
     )
     if device.type == "cuda" and not torch.cuda.is_available():
         parser.error("--device cuda was requested but CUDA is unavailable")
+    runtime_environment = {
+        "python_version": platform.python_version(),
+        "torch_version": str(torch.__version__),
+        "device": str(device),
+        "cuda_version": torch.version.cuda,
+        "device_name": torch.cuda.get_device_name(device) if device.type == "cuda" else platform.processor() or "CPU",
+    }
 
     tokenizer, vocab, tokenizer_data = make_tokenizer(
         train_text, args.tokenizer, args.min_frequency, args.bpe_merges
@@ -354,6 +362,7 @@ def main() -> None:
                     "provenance": provenance_summary,
                     "split_integrity": split_integrity,
                     "device": str(device),
+                    "runtime_environment": runtime_environment,
                     "learning_rate": args.learning_rate,
                     "grad_clip": args.grad_clip,
                     "elapsed_seconds": round(time.time() - started, 3),
