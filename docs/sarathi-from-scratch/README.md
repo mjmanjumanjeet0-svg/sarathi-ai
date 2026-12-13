@@ -310,3 +310,18 @@ The benchmark expects a trusted local PyTorch checkpoint containing at least:
 For BPE checkpoints it additionally expects `tokenizer_type: "bpe"` and
 `tokenizer_data` containing `merges` and `vocab`. Only load checkpoints created
 or obtained from a trusted source. The inference and resume loaders use `weights_only=True`; do not weaken this restriction for untrusted checkpoint files.
+
+
+## Human review of semantic and translated test contamination
+
+The line-based split audit cannot detect paraphrases, translated equivalents, or same-meaning examples. Use `TEST_CONTAMINATION_REVIEW_TEMPLATE.json` to record each manually identified candidate comparing a held-out test case with a train/validation source. Keep actual prompts and evidence in a private, access-controlled store; put only opaque references in the repository.
+
+Run the fail-closed record validator with:
+
+```sh
+python docs/sarathi-from-scratch/validate_test_contamination_review.py --register path/to/private-review-register.json
+```
+
+A register passes only when it is marked `completed` and every record has two distinct reviewers fluent in both languages, a review date, rationale, evidence reference, and independent adjudication reference. `pending`, `uncertain`, and `confirmed_overlap` decisions block the report. A `not_duplicate` decision is not accepted without the required reviewer and adjudication evidence. The validator checks records supplied by humans; it does not discover candidate duplicates. A passing register does not prove that no unreviewed contamination exists.
+
+This review validator is an additional gate and is not yet wired into the dataset bundle readiness decision. Do not treat its standalone pass as dataset approval or permission to train; rights, provenance, language review, and the integrated readiness gate remain mandatory.
