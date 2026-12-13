@@ -71,6 +71,12 @@ class CandidateDiscoveryTests(unittest.TestCase):
         self.assertRegex(report["source_set_revision"], r"^[0-9a-f]{64}$")
         self.assertNotEqual(report["test_set_revision"], report["source_set_revision"])
 
+    def test_inventory_marks_lexical_scope_as_partial(self):
+        report = self._run("held out example\\n", "training source example\\n")
+        self.assertEqual(report["status"], "complete")
+        self.assertEqual(report["inventory_completeness"], "partial_methods_only")
+        self.assertIn("not_semantic_or_cross_language_exhaustive", report["discovery_scope"]["completeness_scope"])
+
     def test_threshold_out_of_range_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "manifest.json"
