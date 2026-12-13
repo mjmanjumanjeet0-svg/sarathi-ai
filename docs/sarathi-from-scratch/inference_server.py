@@ -96,6 +96,10 @@ def make_handler(runtime: dict):
                 else:
                     prompt_ids = encode(prompt, runtime["stoi"])
                     decode_output = lambda ids: decode(ids, runtime["vocab"])
+                context_limit = runtime["checkpoint"]["config"].get("max_seq_len")
+                if (type(context_limit) is not int or context_limit < 1
+                        or len(prompt_ids) > context_limit):
+                    raise ValueError("prompt exceeds the checkpoint context window.")
                 with lock:
                     output_ids = generate(
                         runtime["model"], prompt_ids, runtime["checkpoint"]["config"],
