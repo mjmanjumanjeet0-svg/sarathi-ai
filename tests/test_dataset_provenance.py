@@ -41,6 +41,11 @@ class DatasetProvenanceTests(unittest.TestCase):
                 "evidence_reference": "permission-record-001",
                 "scope": "model_training",
             },
+            "language_review": {
+                "status": "approved", "reviewer": "fluent-reviewer",
+                "reviewed_on": "2026-12-02", "evidence_reference": "language-review-001",
+                "scope": "model_training",
+            },
         }
         self.manifest = self.base / "manifest.json"
 
@@ -61,6 +66,7 @@ class DatasetProvenanceTests(unittest.TestCase):
         self.assertFalse(report["datasets"][0]["rights_review_still_required"])
         self.assertEqual(report["datasets"][0]["rights_review_status"], "human_approval_recorded")
         self.assertGreaterEqual(len(report["datasets"][0]["human_review_checklist"]), 5)
+        self.assertTrue(report["datasets"][0]["language_review_still_required"] is False)
 
     def test_evaluation_scope_is_not_eligible_for_training(self):
         entry = {**self.entry, "approval": {
@@ -87,6 +93,21 @@ class DatasetProvenanceTests(unittest.TestCase):
         self.assertFalse(report["datasets"][0]["eligible_for_training"])
         self.assertTrue(report["datasets"][0]["rights_review_still_required"])
         self.assertEqual(report["datasets"][0]["rights_review_status"], "pending_human_review")
+
+    def test_missing_language_review_blocks_training(self):
+        entry = {key: value for key, value in self.entry.items() if key != "language_review"}
+        self.write_manifest([entry])
+        result = audit_manifest(self.manifest)["datasets"][0]
+        self.assertFalse(result["eligible_for_training"])
+        self.assertTrue(result["language_review_still_required"])
+        self.assertEqual(result["reason"], "human_language_review_not_approved")
+
+    def test_language_review_scope_must_match_rights_scope(self):
+        entry = {**self.entry, "language_review": {**self.entry["language_review"], "scope": "model_evaluation"}}
+        self.write_manifest([entry])
+        result = audit_manifest(self.manifest)["datasets"][0]
+        self.assertFalse(result["eligible_for_training"])
+        self.assertTrue(result["language_review_still_required"])
 
     def test_changed_file_is_blocked_by_hash_mismatch(self):
         self.write_manifest()
