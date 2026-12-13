@@ -77,7 +77,6 @@ jobs:
                 ].join("\n")).join("\n\n")
               : "GitHub ने failure वाला job नहीं लौटाया। Workflow run खोलकर jobs देखें।";
 
-            const title = `[Sarathi self-heal] Repeated failure: ${run.name} (#${run.id})`;
             const body = [
               "## स्वचालित समस्या-जाँच रिपोर्ट",
               "",
@@ -105,7 +104,7 @@ jobs:
               "- यह secrets, production code या समाचार-सत्यापन नियम नहीं बदलता।",
               "- Code fix अलग branch/PR में बनेगा और tests तथा review के बिना deploy नहीं होगा।",
               "",
-              "_यह issue Sarathi AI Safe Self-Healing workflow ने बनाया है._"
+              "_यह रिपोर्ट Sarathi AI Safe Self-Healing workflow ने इसी Actions run के summary में दर्ज की है._"
             ].join("\n");
 
             // Repository Issues may be disabled. Keep the diagnosis in the
