@@ -48,8 +48,12 @@ class CheckpointBenchmarkTests(unittest.TestCase):
     def assert_valid_report(self, report):
         self.assertEqual(report["step"], 3)
         self.assertGreater(report["parameter_count"], 0)
-        self.assertGreater(report["evaluation_windows"], 0)
-        self.assertGreater(report["evaluation_tokens"], 0)
+        self.assertGreater(report["evaluation_windows_per_pass"], 0)
+        self.assertGreater(report["held_out_tokens"], 0)
+        self.assertGreater(report["scored_target_tokens_per_pass"], 0)
+        self.assertEqual(report["total_scored_target_tokens"], report["scored_target_tokens_per_pass"] * report["benchmark_repeats"])
+        self.assertGreaterEqual(report["unknown_token_rate"], 0.0)
+        self.assertGreater(report["perplexity"], 0.0)
         self.assertGreaterEqual(report["mean_next_token_loss"], 0.0)
         self.assertGreater(report["elapsed_seconds"], 0.0)
         self.assertGreater(report["evaluated_tokens_per_second"], 0.0)
@@ -61,6 +65,15 @@ class CheckpointBenchmarkTests(unittest.TestCase):
         self.assertEqual(report["tokenizer"], "word")
         self.assertEqual(report["vocabulary_size"], len(vocab))
         self.assert_valid_report(report)
+
+    def test_repeats_scale_scored_tokens_and_keep_loss_finite(self):
+        vocab = ["<unk>", "नमस्ते", "भारत", "है", "।", "सारथी"]
+        checkpoint = self.save_checkpoint("repeat.pt", vocab)
+        text = "नमस्ते भारत है। सारथी नमस्ते भारत है।"
+        once = benchmark(checkpoint, text, self.device, 1)
+        twice = benchmark(checkpoint, text, self.device, 2)
+        self.assertEqual(twice["total_scored_target_tokens"], 2 * once["total_scored_target_tokens"])
+        self.assertAlmostEqual(twice["mean_next_token_loss"], once["mean_next_token_loss"], places=5)
 
     def test_bpe_checkpoint_benchmark_runs_end_to_end(self):
         training_text = "नमस्ते भारत सारथी नमस्ते भारत सारथी"
