@@ -189,7 +189,7 @@ class DatasetBundleTests(unittest.TestCase):
         self.provenance_path.write_text(
             json.dumps(payload, ensure_ascii=False), encoding="utf-8"
         )
-        report = validate_bundle(self.split_path, self.provenance_path)
+        report = validate_bundle(self.split_path, self.provenance_path, self.review_path)
         self.assertFalse(report["ready"])
         self.assertFalse(report["training_ready"])
         self.assertTrue(report["evaluation_ready"])
@@ -200,7 +200,7 @@ class DatasetBundleTests(unittest.TestCase):
 
     def test_test_data_cannot_use_training_approval_scope(self):
         self.write_manifests(test_scope="model_training")
-        report = validate_bundle(self.split_path, self.provenance_path)
+        report = validate_bundle(self.split_path, self.provenance_path, self.review_path)
         self.assertFalse(report["ready"])
         self.assertTrue(report["training_ready"])
         self.assertFalse(report["evaluation_ready"])
@@ -217,7 +217,7 @@ class DatasetBundleTests(unittest.TestCase):
         self.provenance_path.write_text(
             json.dumps(payload, ensure_ascii=False), encoding="utf-8"
         )
-        report = validate_bundle(self.split_path, self.provenance_path)
+        report = validate_bundle(self.split_path, self.provenance_path, self.review_path)
         self.assertFalse(report["ready"])
         self.assertFalse(report["training_ready"])
         self.assertFalse(report["evaluation_ready"])
@@ -231,7 +231,7 @@ class DatasetBundleTests(unittest.TestCase):
             encoding="utf-8",
         )
         with self.assertRaisesRegex(ValueError, "Duplicate JSON object key: datasets"):
-            validate_bundle(self.split_path, self.provenance_path)
+            validate_bundle(self.split_path, self.provenance_path, self.review_path)
 
     def test_duplicate_split_manifest_json_keys_are_rejected(self):
         self.split_path.write_text(
@@ -241,19 +241,19 @@ class DatasetBundleTests(unittest.TestCase):
             encoding="utf-8",
         )
         with self.assertRaisesRegex(ValueError, "Duplicate JSON object key: language_id"):
-            validate_bundle(self.split_path, self.provenance_path)
+            validate_bundle(self.split_path, self.provenance_path, self.review_path)
 
     def test_manifest_path_mismatch_is_rejected(self):
         self.write_manifests(change_file="validation.txt")
         with self.assertRaisesRegex(ValueError, "provenance file does not match"):
-            validate_bundle(self.split_path, self.provenance_path)
+            validate_bundle(self.split_path, self.provenance_path, self.review_path)
 
     def test_missing_dataset_id_is_rejected(self):
         payload = json.loads(self.split_path.read_text(encoding="utf-8"))
         del payload[0]["validation_dataset_id"]
         self.split_path.write_text(json.dumps(payload), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "missing required validation_dataset_id"):
-            validate_bundle(self.split_path, self.provenance_path)
+            validate_bundle(self.split_path, self.provenance_path, self.review_path)
 
 
     def test_language_review_scope_mismatch_blocks_only_affected_readiness(self):
@@ -262,7 +262,7 @@ class DatasetBundleTests(unittest.TestCase):
         self.provenance_path.write_text(
             json.dumps(payload, ensure_ascii=False), encoding="utf-8"
         )
-        report = validate_bundle(self.split_path, self.provenance_path)
+        report = validate_bundle(self.split_path, self.provenance_path, self.review_path)
         self.assertFalse(report["ready"])
         self.assertFalse(report["training_ready"])
         self.assertTrue(report["evaluation_ready"])
@@ -337,7 +337,7 @@ class DatasetBundleTests(unittest.TestCase):
             json.dumps(provenance, ensure_ascii=False), encoding="utf-8"
         )
 
-        report = validate_bundle(self.split_path, self.provenance_path)
+        report = validate_bundle(self.split_path, self.provenance_path, self.review_path)
 
         self.assertFalse(report["ready"])
         self.assertFalse(report["training_ready"])
@@ -357,7 +357,7 @@ class DatasetBundleTests(unittest.TestCase):
             self.files["train.txt"] + "अलग अतिरिक्त पंक्ति\n", encoding="utf-8"
         )
         self.write_manifests()
-        report = validate_bundle(self.split_path, self.provenance_path)
+        report = validate_bundle(self.split_path, self.provenance_path, self.review_path)
         self.assertFalse(report["ready"])
         self.assertFalse(report["training_ready"])
         self.assertFalse(report["evaluation_ready"])
