@@ -71,6 +71,12 @@ class InferenceServerTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("prompt", body["error"])
 
+    def test_prompt_larger_than_checkpoint_context_is_rejected(self):
+        prompt = " ".join(["नमस्ते"] * 17)
+        status, body = self.request("/generate", {"prompt": prompt})
+        self.assertEqual(status, 400)
+        self.assertIn("context window", body["error"])
+
     def test_non_json_content_type_is_rejected(self):
         status, body = self.request("/generate", {"prompt": "नमस्ते"},
                                     content_type="text/plain")
@@ -122,6 +128,7 @@ class InferenceServerTests(unittest.TestCase):
         self.assertEqual(status, 500)
         self.assertEqual(body, {"error": "generation_failed"})
         self.assertNotIn("private runtime detail", json.dumps(body))
+
     def test_server_refuses_non_loopback_binding(self):
         with self.assertRaisesRegex(ValueError, "127.0.0.1"):
             inference_server.create_server(Path("unused.pt"), host="0.0.0.0")
