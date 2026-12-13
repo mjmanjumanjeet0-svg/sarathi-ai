@@ -21,13 +21,37 @@ def build_report(
     min_reviewers: int = 2,
     min_topics: int = 3,
     min_multi_reviewed_answers: int = 10,
+    language_catalog: Path | None = None,
 ) -> dict[str, Any]:
-    if min(min_answers, min_reviewers, min_topics, min_multi_reviewed_answers) < 1:
+    thresholds = (min_answers, min_reviewers, min_topics, min_multi_reviewed_answers)
+    if any(type(value) is not int or value < 1 for value in thresholds):
         raise ValueError("all minimum thresholds must be positive integers")
+    catalog_languages: dict[str, dict[str, Any]] = {}
+    if language_catalog is not None:
+        try:
+            catalog = json.loads(language_catalog.read_text(encoding="utf-8"))
+            entries = catalog.get("languages") if isinstance(catalog, dict) else None
+            if not isinstance(entries, list):
+                raise ValueError("language catalog must contain a languages list")
+            for entry in entries:
+                if not isinstance(entry, dict) or not isinstance(entry.get("id"), str) or not entry["id"].strip():
+                    raise ValueError("every language catalog entry must have a non-empty string id")
+                language_id = entry["id"]
+                if language_id in catalog_languages:
+                    raise ValueError(f"duplicate language id in catalog: {language_id}")
+                catalog_languages[language_id] = entry
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"could not read language catalog: {exc}") from exc
     languages: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         languages[row["language_id"]].append(row)
 
+    unknown_ids = sorted(set(languages) - set(catalog_languages)) if language_catalog is not None else []
+    if unknown_ids:
+        raise ValueError("rating data contains language IDs absent from catalog: " + ", ".join(unknown_ids))
+    if catalog_languages:
+        for language_id in catalog_languages:
+            languages.setdefault(language_id, [])
     results = []
     for language_id, items in sorted(languages.items()):
         answer_reviewers: dict[str, set[str]] = defaultdict(set)
@@ -49,7 +73,7 @@ def build_report(
         }
         results.append({
             "language_id": language_id,
-            "language_names": sorted(names),
+            "language_names": sorted(names) if names else ([catalog_languages[language_id].get("name", language_id)] if language_id in catalog_languages else []),
             "unique_answers": answer_count,
             "rating_records": len(items),
             "distinct_reviewers": len(reviewers),
@@ -57,7 +81,7 @@ def build_report(
             "topics": sorted(topics),
             "answers_with_multiple_reviewers": multi_count,
             "checks": checks,
-            "sample_coverage_status": "sample_coverage_thresholds_met" if all(checks.values()) else "insufficient_sample_coverage",
+            "sample_coverage_status": "sample_coverage_thresholds_met" if all(checks.values()) else "no_evaluation_samples" if not items else "insufficient_sample_coverage",
         })
 
     return {
@@ -70,6 +94,9 @@ def build_report(
             "minimum_answers_with_multiple_reviewers": min_multi_reviewed_answers,
         },
         "languages": results,
+        "catalog_language_count": len(catalog_languages) if language_catalog is not None else None,
+        "languages_with_any_ratings": sum(bool(items) for items in languages.values()),
+        "languages_without_ratings": sorted(language_id for language_id, items in languages.items() if not items),
         "interpretation": {
             "sample_coverage_thresholds_met_means": "Only that the configured structural sample-count thresholds were met.",
             "does_not_mean": [
@@ -102,6 +129,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", required=True, type=Path, help="Validated human-rating JSONL")
     parser.add_argument("--output", type=Path, help="Optional JSON report path")
+    parser.add_argument("--language-catalog", type=Path, help="Include every catalog language, including languages with zero ratings")
     parser.add_argument("--min-answers", type=positive_int, default=30)
     parser.add_argument("--min-reviewers", type=positive_int, default=2)
     parser.add_argument("--min-topics", type=positive_int, default=3)
@@ -117,7 +145,11 @@ def main() -> int:
         for error in errors:
             print(f"- {error}")
         return 1
-    report = build_report(rows, args.min_answers, args.min_reviewers, args.min_topics, args.min_multi_reviewed_answers)
+    try:
+        report = build_report(rows, args.min_answers, args.min_reviewers, args.min_topics, args.min_multi_reviewed_answers, args.language_catalog)
+    except (OSError, ValueError) as exc:
+        print(f"Could not build language coverage report: {exc}", file=sys.stderr)
+        return 2
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     if args.output:
         args.output.write_text(rendered + "\n", encoding="utf-8")
