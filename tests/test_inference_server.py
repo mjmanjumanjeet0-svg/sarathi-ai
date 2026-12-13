@@ -88,6 +88,15 @@ class InferenceServerTests(unittest.TestCase):
                 status, _ = self.request("/generate", payload)
                 self.assertEqual(status, 400)
 
+    def test_runtime_failure_does_not_leak_internal_exception(self):
+        def fail_generation(*args):
+            raise RuntimeError("private model internals")
+        inference_server.generate = fail_generation
+        status, body = self.request("/generate", {"prompt": "नमस्ते"})
+        self.assertEqual(status, 500)
+        self.assertEqual(body, {"error": "generation_failed"})
+        self.assertNotIn("private model internals", json.dumps(body))
+
     def test_server_refuses_non_loopback_binding(self):
         with self.assertRaisesRegex(ValueError, "127.0.0.1"):
             inference_server.create_server(Path("unused.pt"), host="0.0.0.0")
