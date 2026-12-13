@@ -175,6 +175,7 @@ train.main()
                 "--train", str(train_path), "--validation", str(validation_path),
                 "--provenance-manifest", str(manifest),
                 "--contamination-review-register", str(review_register),
+                "--contamination-candidate-inventory", str(candidate_inventory),
                 "--train-dataset-id", "fixture-train",
                 "--validation-dataset-id", "fixture-validation",
                 "--seq-len", "4", "--batch-size", "2", "--eval-batches", "1",
