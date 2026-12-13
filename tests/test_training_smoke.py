@@ -86,6 +86,15 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
                              first_checkpoint["training"]["data_hashes"])
             self.assertTrue(final_checkpoint["history"])
 
+            # Resume must not silently change optimizer or data-order settings.
+            changed_settings = subprocess.run(
+                common + ["--resume", str(checkpoint), "--max-steps", "3",
+                          "--learning-rate", "0.001"],
+                capture_output=True, text=True, timeout=120,
+            )
+            self.assertNotEqual(changed_settings.returncode, 0)
+            self.assertIn("training settings do not match", changed_settings.stderr)
+
             # Exercise the exact checkpoint through the user-facing local
             # generation path, not just through torch.load.
             sys.path.insert(0, str(ROOT / "docs" / "sarathi-from-scratch"))
