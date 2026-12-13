@@ -195,7 +195,14 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path, c
         "blocked_items": sorted(set(blocked)),
         "unused_provenance_dataset_ids": unused_provenance_ids,
         "cross_language_test_leakage": cross_language_test_leakage,
-        "contamination_review": contamination_report or {"status": "blocked", "reason": "review_register_missing"},
+        "contamination_review": contamination_report or {
+            "status": "blocked",
+            "reason": (
+                "review_register_missing" if contamination_review_path is None
+                else "candidate_inventory_missing" if candidate_inventory_path is None
+                else "review_gate_not_run"
+            ),
+        },
         "languages": language_results,
         "limitations": [
             "A passing report verifies manifest consistency, file hashes, split structure, and recorded approvals only.",
