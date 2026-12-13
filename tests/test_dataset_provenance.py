@@ -64,7 +64,9 @@ class DatasetProvenanceTests(unittest.TestCase):
         self.assertEqual(report["eligible_count"], 1)
         self.assertTrue(report["datasets"][0]["eligible_for_training"])
         self.assertFalse(report["datasets"][0]["rights_review_still_required"])
-        self.assertEqual(report["datasets"][0]["rights_review_status"], "human_approval_recorded")
+        self.assertEqual(report["datasets"][0]["rights_review_status"], "human_approval_recorded_unverified")
+        self.assertFalse(report["datasets"][0]["human_approval_independently_verified"])
+        self.assertFalse(report["datasets"][0]["language_review_independently_verified"])
         self.assertGreaterEqual(len(report["datasets"][0]["human_review_checklist"]), 5)
         self.assertTrue(report["datasets"][0]["language_review_still_required"] is False)
 
