@@ -70,7 +70,7 @@ def validate_checkpoint_output_path(output_path: Path, protected_paths: list[Pat
     if destination in protected:
         raise ValueError(
             "Checkpoint output must not overwrite the training file, validation file, "
-            "or provenance manifest."
+            "provenance manifest, contamination review register, or candidate inventory."
         )
     return destination
 
@@ -256,7 +256,9 @@ def main() -> None:
     provenance_path = Path(args.provenance_manifest).resolve()
     try:
         output_path = validate_checkpoint_output_path(
-            Path(args.output), [train_path, validation_path, provenance_path]
+            Path(args.output), [train_path, validation_path, provenance_path,
+                                Path(args.contamination_review_register),
+                                Path(args.contamination_candidate_inventory)]
         )
     except ValueError as exc:
         parser.error(str(exc))
