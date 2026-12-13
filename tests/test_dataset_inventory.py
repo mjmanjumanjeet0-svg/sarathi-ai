@@ -79,7 +79,7 @@ class DatasetInventoryTests(unittest.TestCase):
     def test_report_output_rejects_symlink_resolving_inside_inventory_root(self):
         target = self.root / "existing.txt"
         target.write_text("keep source data", encoding="utf-8")
-        link = self.base / "report-link.json"
+        link = self.root.parent / "report-link.json"
         try:
             link.symlink_to(target)
         except (OSError, NotImplementedError):
@@ -88,8 +88,8 @@ class DatasetInventoryTests(unittest.TestCase):
             validate_output_path(link, self.root)
 
     def test_report_output_allows_separate_destination(self):
-        destination = validate_output_path(self.base / "reports" / "inventory.json", self.root)
-        self.assertEqual(destination, (self.base / "reports" / "inventory.json").resolve())
+        destination = validate_output_path(self.root.parent / "reports" / "inventory.json", self.root)
+        self.assertEqual(destination, (self.root.parent / "reports" / "inventory.json").resolve())
 
     def test_nested_files_are_inventoried_deterministically(self):
         nested = self.root / "sub"
