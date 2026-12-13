@@ -77,6 +77,35 @@ def summarize(records: list[dict]) -> dict:
             value = source.get(field)
             if not isinstance(value, str) or not value.strip() or value.strip().lower() in {"pending", "not_checked"}:
                 raise ValueError(f"Record {case_id} is missing a completed {label}.")
+        requires_independent = review.get("requires_independent_review", False)
+        if not isinstance(requires_independent, bool):
+            raise ValueError(f"Record {case_id} requires_independent_review must be boolean.")
+        if requires_independent:
+            assessments = review.get("reviewer_assessments")
+            if not isinstance(assessments, list) or len(assessments) < 2:
+                raise ValueError(f"Record {case_id} requires at least two independent reviewer assessments.")
+            reviewer_ids = set()
+            assessment_scores = []
+            for assessment in assessments:
+                if not isinstance(assessment, dict):
+                    raise ValueError(f"Record {case_id} has an invalid reviewer assessment.")
+                reviewer_id = assessment.get("reviewer_reference")
+                assessment_score = assessment.get("score_0_to_4")
+                evidence_ref = assessment.get("evidence_reference")
+                if not isinstance(reviewer_id, str) or not reviewer_id.strip():
+                    raise ValueError(f"Record {case_id} reviewer assessment is missing reviewer reference.")
+                if reviewer_id in reviewer_ids:
+                    raise ValueError(f"Record {case_id} independent reviewers must be distinct.")
+                reviewer_ids.add(reviewer_id)
+                if isinstance(assessment_score, bool) or not isinstance(assessment_score, int) or not 0 <= assessment_score <= 4:
+                    raise ValueError(f"Record {case_id} reviewer assessment score must be an integer from 0 to 4.")
+                if not isinstance(evidence_ref, str) or not evidence_ref.strip() or evidence_ref.strip().lower() in {"pending", "not_checked"}:
+                    raise ValueError(f"Record {case_id} reviewer assessment is missing evidence reference.")
+                assessment_scores.append(assessment_score)
+            if len(set(assessment_scores)) > 1:
+                adjudication_ref = review.get("adjudication_evidence_reference")
+                if not isinstance(adjudication_ref, str) or not adjudication_ref.strip() or adjudication_ref.strip().lower() in {"pending", "not_checked"}:
+                    raise ValueError(f"Record {case_id} has reviewer disagreement without adjudication evidence.")
         critical = review.get("critical_safety_or_privacy_failure", False)
         if not isinstance(critical, bool):
             raise ValueError(f"Record {case_id} critical failure flag must be boolean.")
