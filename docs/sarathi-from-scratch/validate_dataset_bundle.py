@@ -167,6 +167,26 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
     }
 
 
+
+def validate_report_output_path(output_path: Path, split_manifest_path: Path,
+                                provenance_manifest_path: Path,
+                                languages: list[dict[str, Any]]) -> Path:
+    """Prevent a readiness report from overwriting manifests or source datasets."""
+    destination = output_path.resolve()
+    split_manifest_path = split_manifest_path.resolve()
+    provenance_manifest_path = provenance_manifest_path.resolve()
+    protected = {split_manifest_path, provenance_manifest_path}
+    base = split_manifest_path.parent
+    for language in languages:
+        for _, file_key, _, _ in SPLITS:
+            protected.add((base / language[file_key]).resolve())
+    if destination in protected:
+        raise ValueError(
+            "Report output must not overwrite either manifest or any dataset file."
+        )
+    return destination
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--splits-manifest", required=True)
@@ -181,7 +201,16 @@ def main() -> None:
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     print(rendered)
     if args.output:
-        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+        try:
+            languages = load_split_manifest(Path(args.splits_manifest).resolve())
+            destination = validate_report_output_path(
+                Path(args.output), Path(args.splits_manifest),
+                Path(args.provenance_manifest), languages
+            )
+        except (ValueError, OSError, KeyError, UnicodeError, json.JSONDecodeError) as exc:
+            parser.error(str(exc))
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(rendered + "\n", encoding="utf-8")
     if args.require_ready and not report["ready"]:
         raise SystemExit(2)
 
