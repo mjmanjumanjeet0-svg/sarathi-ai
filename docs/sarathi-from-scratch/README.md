@@ -173,13 +173,15 @@ python docs/sarathi-from-scratch/validate_test_contamination_review.py \\
   --register /path/to/contamination-review.json
 ```
 
-The validator blocks missing, unexpected, or mismatched review records. Important
-limitation: this checks that the supplied inventory and review register agree; it
-does **not** independently discover semantic/translation candidates or prove that
-the inventory is exhaustive. Candidate discovery coverage has not yet been wired
-into the integrated dataset-readiness and training entry gates. Keep real training
-blocked until that integration and an independently reviewable discovery protocol
-are complete. Synthetic CI tests only verify code behavior.
+The validator blocks missing, unexpected, or mismatched review records. The same
+inventory-coverage check is integrated into both the dataset bundle readiness gate
+and the training entry gate. Every declared inventory pair must have a matching
+human review record before training or evaluation readiness can pass. This verifies
+consistency between supplied files only: it does **not** independently discover
+semantic/translation candidates, verify the discovery run, or prove the inventory
+is exhaustive. Keep real training blocked until the discovery protocol and
+inventory completeness receive independent human verification. Synthetic CI tests
+only verify code behavior.
 
 ## Dataset provenance audit
 
