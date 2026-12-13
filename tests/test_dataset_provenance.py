@@ -63,10 +63,12 @@ class DatasetProvenanceTests(unittest.TestCase):
         report = audit_manifest(self.manifest)
         self.assertEqual(report["eligible_count"], 1)
         self.assertTrue(report["datasets"][0]["eligible_for_training"])
-        self.assertFalse(report["datasets"][0]["rights_review_still_required"])
+        self.assertFalse(report["datasets"][0]["rights_review_record_missing"])
         self.assertEqual(report["datasets"][0]["rights_review_status"], "human_approval_recorded_unverified")
         self.assertFalse(report["datasets"][0]["human_approval_independently_verified"])
         self.assertFalse(report["datasets"][0]["language_review_independently_verified"])
+        self.assertTrue(report["datasets"][0]["independent_verification_required"])
+        self.assertEqual(report["datasets"][0]["eligibility_basis"], "recorded_human_attestations_and_hash_match_unverified")
         self.assertGreaterEqual(len(report["datasets"][0]["human_review_checklist"]), 5)
         self.assertTrue(report["datasets"][0]["language_review_still_required"] is False)
 
@@ -97,7 +99,7 @@ class DatasetProvenanceTests(unittest.TestCase):
         report = audit_manifest(self.manifest)
         self.assertEqual(report["blocked_count"], 1)
         self.assertFalse(report["datasets"][0]["eligible_for_training"])
-        self.assertTrue(report["datasets"][0]["rights_review_still_required"])
+        self.assertTrue(report["datasets"][0]["rights_review_record_missing"])
         self.assertEqual(report["datasets"][0]["rights_review_status"], "pending_human_review")
 
     def test_missing_language_review_blocks_training(self):
@@ -105,7 +107,7 @@ class DatasetProvenanceTests(unittest.TestCase):
         self.write_manifest([entry])
         result = audit_manifest(self.manifest)["datasets"][0]
         self.assertFalse(result["eligible_for_training"])
-        self.assertTrue(result["language_review_still_required"])
+        self.assertTrue(result["language_review_record_missing"])
         self.assertEqual(result["reason"], "human_language_review_not_approved")
 
     def test_language_review_scope_must_match_rights_scope(self):
@@ -113,7 +115,7 @@ class DatasetProvenanceTests(unittest.TestCase):
         self.write_manifest([entry])
         result = audit_manifest(self.manifest)["datasets"][0]
         self.assertFalse(result["eligible_for_training"])
-        self.assertTrue(result["language_review_still_required"])
+        self.assertTrue(result["language_review_record_missing"])
 
     def test_approved_language_review_requires_complete_evidence(self):
         entry = {**self.entry, "language_review": {"status": "approved", "reviewer": "reviewer"}}
