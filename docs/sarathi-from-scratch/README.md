@@ -209,10 +209,22 @@ Generate a report grouped by language and topic:
 
 ```bash
 python evaluate_human_ratings.py --data answer_ratings.jsonl --output answer_quality_report.json
+
 ```
 
 The report includes rating counts, distinct answer counts, mean scores for each dimension, the percentage of ratings at least 1 in all dimensions, and pairwise exact reviewer-agreement rates for each score dimension when at least two reviewers rated the same answer. Agreement is a consistency measure, not proof that a rating is correct; the report marks agreement unavailable when there are no reviewer pairs. It does not automatically grade answers or verify truth. Use qualified fluent reviewers, a shared rubric, and enough held-out examples; never interpret a small sample as proof of broad language capability.
 
+## Per-language answer quality report
+
+The human-rating evaluator reports aggregate scores by language and topic. Its `by_language` section also gives each language's rating count, mean correctness/language-quality/clarity scores, share of answers rated at least 1 in all dimensions, unique answers, reviewers, topic coverage, and exact reviewer agreement per dimension.
+
+Use the same command:
+
+```bash
+python evaluate_human_ratings.py --data answer_ratings.jsonl --output answer_quality_report.json
+```
+
+Interpret these as summaries of recorded human ratings, not automatic fact checking. Always inspect sample counts, reviewer qualifications, topic coverage, disagreement, and the original evidence. A high mean from a small sample is not a language-capability guarantee.
 ## Per-language evaluation sample coverage audit
 
 After creating and validating human answer ratings, check whether each language has enough distinct reviewed samples, reviewers, topic coverage, and independently multi-reviewed answers:
