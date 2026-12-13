@@ -97,6 +97,31 @@ class InferenceServerTests(unittest.TestCase):
         self.assertEqual(body, {"error": "generation_failed"})
         self.assertNotIn("private model internals", json.dumps(body))
 
+    def test_malformed_json_is_rejected_without_traceback_details(self):
+        request = Request(
+            self.base + "/generate", data=b"{bad json",
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            response = urlopen(request, timeout=3)
+        except HTTPError as exc:
+            response = exc
+        self.assertEqual(response.status, 400)
+        self.assertEqual(json.loads(response.read()), {"error": "invalid_json_or_utf8"})
+
+    def test_unknown_route_returns_not_found(self):
+        status, body = self.request("/unknown")
+        self.assertEqual(status, 404)
+        self.assertEqual(body, {"error": "not_found"})
+
+    def test_unexpected_runtime_failure_is_sanitized(self):
+        def fail_generation(*args):
+            raise OSError("private runtime detail")
+        inference_server.generate = fail_generation
+        status, body = self.request("/generate", {"prompt": "नमस्ते"})
+        self.assertEqual(status, 500)
+        self.assertEqual(body, {"error": "generation_failed"})
+        self.assertNotIn("private runtime detail", json.dumps(body))
     def test_server_refuses_non_loopback_binding(self):
         with self.assertRaisesRegex(ValueError, "127.0.0.1"):
             inference_server.create_server(Path("unused.pt"), host="0.0.0.0")
