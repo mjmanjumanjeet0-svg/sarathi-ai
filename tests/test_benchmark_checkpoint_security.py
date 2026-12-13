@@ -16,6 +16,7 @@ class BenchmarkCheckpointSecurityTests(unittest.TestCase):
             "config": {"vocab_size": 2, "max_seq_len": 4, "n_embd": 4, "n_head": 1, "n_layer": 1, "dropout": 0.0},
             "vocab": ["<unk>", "नमस्ते"],
             "tokenizer_type": "word",
+            "model_state": {},
         }
         with patch.object(benchmark_checkpoints.torch, "load", return_value=checkpoint) as mocked_load:
             loaded, tokenizer, stoi = benchmark_checkpoints.load_checkpoint(Path("trusted.pt"))
