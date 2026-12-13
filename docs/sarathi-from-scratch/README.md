@@ -115,7 +115,7 @@ python docs/sarathi-from-scratch/train.py \
 
 The provenance manifest must contain separately approved `model_training` entries for both exact files; the trainer blocks pending/rejected entries, path mismatches, and hash mismatches. The requested `--max-steps` must be greater than the checkpoint step. Checkpoints
 are written atomically at the configured log interval and at the final step. Resume
-files use PyTorch serialization; load only checkpoints you created or otherwise trust.
+files use PyTorch serialization. Both inference and training-resume paths use PyTorch `weights_only=True` to restrict deserialization to tensors and primitive checkpoint data; still load only checkpoints you created or otherwise trust.
 Use a third, untouched test split for final evaluation. Do not place private, personal,
 or unlicensed data in training files.
 
@@ -242,4 +242,4 @@ The benchmark expects a trusted local PyTorch checkpoint containing at least:
 
 For BPE checkpoints it additionally expects `tokenizer_type: "bpe"` and
 `tokenizer_data` containing `merges` and `vocab`. Only load checkpoints created
-or obtained from a trusted source; PyTorch checkpoint loading can execute code.
+or obtained from a trusted source. The inference and resume loaders use `weights_only=True`; do not weaken this restriction for untrusted checkpoint files.
