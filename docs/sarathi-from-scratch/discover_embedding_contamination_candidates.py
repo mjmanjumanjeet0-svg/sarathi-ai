@@ -39,7 +39,13 @@ def _cosine(left: list[float], right: list[float]) -> float:
     right_norm = math.sqrt(sum(b * b for b in right))
     if left_norm == 0.0 or right_norm == 0.0:
         raise ValueError("Embedding vectors must not be zero vectors.")
-    return max(-1.0, min(1.0, dot / (left_norm * right_norm)))
+    denominator = left_norm * right_norm
+    if not math.isfinite(denominator) or denominator == 0.0 or not math.isfinite(dot):
+        raise ValueError("Embedding vector magnitude is outside the supported numeric range.")
+    score = dot / denominator
+    if not math.isfinite(score):
+        raise ValueError("Embedding cosine score is not finite.")
+    return max(-1.0, min(1.0, score))
 
 
 def augment(inventory: dict[str, Any], embedding_data: dict[str, Any], threshold: float = 0.82,
