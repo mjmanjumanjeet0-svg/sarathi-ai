@@ -170,6 +170,59 @@ def audit_language(entry: dict, base: Path) -> dict:
     }
 
 
+def audit_test_leakage_across_languages(entries: list[dict], base: Path) -> dict:
+    """Compare every test split with every language's train/validation text.
+
+    Only counts and split identifiers are emitted; matching text is never copied
+    into the public audit report.
+    """
+    indexed = []
+    for entry in entries:
+        language_id = entry["language_id"]
+        for split, field in (("train", "train_file"), ("validation", "validation_file"), ("test", "test_file")):
+            stats, exact_lines, normalized_lines = inspect_split(
+                base, entry[field], language_id, split
+            )
+            indexed.append({
+                "language_id": language_id,
+                "split": split,
+                "file": entry[field],
+                "exact_lines": exact_lines,
+                "normalized_lines": normalized_lines,
+            })
+
+    findings = []
+    for test_item in (item for item in indexed if item["split"] == "test"):
+        for source_item in (
+            item for item in indexed if item["split"] in {"train", "validation"}
+        ):
+            exact_count = len(test_item["exact_lines"] & source_item["exact_lines"])
+            normalized_count = len(
+                test_item["normalized_lines"] & source_item["normalized_lines"]
+            )
+            if exact_count or normalized_count:
+                findings.append({
+                    "test_language_id": test_item["language_id"],
+                    "test_file": test_item["file"],
+                    "source_language_id": source_item["language_id"],
+                    "source_split": source_item["split"],
+                    "source_file": source_item["file"],
+                    "exact_overlap_lines": exact_count,
+                    "normalized_overlap_lines": normalized_count,
+                })
+    return {
+        "status": "review_required" if findings else "no_line_overlap_detected",
+        "comparison_scope": "every_language_test_against_every_language_train_and_validation",
+        "finding_count": len(findings),
+        "findings": findings,
+        "limitations": [
+            "This detects exact and Unicode NFC/whitespace-normalized line overlap only.",
+            "It does not detect paraphrases, semantic duplicates, translated duplicates, or contamination through model/preprocessing artifacts.",
+            "Any finding requires human review; absence of findings is not proof that the test set is uncontaminated.",
+        ],
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True)
@@ -178,10 +231,12 @@ def main() -> None:
     manifest_path = Path(args.manifest).resolve()
     entries = load_manifest(manifest_path)
     languages = [audit_language(entry, manifest_path.parent) for entry in entries]
+    cross_language_test_leakage = audit_test_leakage_across_languages(entries, manifest_path.parent)
     report = {
         "schema_version": 1,
         "report_type": "per_language_dataset_split_audit",
         "languages": languages,
+        "cross_language_test_leakage": cross_language_test_leakage,
         "limitations": [
             "Unicode NFC plus whitespace normalization catches some equivalent-line leakage, but not paraphrases or near-duplicates.",
             "The audit does not detect language identity or code-switching.",
