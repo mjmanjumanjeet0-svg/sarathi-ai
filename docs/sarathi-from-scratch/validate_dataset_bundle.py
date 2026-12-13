@@ -80,11 +80,38 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
         split_ok = split_audit["status"] == "structural_checks_passed"
         if not split_ok:
             blocked.append(f"{language_id}:split_leakage_or_duplicates")
+        quality_summary = {
+            "files_checked": len(checks),
+            "files_requiring_review": sum(
+                check["quality"]["status"] != "passed" for check in checks
+            ),
+            "characters": sum(check["quality"]["characters"] for check in checks),
+            "utf8_bytes": sum(check["quality"]["utf8_bytes"] for check in checks),
+            "total_lines": sum(check["quality"]["total_lines"] for check in checks),
+            "nonempty_lines": sum(check["quality"]["nonempty_lines"] for check in checks),
+            "blank_lines": sum(check["quality"]["blank_lines"] for check in checks),
+            "duplicate_nonempty_lines": sum(
+                check["quality"]["duplicate_nonempty_lines"] for check in checks
+            ),
+            "by_split": {
+                check["split"]: {
+                    "status": check["quality"]["status"],
+                    "characters": check["quality"]["characters"],
+                    "total_lines": check["quality"]["total_lines"],
+                    "nonempty_lines": check["quality"]["nonempty_lines"],
+                    "duplicate_nonempty_lines": check["quality"]["duplicate_nonempty_lines"],
+                    "issues": check["quality"]["issues"],
+                }
+                for check in checks
+            },
+            "note": "Counts are mechanical file statistics, not a measure of language fluency or semantic quality.",
+        }
         language_results.append({
             "language_id": language_id,
             "language_name": language["language_name"],
             "split_audit_status": split_audit["status"],
             "split_warnings": split_audit["warnings"],
+            "text_quality_summary": quality_summary,
             "provenance_checks": checks,
             "ready": split_ok and all(check["eligible"] for check in checks),
         })
