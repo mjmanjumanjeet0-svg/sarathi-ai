@@ -11,7 +11,6 @@ on:
 
 permissions:
   actions: write
-  issues: write
 
 concurrency:
   group: sarathi-safe-self-heal-${{ github.event.workflow_run.id }}
@@ -109,5 +108,12 @@ jobs:
               "_यह issue Sarathi AI Safe Self-Healing workflow ने बनाया है._"
             ].join("\n");
 
-            await github.rest.issues.create({ owner, repo, title, body });
-            core.notice(`Repeated failure recorded with job-level diagnostics: ${runUrl}`);
+            // Repository Issues may be disabled. Keep the diagnosis in the
+            // workflow run summary so reporting does not fail on that setting.
+            await core.summary
+              .addHeading("Sarathi self-heal: repeated workflow failure")
+              .addRaw(body)
+              .addEOL()
+              .addLink("Open failed workflow run", runUrl)
+              .write();
+            core.notice(`Repeated failure recorded in this workflow summary: ${runUrl}`);
