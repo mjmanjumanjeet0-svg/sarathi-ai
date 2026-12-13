@@ -50,6 +50,12 @@ def load_candidate_inventory(path: Path) -> dict[str, Any]:
         raise ValueError("Unsupported candidate inventory schema or record_type.")
     if data.get("status") != "complete":
         raise ValueError("Candidate inventory status must be complete; pending inventories cannot pass.")
+    if data.get("inventory_completeness") != "partial_methods_only":
+        raise ValueError("Candidate inventory must declare inventory_completeness=partial_methods_only; exhaustive completeness is not established.")
+    limitations = data.get("discovery_limitations")
+    if (not isinstance(limitations, list) or not limitations
+            or any(not isinstance(item, str) or not item.strip() for item in limitations)):
+        raise ValueError("Candidate inventory requires non-empty discovery_limitations strings.")
     for key in ("test_set_revision", "source_set_revision", "discovery_method", "discovery_run_reference"):
         if not isinstance(data.get(key), str) or not data[key].strip():
             raise ValueError(f"Candidate inventory requires non-empty {key}.")
