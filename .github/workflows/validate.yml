@@ -25,6 +25,8 @@ on:
       - "tests/manual-repair-analysis-selftest.mjs"
       - "tests/test_multilingual_split_audit.py"
       - "docs/sarathi-from-scratch/audit_multilingual_splits.py"
+      - "docs/sarathi-from-scratch/audit_dataset_provenance.py"
+      - "tests/test_dataset_provenance.py"
       - "docs/sarathi-from-scratch/model.py"
       - "docs/sarathi-from-scratch/tokenizer.py"
       - "docs/sarathi-from-scratch/subword_tokenizer.py"
@@ -80,7 +82,7 @@ jobs:
         run: |
           python tests/test_sarathi_tokenizers.py
           python tests/test_training_engine_contract.py
-          python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/train.py
+          python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/train.py docs/sarathi-from-scratch/audit_dataset_provenance.py
 
       - name: Check required web files
         run: |
