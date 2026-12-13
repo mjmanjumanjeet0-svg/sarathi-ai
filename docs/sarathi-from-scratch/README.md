@@ -16,14 +16,15 @@ model provider currently used by the app.
   reasoning, safety, or general language ability.
 - `audit_multilingual_splits.py`: checks dataset split structure, file identity,
   and normalized exact-line overlap before model evaluation.
+- `audit_dataset_provenance.py`: checks source/license metadata, human approval
+  records, dataset file hashes, and whether each dataset is eligible for training.
 
 ## Current status and limitations
 
-The architecture and tokenizer foundations exist, and their current static/regression
-checks run in GitHub Actions. A complete training pipeline, checked-in dataset manifest,
-verified training corpus, model checkpoint, and standalone inference service are not
-yet present. The benchmark script therefore cannot be treated as proof that a trained
-Sarathi model already exists.
+The architecture, tokenizer foundations, training script, and provenance auditor exist.
+Their static/regression checks run in GitHub Actions. No reviewed training corpus,
+versioned dataset manifest, trained model checkpoint, or standalone inference service
+has been supplied or produced yet. The scripts are not proof that Sarathi has been trained.
 
 This is a small research baseline, not a model comparable to large general-purpose
 assistants. Building a capable multilingual assistant requires substantial licensed
@@ -37,11 +38,12 @@ From the repository root:
 ```bash
 python tests/test_multilingual_split_audit.py
 python tests/test_sarathi_tokenizers.py
-python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py
+python tests/test_dataset_provenance.py
+python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/audit_dataset_provenance.py
 ```
 
-The model implementation requires PyTorch. The tokenizer tests and dataset-audit tests
-use the Python standard library.
+The model and training implementation require PyTorch. The tokenizer, provenance, and
+split-audit tests use the Python standard library.
 
 
 ## Run a small local training experiment
@@ -87,17 +89,53 @@ The training engine is not run by CI because PyTorch installation and hardware v
 CI checks its Python syntax and static training contracts; an actual training run and
 model-quality evaluation remain outstanding.
 
+## Dataset provenance audit
+
+Before a dataset can be considered eligible, create a JSON manifest containing its
+source, publisher, license, collection date, content SHA-256, and a human approval
+record. The approval record must include reviewer, review date, evidence reference,
+and `model_training` scope. Example entry:
+
+```json
+{
+  "schema_version": 1,
+  "datasets": [{
+    "dataset_id": "hindi-corpus-v1",
+    "language_id": "hi",
+    "language_name": "Hindi",
+    "source_title": "Name of the corpus",
+    "publisher": "Publisher or rights holder",
+    "source_url": "https://example.org/dataset",
+    "license_id": "Exact license identifier",
+    "license_url": "https://example.org/license",
+    "rights_basis": "open_license",
+    "collected_on": "2026-12-01",
+    "file": "data/hi.txt",
+    "sha256": "REPLACE_WITH_64_CHARACTER_SHA256",
+    "approval": {
+      "status": "pending",
+      "reviewer": "",
+      "reviewed_on": "",
+      "evidence_reference": "",
+      "scope": ""
+    }
+  }]
+}
+```
+
+Run `python docs/sarathi-from-scratch/audit_dataset_provenance.py --manifest
+/path/to/manifest.json`. Add `--require-all-approved` to fail closed if any entry is
+pending, rejected, or has a mismatching file hash. A human must verify the actual
+license terms and permission; a URL or an `approved` field alone does not prove rights.
+
 ## Required next stages
 
-1. Add a reproducible `train.py` with deterministic seeds, train/validation separation,
-   gradient clipping, checkpoint resume, and clear CPU/GPU selection.
-2. Add a versioned dataset manifest recording language, source URL/name, license or
-   permission basis, collection date, split paths, and content hashes.
-3. Use only data with documented permission or a suitable open license. Keep test data
-   held out from training and vocabulary fitting.
-4. Add evaluation that reports held-out loss/perplexity per language, unknown-token
-   rates, and sample quality checks without presenting these metrics as proof of
-   factual accuracy or reasoning.
+1. Create a versioned dataset manifest and have a human review every source and its
+   model-training rights before approving it.
+2. Use only permitted data. Keep train, validation, and untouched test splits separate;
+   run the split auditor and provenance auditor before training.
+3. Add evaluation reporting held-out loss/perplexity per language, unknown-token rates,
+   and reviewed sample quality without treating metrics as proof of factual accuracy.
 4. Add safety, privacy, memorization, and factuality evaluations before any public
    deployment or connection to the Sarathi app.
 5. Only after those gates pass, design an inference API and compare it against the
