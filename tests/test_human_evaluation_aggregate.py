@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 MODULE = Path(__file__).resolve().parents[1] / "docs" / "sarathi-from-scratch"
 sys.path.insert(0, str(MODULE))
-from aggregate_human_evaluation import summarize
+from aggregate_human_evaluation import summarize, validate_output_path
 
 HASH_A = "a" * 64
 HASH_B = "b" * 64
@@ -71,6 +72,21 @@ class HumanEvaluationAggregateTests(unittest.TestCase):
     def test_pending_record_cannot_carry_a_score(self):
         with self.assertRaisesRegex(ValueError, "must not have a final score"):
             summarize([case("a", 3, status="pending")])
+
+    def test_report_output_must_not_overwrite_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "reviews.json"
+            source.write_text("[]", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "must differ from the input"):
+                validate_output_path(str(source), str(source))
+            self.assertEqual(source.read_text(encoding="utf-8"), "[]")
+
+    def test_report_output_allows_a_separate_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "reviews.json"
+            output = Path(directory) / "reports" / "summary.json"
+            resolved = validate_output_path(str(output), str(source))
+            self.assertEqual(resolved, output.resolve())
 
 
 if __name__ == "__main__":
