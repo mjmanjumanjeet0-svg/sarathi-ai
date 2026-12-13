@@ -1,0 +1,90 @@
+"""End-to-end CPU smoke test for one-step training and checkpoint resume.
+
+All text here is synthetic test-fixture content, not a Sarathi training corpus.
+"""
+from __future__ import annotations
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+TRAIN_SCRIPT = ROOT / "docs" / "sarathi-from-scratch" / "train.py"
+
+class TrainingExecutionSmokeTests(unittest.TestCase):
+    def test_one_step_training_and_resume_create_compatible_checkpoint(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            train_path = base / "train.txt"
+            validation_path = base / "validation.txt"
+            train_text = ("हिंदी सारथी भाषा मॉडल सीखता है । " * 16)
+            validation_text = ("सारथी भाषा मॉडल हिंदी सीखता है । " * 16)
+            train_path.write_text(train_text, encoding="utf-8")
+            validation_path.write_text(validation_text, encoding="utf-8")
+
+            entries = []
+            for dataset_id, path in (("fixture-train", train_path),
+                                     ("fixture-validation", validation_path)):
+                entries.append({
+                    "dataset_id": dataset_id,
+                    "language_id": "hi",
+                    "language_name": "Hindi",
+                    "source_title": "Synthetic CI fixture; not a real corpus",
+                    "publisher": "Sarathi test suite",
+                    "source_url": "https://example.org/sarathi-ci-fixture",
+                    "license_id": "CC-BY-4.0",
+                    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+                    "rights_basis": "open_license",
+                    "collected_on": "2026-12-01",
+                    "file": path.name,
+                    "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                    "approval": {
+                        "status": "approved", "reviewer": "automated-fixture",
+                        "reviewed_on": "2026-12-02", "evidence_reference": "synthetic-ci-fixture",
+                        "scope": "model_training",
+                    },
+                    "language_review": {
+                        "status": "approved", "reviewer": "automated-fixture",
+                        "reviewed_on": "2026-12-02", "evidence_reference": "synthetic-ci-fixture",
+                        "scope": "model_training",
+                    },
+                })
+            manifest = base / "provenance.json"
+            manifest.write_text(json.dumps({"schema_version": 1, "datasets": entries},
+                                            ensure_ascii=False), encoding="utf-8")
+            checkpoint = base / "sarathi-smoke.pt"
+            common = [
+                sys.executable, str(TRAIN_SCRIPT),
+                "--train", str(train_path), "--validation", str(validation_path),
+                "--provenance-manifest", str(manifest),
+                "--train-dataset-id", "fixture-train",
+                "--validation-dataset-id", "fixture-validation",
+                "--seq-len", "4", "--batch-size", "2", "--eval-batches", "1",
+                "--eval-interval", "1", "--log-interval", "1",
+                "--n-embd", "8", "--n-head", "2", "--n-layer", "1",
+                "--dropout", "0", "--device", "cpu", "--output", str(checkpoint),
+            ]
+            first = subprocess.run(common + ["--max-steps", "1"], capture_output=True,
+                                   text=True, timeout=120)
+            self.assertEqual(first.returncode, 0, msg=first.stdout + first.stderr)
+            self.assertTrue(checkpoint.is_file())
+            first_checkpoint = torch.load(checkpoint, map_location="cpu", weights_only=False)
+            self.assertEqual(first_checkpoint["step"], 1)
+            self.assertEqual(first_checkpoint["training"]["train_tokens"] > 4, True)
+
+            resumed = subprocess.run(common + ["--resume", str(checkpoint), "--max-steps", "2"],
+                                      capture_output=True, text=True, timeout=120)
+            self.assertEqual(resumed.returncode, 0, msg=resumed.stdout + resumed.stderr)
+            final_checkpoint = torch.load(checkpoint, map_location="cpu", weights_only=False)
+            self.assertEqual(final_checkpoint["step"], 2)
+            self.assertEqual(final_checkpoint["config"]["max_seq_len"], 4)
+            self.assertEqual(final_checkpoint["training"]["data_hashes"],
+                             first_checkpoint["training"]["data_hashes"])
+            self.assertTrue(final_checkpoint["history"])
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
