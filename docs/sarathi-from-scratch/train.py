@@ -14,6 +14,7 @@ import os
 import random
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -64,6 +65,29 @@ def set_seed(seed: int, deterministic: bool = True) -> None:
         torch.backends.cudnn.benchmark = False
         if hasattr(torch, "use_deterministic_algorithms"):
             torch.use_deterministic_algorithms(True, warn_only=True)
+
+
+def verify_train_validation_separation(train_text: str, validation_text: str) -> dict[str, int]:
+    """Fail closed on exact or NFC/whitespace-normalized line leakage."""
+    def normalized_lines(value: str) -> set[str]:
+        return {
+            " ".join(unicodedata.normalize("NFC", line).split())
+            for line in value.splitlines() if line.strip()
+        }
+
+    train_lines = normalized_lines(train_text)
+    validation_lines = normalized_lines(validation_text)
+    overlap = train_lines & validation_lines
+    if overlap:
+        raise ValueError(
+            "Training/validation split leakage detected: "
+            f"{len(overlap)} exact or normalized lines overlap. Rebuild the splits."
+        )
+    return {
+        "train_unique_normalized_lines": len(train_lines),
+        "validation_unique_normalized_lines": len(validation_lines),
+        "overlap_lines": 0,
+    }
 
 
 def read_text(path: Path) -> str:
@@ -195,6 +219,10 @@ def main() -> None:
     if train_path.resolve() == validation_path.resolve():
         parser.error("training and validation files must be different files")
     train_text, validation_text = read_text(train_path), read_text(validation_path)
+    try:
+        split_integrity = verify_train_validation_separation(train_text, validation_text)
+    except ValueError as exc:
+        parser.error(str(exc))
     data_hashes = {
         "train_sha256": hashlib.sha256(train_path.read_bytes()).hexdigest(),
         "validation_sha256": hashlib.sha256(validation_path.read_bytes()).hexdigest(),
@@ -310,6 +338,7 @@ def main() -> None:
                     "validation_tokens": len(validation_ids),
                     "data_hashes": data_hashes,
                     "provenance": provenance_summary,
+                    "split_integrity": split_integrity,
                     "device": str(device),
                     "learning_rate": args.learning_rate,
                     "grad_clip": args.grad_clip,
