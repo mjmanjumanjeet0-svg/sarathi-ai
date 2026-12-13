@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -45,6 +47,13 @@ def main() -> None:
         history = load_history(history_path)
         if len(history["entries"]) != 1:
             raise AssertionError("History did not append exactly one entry.")
+        verified = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("experiment_history.py")),
+             "verify", "--history", str(history_path)],
+            text=True, capture_output=True,
+        )
+        if verified.returncode != 0 or "verified" not in verified.stdout:
+            raise AssertionError("Valid experiment history did not verify.")
         entry = history["entries"][0]
         if entry["evaluation_report_sha256"] != digest(evaluation_path.read_text(encoding="utf-8")):
             raise AssertionError("Evaluation report fingerprint was not recorded.")
@@ -59,6 +68,13 @@ def main() -> None:
             raise AssertionError("Duplicate experiment must be rejected.")
 
         evaluation_path.write_text(json.dumps({"overall": {"correctness_score": 2}}), encoding="utf-8")
+        tampered = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("experiment_history.py")),
+             "verify", "--history", str(history_path)],
+            text=True, capture_output=True,
+        )
+        if tampered.returncode == 0 or "Evaluation report hash mismatch" not in tampered.stderr:
+            raise AssertionError("History verification did not detect a changed evaluation report.")
         verify_entry = load_history(history_path)["entries"][0]
         if verify_entry["evaluation_report_sha256"] == digest(evaluation_path.read_text(encoding="utf-8")):
             raise AssertionError("Test fixture failed to change evaluation report bytes.")
