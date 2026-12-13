@@ -83,6 +83,35 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         )
         return result
 
+    by_language: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    language_answers: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        by_language[row['language_id']].append(row)
+        language_answers[row['language_id']][row['answer_id']].append(row)
+
+    language_summaries = []
+    for language_id, language_rows in sorted(by_language.items()):
+        answer_groups = language_answers[language_id]
+        pair_count = sum(len(group) * (len(group) - 1) // 2 for group in answer_groups.values())
+        agreement = {}
+        for field in SCORE_FIELDS:
+            matches = sum(int(left[field] == right[field]) for group in answer_groups.values() for left, right in combinations(group, 2))
+            agreement[field] = {
+                'reviewer_pairs_compared': pair_count,
+                'exact_agreement_rate_pct': round(100 * matches / pair_count, 1) if pair_count else None,
+                'status': 'measured' if pair_count else 'insufficient_multiple_reviewers',
+            }
+        language_summaries.append({
+            'language_id': language_id,
+            'language': sorted({row['language'] for row in language_rows}),
+            **stats(language_rows),
+            'answers_reviewed': len(answer_groups),
+            'answers_with_multiple_reviewers': sum(len(group) >= 2 for group in answer_groups.values()),
+            'reviewers': len({row['reviewer'] for row in language_rows}),
+            'topic_count': len({row['topic'] for row in language_rows}),
+            'topics': sorted({row['topic'] for row in language_rows}),
+            'reviewer_agreement': agreement,
+        })
     pairwise: dict[str, dict[str, Any]] = {}
     for field in SCORE_FIELDS:
         compared_pairs = 0
@@ -118,6 +147,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 "Small reviewer samples produce unstable agreement estimates.",
             ],
         },
+        "by_language": language_summaries,
         "groups": [
             {
                 "language_id": language_id,
