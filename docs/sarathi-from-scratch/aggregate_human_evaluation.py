@@ -107,7 +107,13 @@ def validate_output_path(output: str, input_path: str) -> Path:
     """Reject report paths that would overwrite the source evaluation records."""
     destination = Path(output).resolve()
     source = Path(input_path).resolve()
-    if destination == source:
+    same_file = destination == source
+    if not same_file and destination.exists() and source.exists():
+        try:
+            same_file = destination.samefile(source)
+        except OSError:
+            same_file = False
+    if same_file:
         raise ValueError("Output report path must differ from the input evaluation file.")
     return destination
 
