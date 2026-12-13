@@ -125,7 +125,8 @@ def inspect_dataset(entry: dict[str, Any], base: Path) -> dict[str, Any]:
             "Screen for personal, confidential, sensitive, or otherwise restricted information.",
             "Record the reviewer, review date, evidence reference, and permitted scope.",
         ],
-        "rights_review_still_required": True,
+        "rights_review_status": "human_approval_recorded" if approved else "pending_human_review",
+        "rights_review_still_required": not approved,
         "eligible_for_training": eligible_for_training,
         "eligible_for_evaluation": eligible_for_evaluation,
         "reason": (
