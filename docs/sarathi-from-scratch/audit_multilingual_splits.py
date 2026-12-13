@@ -10,6 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Any
+import unicodedata
 
 
 def sha256(data: bytes) -> str:
@@ -24,6 +25,7 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
     if not isinstance(payload, list) or not payload:
         raise ValueError("Manifest must be a non-empty JSON array.")
     seen: set[str] = set()
+    global_paths: dict[str, str] = {}
     for index, item in enumerate(payload):
         if not isinstance(item, dict):
             raise ValueError(f"Entry {index} must be an object.")
@@ -35,8 +37,14 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
             raise ValueError(f"Duplicate language_id: {language_id}")
         seen.add(language_id)
         names = [item[k] for k in ("train_file", "validation_file", "test_file")]
-        if len({Path(name).as_posix() for name in names}) != 3:
+        normalized_paths = [Path(name).as_posix() for name in names]
+        if len(set(normalized_paths)) != 3:
             raise ValueError(f"Train/validation/test paths must differ for {language_id}.")
+        for split_name, relative in zip(("train", "validation", "test"), normalized_paths):
+            previous = global_paths.get(relative)
+            if previous is not None:
+                raise ValueError(f"Dataset split path reused across languages: {relative} ({previous} and {language_id}:{split_name}).")
+            global_paths[relative] = f"{language_id}:{split_name}"
     return payload
 
 
@@ -56,6 +64,10 @@ def inspect_split(base: Path, relative: str, language_id: str, split: str) -> tu
     if not text.strip():
         raise ValueError(f"{language_id} {split} file is empty.")
     lines = {line.strip() for line in text.splitlines() if line.strip()}
+    normalized_lines = {
+        " ".join(unicodedata.normalize("NFC", line).split())
+        for line in text.splitlines() if line.strip()
+    }
     stats = {
         "file": relative,
         "sha256": sha256(raw),
@@ -64,7 +76,7 @@ def inspect_split(base: Path, relative: str, language_id: str, split: str) -> tu
         "unique_nonempty_lines": len(lines),
         "duplicate_line_count": sum(1 for line in text.splitlines() if line.strip()) - len(lines),
     }
-    return stats, lines
+    return stats, lines, normalized_lines
 
 
 def audit_language(entry: dict, base: Path) -> dict:
@@ -77,12 +89,13 @@ def audit_language(entry: dict, base: Path) -> dict:
     line_sets = {}
     hashes = set()
     for split, field in split_specs:
-        stats, lines = inspect_split(base, entry[field], entry["language_id"], split)
+        stats, lines, normalized_lines = inspect_split(base, entry[field], entry["language_id"], split)
         if stats["sha256"] in hashes:
             raise ValueError(f"Identical file content reused across splits for {entry['language_id']}.")
         hashes.add(stats["sha256"])
         results[split] = stats
         line_sets[split] = lines
+        normalized_line_sets[split] = normalized_lines
 
     overlaps = {
         "train_validation_exact_lines": len(line_sets["train"] & line_sets["validation"]),
@@ -92,6 +105,8 @@ def audit_language(entry: dict, base: Path) -> dict:
     warnings = []
     if any(overlaps.values()):
         warnings.append("Exact non-empty line overlap found across splits; review possible leakage.")
+    if any(normalized_overlaps.values()):
+        warnings.append("Unicode NFC/whitespace-normalized line overlap found across splits; review possible leakage.")
     if any(results[split]["duplicate_line_count"] for split in results):
         warnings.append("Repeated lines exist within at least one split.")
     return {
@@ -99,6 +114,7 @@ def audit_language(entry: dict, base: Path) -> dict:
         "language_name": entry["language_name"],
         "splits": results,
         "exact_line_overlap_counts": overlaps,
+        "normalized_line_overlap_counts": normalized_overlaps,
         "warnings": warnings,
         "status": "review_required" if warnings else "structural_checks_passed",
     }
@@ -117,7 +133,7 @@ def main() -> None:
         "report_type": "per_language_dataset_split_audit",
         "languages": languages,
         "limitations": [
-            "Exact-line checks cannot detect paraphrase or near-duplicate leakage.",
+            "Unicode NFC plus whitespace normalization catches some equivalent-line leakage, but not paraphrases or near-duplicates.",
             "The audit does not detect language identity or code-switching.",
             "A structurally clean split does not establish data rights, factuality, or quality.",
             "Have fluent reviewers inspect each language and retain source provenance.",
