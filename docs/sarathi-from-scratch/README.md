@@ -163,7 +163,10 @@ Before human contamination review, maintain a candidate-pair inventory using
 [the candidate inventory template](TEST_CONTAMINATION_CANDIDATE_INVENTORY_TEMPLATE.json).
 Each candidate pair gets a stable unique `review_id` and identifies the exact test
 case, source example, languages, source split, and review type. The inventory must
-record exact test/source revisions and the reproducible discovery procedure.
+record exact test/source revisions and the reproducible discovery procedure. It must
+also set `inventory_completeness: partial_methods_only` and provide non-empty
+`discovery_limitations`. `status: complete` means only that the declared methods
+finished; it never means that the contamination search is exhaustive.
 
 Validate the inventory against the human review register:
 
