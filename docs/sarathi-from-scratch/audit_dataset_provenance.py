@@ -105,8 +105,16 @@ def inspect_dataset(entry: dict[str, Any], base: Path) -> dict[str, Any]:
     approval_state = entry["approval"]["status"]
     approved = approval_state == "approved"
     scope = entry["approval"].get("scope") if approved else None
-    eligible_for_training = hash_matches and approved and scope == "model_training"
-    eligible_for_evaluation = hash_matches and approved and scope == "model_evaluation"
+    language_review = entry.get("language_review")
+    language_review_approved = (
+        isinstance(language_review, dict)
+        and language_review.get("status") == "approved"
+        and language_review.get("scope") == scope
+        and all(isinstance(language_review.get(key), str) and language_review[key].strip()
+                for key in ("reviewer", "reviewed_on", "evidence_reference"))
+    )
+    eligible_for_training = hash_matches and approved and language_review_approved and scope == "model_training"
+    eligible_for_evaluation = hash_matches and approved and language_review_approved and scope == "model_evaluation"
     return {
         "dataset_id": dataset_id,
         "language_id": entry["language_id"],
@@ -127,11 +135,14 @@ def inspect_dataset(entry: dict[str, Any], base: Path) -> dict[str, Any]:
         ],
         "rights_review_status": "human_approval_recorded" if approved else "pending_human_review",
         "rights_review_still_required": not approved,
+        "language_review_status": "human_approval_recorded" if language_review_approved else "pending_human_review",
+        "language_review_still_required": not language_review_approved,
         "eligible_for_training": eligible_for_training,
         "eligible_for_evaluation": eligible_for_evaluation,
         "reason": (
             "content_hash_mismatch" if not hash_matches
             else "human_rights_review_not_approved" if not approved
+            else "human_language_review_not_approved" if not language_review_approved
             else "approved_for_training" if eligible_for_training
             else "approved_for_evaluation" if eligible_for_evaluation
             else "approval_scope_not_supported"
@@ -159,6 +170,7 @@ def audit_manifest(manifest_path: Path) -> dict[str, Any]:
             "An approved status records a human review assertion; it is not independent legal verification.",
             "Verify source terms, attribution, redistribution, commercial-use, and model-training rights separately.",
             "Do not train on pending, rejected, private, or unlicensed data.",
+            "Every dataset must have a recorded fluent human language review approved for the same scope; missing review records block training and evaluation.",
         ],
     }
 
