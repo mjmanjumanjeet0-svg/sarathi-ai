@@ -85,6 +85,12 @@ class EmbeddingCandidateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "zero"):
             DISCOVERY.augment(inventory, embeddings)
 
+    def test_rejects_unsupported_embedding_schema(self):
+        inventory, embeddings = fixtures()
+        embeddings["schema_version"] = 99
+        with self.assertRaisesRegex(ValueError, "schema_version"):
+            DISCOVERY.augment(inventory, embeddings)
+
     def test_threshold_and_model_provenance_are_required(self):
         inventory, embeddings = fixtures()
         with self.assertRaisesRegex(ValueError, "threshold"):
