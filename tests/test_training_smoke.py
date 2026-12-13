@@ -86,6 +86,34 @@ train.main()
                 "--dropout", "0", "--device", "cpu", "--max-steps", "1",
                 "--output", str(race_checkpoint),
             ]
+            # The training entry point must reject a rights-approved dataset
+            # when its separate fluent language review is missing.
+            no_review_manifest = base / "provenance-no-language-review.json"
+            no_review_entries = [
+                {key: value for key, value in entry.items() if key != "language_review"}
+                for entry in entries
+            ]
+            no_review_manifest.write_text(
+                json.dumps({"schema_version": 1, "datasets": no_review_entries},
+                           ensure_ascii=False),
+                encoding="utf-8",
+            )
+            no_review_checkpoint = base / "sarathi-no-language-review.pt"
+            no_review_args = list(race_args)
+            no_review_args[no_review_args.index("--provenance-manifest") + 1] = str(
+                no_review_manifest
+            )
+            no_review_args[no_review_args.index("--output") + 1] = str(
+                no_review_checkpoint
+            )
+            no_review_run = subprocess.run(
+                [sys.executable, str(TRAIN_SCRIPT), *no_review_args],
+                capture_output=True, text=True, timeout=120,
+            )
+            self.assertNotEqual(no_review_run.returncode, 0)
+            self.assertIn("human_language_review_not_approved", no_review_run.stderr)
+            self.assertFalse(no_review_checkpoint.exists())
+
             race = subprocess.run(
                 [sys.executable, "-c", race_runner, str(TRAIN_SCRIPT.parent),
                  str(train_path), *race_args],
