@@ -90,6 +90,28 @@ class HumanEvaluationAggregateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "review evidence notes reference"):
             summarize([record])
 
+    def test_independent_review_requires_two_distinct_assessments(self):
+        record = case("two-reviewers", 4)
+        record["review"]["requires_independent_review"] = True
+        record["review"]["reviewer_assessments"] = [
+            {"reviewer_reference": "reviewer-1", "score_0_to_4": 4, "evidence_reference": "notes-1"},
+            {"reviewer_reference": "reviewer-2", "score_0_to_4": 3, "evidence_reference": "notes-2"},
+        ]
+        with self.assertRaisesRegex(ValueError, "disagreement without adjudication evidence"):
+            summarize([record])
+        record["review"]["adjudication_evidence_reference"] = "adjudication-1"
+        self.assertEqual(summarize([record])["completed_records"], 1)
+
+    def test_independent_review_rejects_duplicate_reviewer_identity(self):
+        record = case("duplicate-reviewer", 4)
+        record["review"]["requires_independent_review"] = True
+        record["review"]["reviewer_assessments"] = [
+            {"reviewer_reference": "same-reviewer", "score_0_to_4": 4, "evidence_reference": "notes-1"},
+            {"reviewer_reference": "same-reviewer", "score_0_to_4": 3, "evidence_reference": "notes-2"},
+        ]
+        with self.assertRaisesRegex(ValueError, "reviewers must be distinct"):
+            summarize([record])
+
     def test_report_output_must_not_overwrite_input(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "reviews.json"
