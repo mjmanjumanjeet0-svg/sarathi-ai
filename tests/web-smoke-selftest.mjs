@@ -377,6 +377,12 @@ assert.equal(samePublisherCopies.length, 1, "same-publisher updates must not cou
 assert.equal(samePublisherCopies[0].corroboratingSources.length, 0, "same-publisher copies must not appear as independent corroborators");
 
 const fiveNewsCategories = ["सरकार", "अर्थव्यवस्था", "अदालत", "विज्ञान", "खेल"];
+// Keep these generic formatter fixtures inside the current India-local day.
+// A fixed "now minus 10 minutes" can cross midnight in Asia/Kolkata and make
+// unrelated summary tests fail as if their source articles were yesterday news.
+const fiveNewsFixtureNow = Date.now();
+const fiveNewsFixtureDayStart = getIndiaDayStartTimestamp(fiveNewsFixtureNow);
+const fiveNewsFixturePublishedAt = new Date(fiveNewsFixtureNow - Math.min(10 * 60 * 1000, Math.max(0, fiveNewsFixtureNow - fiveNewsFixtureDayStart) / 2)).toISOString();
 const fiveNewsSources = Array.from({ length: 5 }, (_, index) => ({
   requestedCategory: fiveNewsCategories[index],
   title: [
@@ -387,7 +393,7 @@ const fiveNewsSources = Array.from({ length: 5 }, (_, index) => ({
     "भारत के खेल की अलग समाचार घटना"
   ][index],
   url: "https://publisher" + (index + 1) + ".example/news-" + (index + 1),
-  publishedAt: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
+  publishedAt: fiveNewsFixturePublishedAt,
   snippet: "आज की अलग घटना का विवरण उपलब्ध है।"
 }));
 const fiveNewsDraft = fiveNewsSources.map((_, index) =>
