@@ -426,3 +426,21 @@ accurate for every language pair, or that all candidates were found. Every candi
 must pass the existing two-reviewer and independent-adjudication process. Never use
 the embedding score as an automatic approve/reject decision or as proof of a clean
 test set.
+
+
+## Component-level dataset rights review
+
+Before considering a candidate corpus for intake, create a separate
+`DATASET_COMPONENT_RIGHTS_REVIEW_TEMPLATE.json` record for each exact release,
+language, and independently licensed component. Record the exact revision and
+file manifest, whether the license evidence actually applies to that component,
+source-level provenance availability, training/evaluation scope, attribution and
+redistribution obligations, privacy screening, and an independent review outcome.
+
+The template intentionally starts with every decision pending or unchecked. It is
+not an automated legal validator and does not approve a dataset. In particular,
+a dataset-card license tag, packaging license, public download link, or completed
+checklist is not by itself proof of rights to underlying source documents. Any
+unknown, ambiguous, untraceable, or rejected material remains excluded. Keep
+private evidence and personal reviewer details outside the public repository; put
+only stable non-sensitive evidence references in review records.
