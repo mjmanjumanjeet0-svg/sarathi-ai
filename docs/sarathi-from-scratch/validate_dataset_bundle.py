@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from audit_dataset_provenance import audit_manifest
+from audit_dataset_provenance import audit_manifest, reject_duplicate_json_keys
 from audit_multilingual_splits import audit_language, load_manifest as load_split_manifest
 from audit_text_quality import audit_text_file
 
@@ -26,7 +26,10 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
     provenance_manifest_path = provenance_manifest_path.resolve()
     languages = load_split_manifest(split_manifest_path)
     provenance_report = audit_manifest(provenance_manifest_path)
-    provenance_payload = json.loads(provenance_manifest_path.read_text(encoding="utf-8"))
+    provenance_payload = json.loads(
+        provenance_manifest_path.read_text(encoding="utf-8"),
+        object_pairs_hook=reject_duplicate_json_keys,
+    )
     provenance_entries = {item["dataset_id"]: item for item in provenance_payload["datasets"]}
     provenance_results = {item["dataset_id"]: item for item in provenance_report["datasets"]}
     seen_dataset_ids: set[str] = set()
