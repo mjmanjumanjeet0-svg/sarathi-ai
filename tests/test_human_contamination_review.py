@@ -82,7 +82,7 @@ class HumanContaminationReviewTests(unittest.TestCase):
         self.assertIn("expected_review_record_missing", [x["reason"] for x in report["findings"]])
 
     def test_empty_review_list_blocks(self):
-        report = VALIDATOR.validate_register(registers := {
+        report = VALIDATOR.validate_register({
             "schema_version": 1, "record_type": "sarathi_test_contamination_review",
             "status": "completed", "reviews": []
         })
