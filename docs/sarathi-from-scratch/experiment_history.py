@@ -182,14 +182,18 @@ def main() -> None:
             if args.command == "verify":
                 for entry in history["entries"]:
                     record_path = history_path.parent / entry["experiment_record_file"]
-                    if record_path.is_file() and sha256_file(record_path) != entry["experiment_record_sha256"]:
-                        raise ValueError(f"Experiment record hash mismatch: {entry['experiment_id']}")
+                    if not record_path.is_file():
+                        raise ValueError("Experiment record file is missing: " + entry["experiment_id"])
+                    if sha256_file(record_path) != entry["experiment_record_sha256"]:
+                        raise ValueError("Experiment record hash mismatch: " + entry["experiment_id"])
                     eval_label = entry.get("evaluation_report_file")
                     expected_eval_hash = entry.get("evaluation_report_sha256")
                     if eval_label and expected_eval_hash:
                         eval_path = history_path.parent / eval_label
-                        if eval_path.is_file() and sha256_file(eval_path) != expected_eval_hash:
-                            raise ValueError(f"Evaluation report hash mismatch: {entry['experiment_id']}")
+                        if not eval_path.is_file():
+                            raise ValueError("Evaluation report file is missing: " + entry["experiment_id"])
+                        if sha256_file(eval_path) != expected_eval_hash:
+                            raise ValueError("Evaluation report hash mismatch: " + entry["experiment_id"])
                 print("Experiment history structure and available file hashes verified.")
             print(json.dumps(history, ensure_ascii=False, indent=2))
     except (OSError, ValueError, TypeError, KeyError) as exc:
