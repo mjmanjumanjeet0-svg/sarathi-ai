@@ -47,6 +47,8 @@ class CheckpointBenchmarkTests(unittest.TestCase):
 
     def assert_valid_report(self, report):
         self.assertEqual(report["step"], 3)
+        self.assertEqual(len(report["checkpoint_sha256"]), 64)
+        self.assertEqual(len(report["evaluation_text_sha256"]), 64)
         self.assertGreater(report["parameter_count"], 0)
         self.assertGreater(report["evaluation_windows_per_pass"], 0)
         self.assertGreater(report["held_out_tokens"], 0)
