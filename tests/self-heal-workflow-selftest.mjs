@@ -21,16 +21,20 @@ assert.match(workflow, /github\.request\("POST \/repos\/\{owner\}\/\{repo\}\/act
 assert.doesNotMatch(workflow, /reRunFailedJobs/);
 assert.match(workflow, /listJobsForWorkflowRun/);
 assert.match(workflow, /step\.conclusion === "failure"/);
-assert.match(workflow, /issues\.create/);
+assert.doesNotMatch(workflow, /issues\.create|issues\.write/i);
+assert.match(workflow, /core\.summary/);
+assert.match(workflow, /addHeading\("Sarathi self-heal: repeated workflow failure"\)/);
+assert.match(workflow, /addLink\("Open failed workflow run", runUrl\)/);
 assert.match(workflow, /const failedStepNames = failedJobs\.flatMap/);
 assert.match(workflow, /संभावित deployment समस्या/);
 assert.match(workflow, /संभावित Android build समस्या/);
 assert.match(workflow, /संभावित code\/test regression/);
 assert.match(workflow, /अंतिम निष्कर्ष नहीं/);
 
-// The workflow may retry runs and create diagnostic issues, but it must not
-// receive contents-write permission or merge/deploy permissions.
-assert.match(workflow, /permissions:\s*\n\s*actions: write\s*\n\s*issues: write/);
+// The workflow may retry runs and write only its own Actions summary. It must
+// not require repository Issues or receive code-write/merge/deploy permissions.
+assert.match(workflow, /permissions:\s*\n\s*actions: write\s*(?:\n|$)/);
+assert.doesNotMatch(workflow, /issues:\s*write/);
 assert.doesNotMatch(workflow, /contents:\s*write|pull-requests:\s*write|deployments:\s*write|createOrUpdateFileContents|merge\(/i);
 assert.match(workflow, /कोई production code अपने-आप नहीं बदला गया/);
 
