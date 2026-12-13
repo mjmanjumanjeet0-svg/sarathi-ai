@@ -58,6 +58,8 @@ class DatasetProvenanceTests(unittest.TestCase):
         report = audit_manifest(self.manifest)
         self.assertEqual(report["eligible_count"], 1)
         self.assertTrue(report["datasets"][0]["eligible_for_training"])
+        self.assertTrue(report["datasets"][0]["rights_review_still_required"])
+        self.assertGreaterEqual(len(report["datasets"][0]["human_review_checklist"]), 5)
 
     def test_evaluation_scope_is_not_eligible_for_training(self):
         entry = {**self.entry, "approval": {
