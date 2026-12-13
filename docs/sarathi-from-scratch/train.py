@@ -263,6 +263,17 @@ def main() -> None:
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay
     )
+    resume_settings = {
+        "seed": args.seed,
+        "learning_rate": args.learning_rate,
+        "weight_decay": args.weight_decay,
+        "grad_clip": args.grad_clip,
+        "batch_size": args.batch_size,
+        "seq_len": args.seq_len,
+        "tokenizer": args.tokenizer,
+        "min_frequency": args.min_frequency,
+        "bpe_merges": args.bpe_merges,
+    }
     start_step = 0
     history = []
 
@@ -281,6 +292,8 @@ def main() -> None:
             if args.tokenizer == "bpe" else None
         ):
             parser.error("resume checkpoint tokenizer metadata does not match")
+        if checkpoint.get("training", {}).get("resume_settings") != resume_settings:
+            parser.error("resume checkpoint training settings do not match; keep optimizer, seed, batch, sequence, and tokenizer settings identical")
         model.load_state_dict(checkpoint["model_state"])
         optimizer.load_state_dict(checkpoint["optimizer_state"])
         start_step = int(checkpoint.get("step", 0))
@@ -332,6 +345,7 @@ def main() -> None:
                 "history": history,
                 "training": {
                     "seed": args.seed,
+                    "resume_settings": resume_settings,
                     "train_file": train_path.name,
                     "validation_file": validation_path.name,
                     "train_tokens": len(train_ids),
