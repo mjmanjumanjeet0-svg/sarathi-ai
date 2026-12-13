@@ -32,7 +32,9 @@ on:
       - "docs/sarathi-from-scratch/subword_tokenizer.py"
       - "docs/sarathi-from-scratch/train.py"
       - "docs/sarathi-from-scratch/evaluate_test.py"
-      - "docs/sarathi-from-scratch/inference_chat.py"
+      - "docs/sarathi-from-scratch/inference_chat.py docs/sarathi-from-scratch/validate_dataset_bundle.py"
+      - "docs/sarathi-from-scratch/validate_dataset_bundle.py"
+      - "tests/test_dataset_bundle.py"
       - "docs/sarathi-from-scratch/README.md"
       - "tests/test_sarathi_tokenizers.py"
       - "tests/test_training_engine_contract.py"
@@ -82,6 +84,9 @@ jobs:
 
       - name: Test dataset provenance auditor
         run: python tests/test_dataset_provenance.py
+
+      - name: Test integrated dataset readiness gate
+        run: python tests/test_dataset_bundle.py
 
       - name: Test Sarathi tokenizers and compile model modules
         run: |
