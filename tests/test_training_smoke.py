@@ -190,5 +190,17 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
             self.assertNotEqual(leakage_run.returncode, 0)
             self.assertIn("split leakage detected", leakage_run.stderr)
 
+            # A checkpoint destination must never replace either dataset or its
+            # provenance manifest, even when the requested training run is valid.
+            for protected_path in (train_path, validation_path, manifest):
+                before = protected_path.read_bytes()
+                blocked = subprocess.run(
+                    common + ["--max-steps", "1", "--output", str(protected_path)],
+                    capture_output=True, text=True, timeout=120,
+                )
+                self.assertNotEqual(blocked.returncode, 0)
+                self.assertIn("Checkpoint output must not overwrite", blocked.stderr)
+                self.assertEqual(protected_path.read_bytes(), before)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
