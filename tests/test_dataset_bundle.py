@@ -193,6 +193,7 @@ class DatasetBundleTests(unittest.TestCase):
         self.assertFalse(report["ready"])
         self.assertFalse(report["training_ready"])
         self.assertFalse(report["evaluation_ready"])
+        self.assertEqual(report["contamination_review"]["reason"], "candidate_inventory_missing")
         self.assertIn(
             "semantic_translation_contamination_review:missing_or_blocked",
             report["blocked_items"],
