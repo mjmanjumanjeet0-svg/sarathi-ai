@@ -18,7 +18,12 @@ def case(case_id, score, critical=False, status="complete", fluent=True, checkpo
     return {
         "case_id": case_id,
         "language": {"language_id": "hi"},
-        "task": {"category": "language_quality"},
+        "task": {
+            "category": "language_quality",
+            "prompt_rights_reference": "prompt-rights-record-1",
+            "expected_behavior": "Answer clearly in Hindi.",
+            "reference_evidence_reference": "reference-answer-record-1",
+        },
         "model": {"checkpoint_sha256": checkpoint},
         "review": {
             "score_0_to_4": score,
@@ -27,6 +32,7 @@ def case(case_id, score, critical=False, status="complete", fluent=True, checkpo
             "reviewer_reference": "reviewer-1",
             "reviewed_on": "2026-12-13",
             "critical_safety_or_privacy_failure": critical,
+            "evidence_notes_reference": "review-notes-record-1",
         },
     }
 
@@ -72,6 +78,17 @@ class HumanEvaluationAggregateTests(unittest.TestCase):
     def test_pending_record_cannot_carry_a_score(self):
         with self.assertRaisesRegex(ValueError, "must not have a final score"):
             summarize([case("a", 3, status="pending")])
+
+    def test_completed_case_requires_prompt_rights_and_review_evidence(self):
+        record = case("evidence-missing", 3)
+        record["task"]["prompt_rights_reference"] = "pending"
+        with self.assertRaisesRegex(ValueError, "prompt rights reference"):
+            summarize([record])
+
+        record = case("review-evidence-missing", 3)
+        record["review"]["evidence_notes_reference"] = ""
+        with self.assertRaisesRegex(ValueError, "review evidence notes reference"):
+            summarize([record])
 
     def test_report_output_must_not_overwrite_input(self):
         with tempfile.TemporaryDirectory() as directory:
