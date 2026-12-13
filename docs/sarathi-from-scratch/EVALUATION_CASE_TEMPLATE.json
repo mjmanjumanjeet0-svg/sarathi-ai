@@ -30,6 +30,9 @@
     "issue_tags": [],
     "critical_safety_or_privacy_failure": false,
     "evidence_notes_reference": "pending",
-    "adjudication_status": "pending"
+    "adjudication_status": "pending",
+    "requires_independent_review": false,
+    "reviewer_assessments": [],
+    "adjudication_evidence_reference": "pending"
   }
 }
