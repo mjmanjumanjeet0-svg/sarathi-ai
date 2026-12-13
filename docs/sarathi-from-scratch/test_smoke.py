@@ -214,6 +214,29 @@ def main() -> None:
         if not export_record.stdout.strip():
             raise AssertionError("Experiment record exporter returned empty output.")
 
+        benchmark_report_path = Path(temp) / "benchmark_report.json"
+        benchmark_run = subprocess.run(
+            [
+                sys.executable, str(ROOT / "benchmark_checkpoints.py"),
+                "--checkpoint-a", str(checkpoint),
+                "--checkpoint-b", str(checkpoint),
+                "--data", str(ROOT / "sample_data.txt"),
+                "--repeats", "1",
+                "--output", str(benchmark_report_path),
+            ],
+            cwd=ROOT, text=True, capture_output=True, check=True,
+        )
+        benchmark_report = json.loads(benchmark_report_path.read_text(encoding="utf-8"))
+        if len(benchmark_report.get("models", [])) != 2:
+            raise AssertionError("Checkpoint benchmark did not report both models.")
+        for model_result in benchmark_report["models"]:
+            if model_result.get("parameter_count", 0) <= 0:
+                raise AssertionError("Benchmark omitted a valid parameter count.")
+            if model_result.get("mean_next_token_loss") is None:
+                raise AssertionError("Benchmark omitted next-token loss.")
+        if not benchmark_report.get("limitations") or not benchmark_run.stdout.strip():
+            raise AssertionError("Benchmark report omitted limitations or console output.")
+
         for case_name, mutate, expected_error in (
             (
                 "bad_training_hash",
