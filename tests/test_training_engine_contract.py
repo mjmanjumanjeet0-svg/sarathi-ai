@@ -58,7 +58,9 @@ class TrainingEngineContractTests(unittest.TestCase):
         ):
             self.assertIn(required, self.source)
         self.assertIn('parser.add_argument("--resume"', self.source)
-        self.assertIn("hashlib.sha256(train_path.read_bytes()).hexdigest()", self.source)
+        self.assertIn("train_loaded_hash = read_text_with_hash(train_path)", self.source)
+        self.assertIn("validation_loaded_hash = read_text_with_hash(validation_path)", self.source)
+        self.assertIn("previous_hashes != data_hashes", self.source)
         self.assertIn("previous_hashes != data_hashes", self.source)
         self.assertIn('checkpoint.get("training", {}).get("resume_settings") != resume_settings', self.source)
         self.assertIn('"resume_settings": resume_settings', self.source)
