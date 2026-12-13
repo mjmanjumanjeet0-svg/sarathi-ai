@@ -2,6 +2,7 @@
 from __future__ import annotations
 from pathlib import Path
 from typing import Any
+import unicodedata
 
 def audit_text_file(path: Path) -> dict[str, Any]:
     path = path.resolve()
@@ -10,7 +11,11 @@ def audit_text_file(path: Path) -> dict[str, Any]:
     lines = text.splitlines()
     nonempty = [line for line in lines if line.strip()]
     replacement_count = text.count("\ufffd")
-    forbidden_controls = [c for c in text if ord(c) < 32 and c not in "\n\r\t"]
+    forbidden_controls = [
+        c for c in text
+        if unicodedata.category(c) == "Cc" and c not in "\n\r\t"
+    ]
+    has_utf8_bom = text.startswith("\\ufeff")
     issues = []
     if not text.strip():
         issues.append("empty_or_whitespace_only")
@@ -18,6 +23,8 @@ def audit_text_file(path: Path) -> dict[str, Any]:
         issues.append("unicode_replacement_characters")
     if forbidden_controls:
         issues.append("unexpected_control_characters")
+    if has_utf8_bom:
+        issues.append("utf8_bom_requires_review")
     if not nonempty:
         issues.append("no_nonempty_lines")
     duplicate_nonempty_lines = len(nonempty) - len(set(nonempty))
@@ -34,6 +41,7 @@ def audit_text_file(path: Path) -> dict[str, Any]:
         "duplicate_nonempty_lines": duplicate_nonempty_lines,
         "replacement_character_count": replacement_count,
         "unexpected_control_character_count": len(forbidden_controls),
+        "utf8_bom_present": has_utf8_bom,
         "issues": issues,
         "limitations": [
             "Does not detect incorrect language labels, grammar errors, factual errors, or paraphrased duplicates.",
