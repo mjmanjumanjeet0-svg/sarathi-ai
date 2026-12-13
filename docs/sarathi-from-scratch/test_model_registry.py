@@ -67,6 +67,18 @@ def main() -> None:
         else:
             raise AssertionError("Registry accepted a Boolean step value.")
 
+        corrupted = json.loads(registry_path.read_text(encoding="utf-8"))
+        corrupted["entries"][0]["status"] = "production"
+        corrupted_path = root / "corrupted-registry.json"
+        corrupted_path.write_text(json.dumps(corrupted), encoding="utf-8")
+        try:
+            load_registry(corrupted_path)
+        except ValueError as exc:
+            if "must remain experimental" not in str(exc):
+                raise
+        else:
+            raise AssertionError("Registry accepted a manually promoted production entry.")
+
     print("Model registry tests passed.")
 
 
