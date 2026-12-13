@@ -78,6 +78,16 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "reused across languages"):
             AUDIT.load_manifest(manifest)
 
+    def test_path_alias_cannot_reuse_same_file_across_languages(self) -> None:
+        payload = [
+            self.entry("shared.txt", "hi-val.txt", "hi-test.txt", "hi"),
+            self.entry("data/../shared.txt", "en-val.txt", "en-test.txt", "en"),
+        ]
+        manifest = self.base / "manifest.json"
+        manifest.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "reused across languages"):
+            AUDIT.load_manifest(manifest)
+
     def test_duplicate_lines_inside_split_are_reported(self) -> None:
         train = self.write("train.txt", "एक\nएक\n")
         validation = self.write("validation.txt", "दो\n")
