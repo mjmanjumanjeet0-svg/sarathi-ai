@@ -86,5 +86,24 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
                              first_checkpoint["training"]["data_hashes"])
             self.assertTrue(final_checkpoint["history"])
 
+            # Exercise the exact checkpoint through the user-facing local
+            # generation path, not just through torch.load.
+            sys.path.insert(0, str(ROOT / "docs" / "sarathi-from-scratch"))
+            from inference_chat import generate, load_assets
+            checkpoint_data, model, tokenizer, stoi, vocab = load_assets(
+                checkpoint, torch.device("cpu")
+            )
+            prompt_ids = tokenizer.encode("सारथी") if tokenizer else __import__(
+                "tokenizer"
+            ).encode("सारथी", stoi)
+            torch.manual_seed(11)
+            generated = generate(
+                model, prompt_ids, checkpoint_data["config"],
+                max_new_tokens=3, temperature=1.0, top_k=5,
+                device=torch.device("cpu"),
+            )
+            self.assertEqual(len(generated), 3)
+            self.assertTrue(all(0 <= token_id < len(vocab) for token_id in generated))
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
