@@ -131,5 +131,29 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
             self.assertTrue(all(0 <= token_id < len(bpe_vocab) for token_id in bpe_generated))
             self.assertIsInstance(bpe_tokenizer.decode(bpe_generated), str)
 
+            # Resume must preserve the exact BPE merges and vocabulary too.
+            bpe_resume = subprocess.run(
+                bpe_command[:-4] + [
+                    "--tokenizer", "bpe", "--bpe-merges", "8",
+                    "--resume", str(bpe_checkpoint), "--max-steps", "2",
+                    "--output", str(bpe_checkpoint),
+                ],
+                capture_output=True, text=True, timeout=120,
+            )
+            self.assertEqual(
+                bpe_resume.returncode, 0,
+                msg=bpe_resume.stdout + bpe_resume.stderr,
+            )
+            resumed_bpe = torch.load(
+                bpe_checkpoint, map_location="cpu", weights_only=False
+            )
+            self.assertEqual(resumed_bpe["step"], 2)
+            self.assertEqual(resumed_bpe["tokenizer_type"], "bpe")
+            self.assertEqual(resumed_bpe["vocab"], bpe_vocab)
+            self.assertEqual(
+                resumed_bpe["tokenizer_data"]["merges"],
+                bpe_data["tokenizer_data"]["merges"],
+            )
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
