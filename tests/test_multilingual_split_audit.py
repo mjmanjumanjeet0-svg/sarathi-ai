@@ -185,6 +185,7 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         self.assertEqual(printed, saved)
         self.assertEqual(saved["report_type"], "per_language_dataset_split_audit")
         self.assertEqual(saved["languages"][0]["status"], "structural_checks_passed")
+        self.assertEqual(saved["cross_language_test_leakage"]["status"], "no_line_overlap_detected")
 
     def test_missing_split_file_is_rejected(self) -> None:
         train = self.write("train.txt", "train")
@@ -230,6 +231,45 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         self.assertEqual(result["splits"]["train"]["duplicate_line_count"], 0)
         self.assertEqual(result["splits"]["train"]["normalized_duplicate_line_count"], 1)
         self.assertEqual(result["status"], "review_required")
+
+
+    def test_test_split_leakage_is_detected_across_languages(self) -> None:
+        hi_train = self.write("hi-train.txt", "हिंदी प्रशिक्षण पंक्ति\\n")
+        hi_val = self.write("hi-val.txt", "हिंदी सत्यापन\\n")
+        hi_test = self.write("hi-test.txt", "यह   साझा परीक्षण पंक्ति है\\n")
+        en_train = self.write("en-train.txt", "यह साझा परीक्षण पंक्ति है\\n")
+        en_val = self.write("en-val.txt", "English validation line\\n")
+        en_test = self.write("en-test.txt", "English held out line\\n")
+        entries = [
+            self.entry(hi_train, hi_val, hi_test, "hi"),
+            self.entry(en_train, en_val, en_test, "en"),
+        ]
+
+        report = AUDIT.audit_test_leakage_across_languages(entries, self.base)
+
+        self.assertEqual(report["status"], "review_required")
+        self.assertEqual(report["finding_count"], 1)
+        finding = report["findings"][0]
+        self.assertEqual(finding["test_language_id"], "hi")
+        self.assertEqual(finding["source_language_id"], "en")
+        self.assertEqual(finding["source_split"], "train")
+        self.assertEqual(finding["exact_overlap_lines"], 0)
+        self.assertEqual(finding["normalized_overlap_lines"], 1)
+        self.assertNotIn("यह साझा परीक्षण पंक्ति है", json.dumps(report, ensure_ascii=False))
+
+    def test_test_split_cross_language_audit_passes_without_overlap(self) -> None:
+        entries = []
+        for language, prefix in (("hi", "हिन्दी"), ("en", "English")):
+            train = self.write(f"{language}-train.txt", f"{prefix} training unique\\n")
+            validation = self.write(f"{language}-validation.txt", f"{prefix} validation unique\\n")
+            test = self.write(f"{language}-test.txt", f"{prefix} heldout unique\\n")
+            entries.append(self.entry(train, validation, test, language))
+
+        report = AUDIT.audit_test_leakage_across_languages(entries, self.base)
+
+        self.assertEqual(report["status"], "no_line_overlap_detected")
+        self.assertEqual(report["finding_count"], 0)
+        self.assertEqual(report["findings"], [])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
