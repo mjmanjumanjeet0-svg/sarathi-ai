@@ -104,6 +104,21 @@ class DatasetBundleTests(unittest.TestCase):
         self.assertEqual(set(quality["by_split"]), {"train", "validation", "test"})
         self.assertIn("not a measure of language fluency", quality["note"])
 
+    def test_missing_fluent_language_review_blocks_integrated_readiness(self):
+        payload = json.loads(self.provenance_path.read_text(encoding="utf-8"))
+        del payload["datasets"][0]["language_review"]
+        self.provenance_path.write_text(
+            json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+        )
+        report = validate_bundle(self.split_path, self.provenance_path)
+        self.assertFalse(report["ready"])
+        self.assertFalse(report["training_ready"])
+        self.assertTrue(report["evaluation_ready"])
+        train_check = report["languages"][0]["provenance_checks"][0]
+        self.assertFalse(train_check["eligible"])
+        self.assertEqual(train_check["reason"], "human_language_review_not_approved")
+        self.assertEqual(report["blocked_count"], 1)
+
     def test_test_data_cannot_use_training_approval_scope(self):
         self.write_manifests(test_scope="model_training")
         report = validate_bundle(self.split_path, self.provenance_path)
