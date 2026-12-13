@@ -39,12 +39,15 @@ def _cosine(left: list[float], right: list[float]) -> float:
     right_norm = math.sqrt(sum(b * b for b in right))
     if left_norm == 0.0 or right_norm == 0.0:
         raise ValueError("Embedding vectors must not be zero vectors.")
-    return dot / (left_norm * right_norm)
+    return max(-1.0, min(1.0, dot / (left_norm * right_norm)))
 
 
-def augment(inventory: dict[str, Any], embedding_data: dict[str, Any], threshold: float = 0.82) -> dict[str, Any]:
+def augment(inventory: dict[str, Any], embedding_data: dict[str, Any], threshold: float = 0.82,
+            max_comparisons: int = 2_000_000) -> dict[str, Any]:
     if not 0.5 <= threshold <= 1.0:
         raise ValueError("threshold must be between 0.5 and 1.0")
+    if not isinstance(max_comparisons, int) or isinstance(max_comparisons, bool) or max_comparisons < 1:
+        raise ValueError("max_comparisons must be a positive integer")
     if inventory.get("schema_version") != 1 or inventory.get("record_type") != "sarathi_test_contamination_candidate_inventory":
         raise ValueError("Unsupported lexical candidate inventory.")
     if embedding_data.get("schema_version") != 1:
@@ -100,8 +103,17 @@ def augment(inventory: dict[str, Any], embedding_data: dict[str, Any], threshold
     if not tests or not sources:
         raise ValueError("Embedding data must include test rows and train/validation rows.")
 
-    pairs = list(inventory.get("candidate_pairs", []))
+    raw_pairs = inventory.get("candidate_pairs", [])
+    if not isinstance(raw_pairs, list) or any(not isinstance(p, dict) for p in raw_pairs):
+        raise ValueError("lexical inventory candidate_pairs must be an array of objects.")
+    pairs = list(raw_pairs)
     existing = {(p.get("test_case_ref"), p.get("candidate_source_ref")) for p in pairs}
+    comparison_count = len(tests) * len(sources)
+    if comparison_count > max_comparisons:
+        raise ValueError(
+            f"Embedding screen requires {comparison_count} comparisons, exceeding the limit {max_comparisons}. "
+            "Use a documented batching/indexing workflow or explicitly raise the limit."
+        )
     added = []
     for test in tests:
         for source in sources:
@@ -145,6 +157,8 @@ def augment(inventory: dict[str, Any], embedding_data: dict[str, Any], threshold
         "provenance_reference": model["provenance_reference"],
         "embedding_dimension": dimension,
         "threshold": threshold,
+        "max_comparisons": max_comparisons,
+        "comparisons_performed": comparison_count,
         "candidate_count_added": len(added),
         "vectors_independently_verified": False,
         "model_quality_independently_verified": False,
@@ -166,10 +180,12 @@ def main() -> None:
     parser.add_argument("--embeddings", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--cosine-threshold", type=float, default=0.82)
+    parser.add_argument("--max-comparisons", type=int, default=2_000_000,
+                        help="maximum test-to-source cosine comparisons (default: 2000000)")
     args = parser.parse_args()
     inventory = _load(Path(args.lexical_inventory), "lexical inventory")
     embedding_data = _load(Path(args.embeddings), "embedding data")
-    report = augment(inventory, embedding_data, args.cosine_threshold)
+    report = augment(inventory, embedding_data, args.cosine_threshold, args.max_comparisons)
     Path(args.output).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"candidate_count": len(report["candidate_pairs"]),
                       "inventory_completeness": report["inventory_completeness"],
