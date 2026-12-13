@@ -146,6 +146,7 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path, c
         evaluation_ready = (
             split_ok
             and cross_language_test_leakage_ok
+            and contamination_review_ok
             and checks_by_split["test"]["eligible"]
         )
         language_results.append({
@@ -199,12 +200,15 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path, c
 
 def validate_report_output_path(output_path: Path, split_manifest_path: Path,
                                 provenance_manifest_path: Path,
-                                languages: list[dict[str, Any]]) -> Path:
+                                languages: list[dict[str, Any]],
+                                contamination_review_path: Path | None = None) -> Path:
     """Prevent a readiness report from overwriting manifests or source datasets."""
     destination = output_path.resolve()
     split_manifest_path = split_manifest_path.resolve()
     provenance_manifest_path = provenance_manifest_path.resolve()
     protected = {split_manifest_path, provenance_manifest_path}
+    if contamination_review_path is not None:
+        protected.add(contamination_review_path.resolve())
     base = split_manifest_path.parent
     for language in languages:
         for _, file_key, _, _ in SPLITS:
@@ -235,7 +239,8 @@ def main() -> None:
             languages = load_split_manifest(Path(args.splits_manifest).resolve())
             destination = validate_report_output_path(
                 Path(args.output), Path(args.splits_manifest),
-                Path(args.provenance_manifest), languages
+                Path(args.provenance_manifest), languages,
+                Path(args.contamination_review_register)
             )
         except (ValueError, OSError, KeyError, UnicodeError, json.JSONDecodeError) as exc:
             parser.error(str(exc))
