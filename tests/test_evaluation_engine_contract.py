@@ -28,6 +28,11 @@ class EvaluationEngineContractTests(unittest.TestCase):
         self.assertIn("splits_manifest_sha256", self.source)
         self.assertIn("checkpoint_raw = checkpoint_path.read_bytes()", self.source)
         self.assertIn("missing_fields", self.source)
+    def test_checkpoint_architecture_and_vocabulary_are_cross_checked(self):
+        self.assertIn("required_config = {", self.source)
+        self.assertIn('config["vocab_size"] != len(vocab)', self.source)
+        self.assertIn("embedding size must be divisible by attention heads", self.source)
+        self.assertIn("model.load_state_dict(checkpoint[\"model_state\"])", self.source)
     def test_metrics_are_inference_only(self):
         self.assertIn('"optimizer_updates": 0', self.source)
         self.assertIn('"test_data_used_for_training": False', self.source)
