@@ -25,7 +25,7 @@ class TrainingEngineContractTests(unittest.TestCase):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         }
         self.assertTrue({
-            "verify_training_inputs", "set_seed", "read_text", "make_tokenizer", "encode_text",
+            "verify_training_inputs", "verify_train_validation_separation", "set_seed", "read_text", "make_tokenizer", "encode_text",
             "make_batch", "estimate_loss", "atomic_save", "build_parser",
             "validate_args", "main",
         }.issubset(names))
@@ -62,6 +62,8 @@ class TrainingEngineContractTests(unittest.TestCase):
         self.assertIn("previous_hashes != data_hashes", self.source)
         self.assertIn('--provenance-manifest", required=True', self.source)
         self.assertIn("Provenance gate blocked training", self.source)
+        self.assertIn("verify_train_validation_separation(train_text, validation_text)", self.source)
+        self.assertIn("unicodedata.normalize(\"NFC\", line)", self.source)
         self.assertIn('audited["eligible_for_training"]', self.source)
 
     def test_training_has_gradient_clipping_and_atomic_checkpoint_write(self):
