@@ -73,6 +73,10 @@ class DatasetProvenanceTests(unittest.TestCase):
             "status": "approved", "reviewer": "human-reviewer",
             "reviewed_on": "2026-12-02", "evidence_reference": "review-002",
             "scope": "model_evaluation",
+        }, "language_review": {
+            "status": "approved", "reviewer": "fluent-reviewer",
+            "reviewed_on": "2026-12-02", "evidence_reference": "language-review-002",
+            "scope": "model_evaluation",
         }}
         self.write_manifest([entry])
         result = audit_manifest(self.manifest)["datasets"][0]
