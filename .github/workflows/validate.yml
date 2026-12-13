@@ -37,6 +37,8 @@ on:
       - "docs/sarathi-from-scratch/audit_text_quality.py"
       - "tests/test_text_quality_audit.py"
       - "tests/test_dataset_bundle.py"
+      - "docs/sarathi-from-scratch/aggregate_human_evaluation.py"
+      - "tests/test_human_evaluation_aggregate.py"
       - "docs/sarathi-from-scratch/README.md"
       - "tests/test_sarathi_tokenizers.py"
       - "tests/test_training_engine_contract.py"
@@ -93,11 +95,14 @@ jobs:
       - name: Test integrated dataset readiness gate
         run: python tests/test_dataset_bundle.py
 
+      - name: Test human evaluation report aggregator
+        run: python tests/test_human_evaluation_aggregate.py
+
       - name: Test Sarathi tokenizers and compile model modules
         run: |
           python tests/test_sarathi_tokenizers.py
           python tests/test_training_engine_contract.py
-          python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/train.py docs/sarathi-from-scratch/audit_dataset_provenance.py docs/sarathi-from-scratch/evaluate_test.py docs/sarathi-from-scratch/inference_chat.py docs/sarathi-from-scratch/validate_dataset_bundle.py docs/sarathi-from-scratch/audit_text_quality.py
+          python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/train.py docs/sarathi-from-scratch/audit_dataset_provenance.py docs/sarathi-from-scratch/evaluate_test.py docs/sarathi-from-scratch/inference_chat.py docs/sarathi-from-scratch/validate_dataset_bundle.py docs/sarathi-from-scratch/audit_text_quality.py docs/sarathi-from-scratch/aggregate_human_evaluation.py
 
       - name: Check required web files
         run: |
