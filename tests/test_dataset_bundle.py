@@ -86,6 +86,12 @@ class DatasetBundleTests(unittest.TestCase):
         self.assertEqual(report["language_count"], 1)
         self.assertEqual(report["dataset_records_used"], 3)
         self.assertEqual(report["blocked_count"], 0)
+        quality = report["languages"][0]["text_quality_summary"]
+        self.assertEqual(quality["files_checked"], 3)
+        self.assertEqual(quality["files_requiring_review"], 0)
+        self.assertEqual(quality["nonempty_lines"], 3)
+        self.assertEqual(set(quality["by_split"]), {"train", "validation", "test"})
+        self.assertIn("not a measure of language fluency", quality["note"])
 
     def test_test_data_cannot_use_training_approval_scope(self):
         self.write_manifests(test_scope="model_training")
