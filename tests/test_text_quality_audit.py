@@ -33,5 +33,23 @@ class TextQualityAuditTests(unittest.TestCase):
         self.path.write_text(" \n\t\n", encoding="utf-8")
         self.assertIn("empty_or_whitespace_only", audit_text_file(self.path)["issues"])
 
+    def test_del_and_c1_controls_require_review(self):
+        self.path.write_text("text\u007f\u0085", encoding="utf-8")
+        report = audit_text_file(self.path)
+        self.assertEqual(report["unexpected_control_character_count"], 2)
+        self.assertIn("unexpected_control_characters", report["issues"])
+
+    def test_utf8_bom_is_reported_for_review(self):
+        self.path.write_text("\ufeffनमस्ते", encoding="utf-8")
+        report = audit_text_file(self.path)
+        self.assertTrue(report["utf8_bom_present"])
+        self.assertIn("utf8_bom_requires_review", report["issues"])
+
+    def test_indic_joiners_are_not_misclassified_as_controls(self):
+        self.path.write_text("क्\u200dष\nक्\u200cष", encoding="utf-8")
+        report = audit_text_file(self.path)
+        self.assertEqual(report["unexpected_control_character_count"], 0)
+        self.assertEqual(report["status"], "passed")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
