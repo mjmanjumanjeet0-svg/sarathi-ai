@@ -81,6 +81,15 @@ class CandidateDiscoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "UTF-8"):
             DISCOVERY._decode_lines(b"\xff", Path("invalid.txt"))
 
+    def test_revision_hashes_change_only_with_their_split_contents(self):
+        baseline = self._run("held out alpha\n", "training source alpha\n")
+        changed_test = self._run("held out beta\n", "training source alpha\n")
+        changed_source = self._run("held out alpha\n", "training source beta\n")
+        self.assertNotEqual(baseline["test_set_revision"], changed_test["test_set_revision"])
+        self.assertEqual(baseline["source_set_revision"], changed_test["source_set_revision"])
+        self.assertEqual(baseline["test_set_revision"], changed_source["test_set_revision"])
+        self.assertNotEqual(baseline["source_set_revision"], changed_source["source_set_revision"])
+
     def test_threshold_out_of_range_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "manifest.json"
