@@ -9,12 +9,16 @@ MODULE = Path(__file__).resolve().parents[1] / "docs" / "sarathi-from-scratch"
 sys.path.insert(0, str(MODULE))
 from aggregate_human_evaluation import summarize
 
+HASH_A = "a" * 64
+HASH_B = "b" * 64
 
-def case(case_id, score, critical=False, status="complete", fluent=True):
+
+def case(case_id, score, critical=False, status="complete", fluent=True, checkpoint=HASH_A):
     return {
         "case_id": case_id,
         "language": {"language_id": "hi"},
         "task": {"category": "language_quality"},
+        "model": {"checkpoint_sha256": checkpoint},
         "review": {
             "score_0_to_4": score,
             "adjudication_status": status,
@@ -36,20 +40,37 @@ class HumanEvaluationAggregateTests(unittest.TestCase):
         self.assertEqual(group["critical_failures"], 1)
         self.assertFalse(group["release_gate_passed"])
 
-    def test_pending_records_are_not_counted_as_completed(self):
-        report = summarize([case("a", None, status="pending")])
+    def test_pending_and_not_applicable_records_are_counted_separately(self):
+        report = summarize([
+            case("a", None, status="pending"),
+            case("b", None, status="not_applicable"),
+        ])
         self.assertEqual(report["completed_records"], 0)
-        self.assertEqual(report["pending_or_unadjudicated_records"], 1)
+        self.assertEqual(report["pending_records"], 1)
+        self.assertEqual(report["not_applicable_records"], 1)
 
-    def test_rejects_duplicate_ids_and_invalid_scores(self):
+    def test_scores_are_never_combined_across_checkpoints(self):
+        report = summarize([case("a", 4, checkpoint=HASH_A), case("b", 2, checkpoint=HASH_B)])
+        self.assertEqual(len(report["groups"]), 2)
+        self.assertEqual({g["checkpoint_sha256"] for g in report["groups"]}, {HASH_A, HASH_B})
+
+    def test_rejects_duplicate_ids_invalid_scores_and_statuses(self):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             summarize([case("a", 2), case("a", 3)])
         with self.assertRaisesRegex(ValueError, "integer from 0 to 4"):
             summarize([case("b", 5)])
+        with self.assertRaisesRegex(ValueError, "invalid adjudication status"):
+            summarize([case("c", None, status="typo")])
 
-    def test_completed_case_requires_fluent_reviewer_confirmation(self):
+    def test_completed_case_requires_fluent_reviewer_and_valid_checkpoint(self):
         with self.assertRaisesRegex(ValueError, "fluency is not confirmed"):
             summarize([case("a", 3, fluent=False)])
+        with self.assertRaisesRegex(ValueError, "checkpoint SHA-256"):
+            summarize([case("b", 3, checkpoint="pending")])
+
+    def test_pending_record_cannot_carry_a_score(self):
+        with self.assertRaisesRegex(ValueError, "must not have a final score"):
+            summarize([case("a", 3, status="pending")])
 
 
 if __name__ == "__main__":
