@@ -22,6 +22,7 @@ model provider currently used by the app.
   records, dataset file hashes, and separate training/evaluation approval scopes.
 - `evaluate_test.py`: evaluates a trusted checkpoint on a separately approved,
   untouched test corpus and reports loss, perplexity, and unknown-token rate.
+- `inference_chat.py`: runs a local terminal text-generation demo from a trusted checkpoint; it is raw continuation, not an instruction-tuned chat assistant.
 
 ## Current status and limitations
 
@@ -94,6 +95,19 @@ are written atomically at the configured log interval and at the final step. Res
 files use PyTorch serialization; load only checkpoints you created or otherwise trust.
 Use a third, untouched test split for final evaluation. Do not place private, personal,
 or unlicensed data in training files.
+
+After a real checkpoint has been trained, try a local prompt:
+
+```bash
+python docs/sarathi-from-scratch/inference_chat.py \\
+  --checkpoint /path/to/sarathi-tiny-checkpoint.pt \\
+  --prompt "नमस्ते, भारत के बारे में बताओ" \\
+  --max-new-tokens 80
+```
+
+Omit `--prompt` for an interactive terminal loop; enter `/exit` to stop. A raw
+next-token model may continue text without following instructions or maintaining a
+useful conversation. Do not treat random or untrained output as a working assistant.
 
 The training engine is not run by CI because PyTorch installation and hardware vary.
 CI checks its Python syntax and static training contracts; an actual training run and
