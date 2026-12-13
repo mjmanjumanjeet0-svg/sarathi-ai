@@ -171,8 +171,10 @@ class DatasetBundleTests(unittest.TestCase):
         self.assertFalse(report["evaluation_ready"])
         language = report["languages"][0]
         self.assertEqual(language["split_audit_status"], "review_required")
-        self.assertIn("train_test_exact_lines", language["split_warnings"][0]
-                      if language["split_warnings"] else "")
+        self.assertTrue(any(
+            "Exact non-empty line overlap" in warning
+            for warning in language["split_warnings"]
+        ))
         self.assertGreater(report["blocked_count"], 0)
 
 
