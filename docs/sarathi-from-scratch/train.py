@@ -239,8 +239,8 @@ def main() -> None:
     history = []
 
     if args.resume:
-        # Only resume checkpoints created by this trusted training script.
-        checkpoint = torch.load(args.resume, map_location=device, weights_only=False)
+        # Restrict deserialization to tensors and primitive checkpoint data.
+        checkpoint = torch.load(args.resume, map_location=device, weights_only=True)
         if checkpoint.get("config") != config:
             parser.error("resume checkpoint model config does not match current arguments")
         previous_hashes = checkpoint.get("training", {}).get("data_hashes")
