@@ -78,6 +78,9 @@ jobs:
       - name: Test multilingual dataset split auditor
         run: python tests/test_multilingual_split_audit.py
 
+      - name: Test dataset provenance auditor
+        run: python tests/test_dataset_provenance.py
+
       - name: Test Sarathi tokenizers and compile model modules
         run: |
           python tests/test_sarathi_tokenizers.py
