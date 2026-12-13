@@ -219,6 +219,16 @@ class DatasetProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported language_review fields: all_languages"):
             load_manifest(self.manifest)
 
+    def test_schema_version_must_be_integer_not_boolean_or_string(self):
+        for schema_version in (True, "1", 1.0):
+            with self.subTest(schema_version=schema_version):
+                self.manifest.write_text(
+                    json.dumps({"schema_version": schema_version, "datasets": [self.entry]}),
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(ValueError, "schema_version 1"):
+                    load_manifest(self.manifest)
+
     def test_empty_manifest_is_rejected(self):
         self.manifest.write_text('{"schema_version":1,"datasets":[]}', encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "non-empty array"):
