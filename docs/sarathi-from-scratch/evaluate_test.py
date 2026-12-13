@@ -87,7 +87,21 @@ def main() -> None:
         else:
             raise ValueError("Unsupported tokenizer type.")
         config = checkpoint["config"]
-        seq_len = int(config["max_seq_len"])
+        required_config = {"vocab_size", "max_seq_len", "n_embd", "n_head", "n_layer", "dropout"}
+        if set(config) != required_config:
+            raise ValueError("Checkpoint model config has missing or unexpected fields.")
+        if config["vocab_size"] != len(vocab):
+            raise ValueError("Checkpoint config vocabulary size does not match tokenizer vocabulary.")
+        integer_fields = ("vocab_size", "max_seq_len", "n_embd", "n_head", "n_layer")
+        if any(type(config[field]) is not int or config[field] < 1 for field in integer_fields):
+            raise ValueError("Checkpoint model dimensions must be positive integers.")
+        if config["max_seq_len"] < 2 or config["vocab_size"] < 2:
+            raise ValueError("Checkpoint context window or vocabulary size is too small.")
+        if config["n_embd"] % config["n_head"] != 0:
+            raise ValueError("Checkpoint embedding size must be divisible by attention heads.")
+        if not isinstance(config["dropout"], (int, float)) or not 0 <= config["dropout"] < 1:
+            raise ValueError("Checkpoint dropout must be in [0, 1).")
+        seq_len = config["max_seq_len"]
         if len(ids) < seq_len + 1:
             raise ValueError("Test file must contain at least max_seq_len + 1 encoded tokens.")
         if args.device == "cuda" and not torch.cuda.is_available():
