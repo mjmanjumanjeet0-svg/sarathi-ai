@@ -201,10 +201,16 @@ def inspect_dataset(entry: dict[str, Any], base: Path) -> dict[str, Any]:
         ],
         "rights_review_status": "human_approval_recorded_unverified" if approved else "pending_human_review",
         "human_approval_independently_verified": False,
-        "rights_review_still_required": not approved,
+        "rights_review_record_missing": not approved,
         "language_review_status": "human_approval_recorded_unverified" if language_review_approved else "pending_human_review",
         "language_review_independently_verified": False,
-        "language_review_still_required": not language_review_approved,
+        "independent_verification_required": True,
+        "eligibility_basis": (
+            "recorded_human_attestations_and_hash_match_unverified"
+            if hash_matches and approved and language_review_approved
+            else "not_eligible_pending_required_checks"
+        ),
+        "language_review_record_missing": not language_review_approved,
         "eligible_for_training": eligible_for_training,
         "eligible_for_evaluation": eligible_for_evaluation,
         "reason": (
@@ -235,6 +241,7 @@ def audit_manifest(manifest_path: Path) -> dict[str, Any]:
         "datasets": results,
         "limitations": [
             "A matching SHA-256 proves file integrity against the manifest, not ownership or license validity.",
+            "Eligibility flags mean only that required human attestations are recorded and the file hash matches; independent verification remains required.",
             "An approved status and evidence reference record human assertions; reviewer identity, evidence contents, and legal rights are not independently verified by this tool.",
             "Verify source terms, attribution, redistribution, commercial-use, and model-training rights separately.",
             "Do not train on pending, rejected, private, or unlicensed data.",
