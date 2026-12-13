@@ -157,6 +157,30 @@ tests verify execution plumbing only: the fixtures are not Sarathi training data
 and the resulting temporary checkpoints are discarded. No real-corpus training
 run or model-quality evaluation has been completed.
 
+## Semantic/translation candidate inventory (new gate prototype)
+
+Before human contamination review, maintain a candidate-pair inventory using
+[the candidate inventory template](TEST_CONTAMINATION_CANDIDATE_INVENTORY_TEMPLATE.json).
+Each candidate pair gets a stable unique `review_id` and identifies the exact test
+case, source example, languages, source split, and review type. The inventory must
+record exact test/source revisions and the reproducible discovery procedure.
+
+Validate the inventory against the human review register:
+
+```bash
+python docs/sarathi-from-scratch/validate_test_contamination_review.py \\
+  --candidate-inventory /path/to/candidate-inventory.json \\
+  --register /path/to/contamination-review.json
+```
+
+The validator blocks missing, unexpected, or mismatched review records. Important
+limitation: this checks that the supplied inventory and review register agree; it
+does **not** independently discover semantic/translation candidates or prove that
+the inventory is exhaustive. Candidate discovery coverage has not yet been wired
+into the integrated dataset-readiness and training entry gates. Keep real training
+blocked until that integration and an independently reviewable discovery protocol
+are complete. Synthetic CI tests only verify code behavior.
+
 ## Dataset provenance audit
 
 Before a dataset can be considered eligible, create a JSON manifest containing its
