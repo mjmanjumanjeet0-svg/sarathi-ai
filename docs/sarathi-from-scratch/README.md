@@ -19,7 +19,9 @@ model provider currently used by the app.
 - `audit_multilingual_splits.py`: checks dataset split structure, file identity,
   and normalized exact-line overlap before model evaluation.
 - `audit_dataset_provenance.py`: checks source/license metadata, human approval
-  records, dataset file hashes, and whether each dataset is eligible for training.
+  records, dataset file hashes, and separate training/evaluation approval scopes.
+- `evaluate_test.py`: evaluates a trusted checkpoint on a separately approved,
+  untouched test corpus and reports loss, perplexity, and unknown-token rate.
 
 ## Current status and limitations
 
@@ -41,7 +43,7 @@ From the repository root:
 python tests/test_multilingual_split_audit.py
 python tests/test_sarathi_tokenizers.py
 python tests/test_dataset_provenance.py
-python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/audit_dataset_provenance.py
+python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/audit_dataset_provenance.py docs/sarathi-from-scratch/evaluate_test.py
 ```
 
 The model and training implementation require PyTorch. The tokenizer, provenance, and
@@ -87,7 +89,7 @@ python docs/sarathi-from-scratch/train.py \
   --output /path/to/sarathi-tiny-checkpoint.pt
 ```
 
-The provenance manifest must contain separately approved entries for both exact files; the trainer blocks pending/rejected entries, path mismatches, and hash mismatches. The provenance manifest must contain separately approved entries for both exact files; the trainer blocks pending/rejected entries, path mismatches, and hash mismatches. The requested `--max-steps` must be greater than the checkpoint step. Checkpoints
+The provenance manifest must contain separately approved `model_training` entries for both exact files; the trainer blocks pending/rejected entries, path mismatches, and hash mismatches. The requested `--max-steps` must be greater than the checkpoint step. Checkpoints
 are written atomically at the configured log interval and at the final step. Resume
 files use PyTorch serialization; load only checkpoints you created or otherwise trust.
 Use a third, untouched test split for final evaluation. Do not place private, personal,
@@ -102,7 +104,7 @@ model-quality evaluation remain outstanding.
 Before a dataset can be considered eligible, create a JSON manifest containing its
 source, publisher, license, collection date, content SHA-256, and a human approval
 record. The approval record must include reviewer, review date, evidence reference,
-and `model_training` scope. Example entry:
+and a `model_training` or `model_evaluation` scope. Training/validation data require `model_training`; the untouched test set requires `model_evaluation`. Example entry:
 
 ```json
 {
@@ -125,7 +127,7 @@ and `model_training` scope. Example entry:
       "reviewer": "",
       "reviewed_on": "",
       "evidence_reference": "",
-      "scope": ""
+      "scope": "model_training"
     }
   }]
 }
@@ -135,6 +137,19 @@ Run `python docs/sarathi-from-scratch/audit_dataset_provenance.py --manifest
 /path/to/manifest.json`. Add `--require-all-approved` to fail closed if any entry is
 pending, rejected, or has a mismatching file hash. A human must verify the actual
 license terms and permission; a URL or an `approved` field alone does not prove rights.
+
+Evaluate an untouched test corpus only after training:
+
+```bash
+python docs/sarathi-from-scratch/evaluate_test.py \\
+  --checkpoint /path/to/sarathi-tiny-checkpoint.pt \\
+  --manifest /path/to/provenance.json \\
+  --test-dataset-id hindi-test-v1 \\
+  --test /path/to/permissioned-test.txt
+```
+
+The test manifest entry must be approved with `model_evaluation` scope. This
+script performs inference only and does not update model weights or fit a tokenizer.
 
 ## Required next stages
 
