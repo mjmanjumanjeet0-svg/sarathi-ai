@@ -43,8 +43,19 @@ def build_record(checkpoint_path: Path) -> dict[str, Any]:
     missing = [key for key in required_metadata if metadata.get(key) in (None, "")]
     if missing:
         raise ValueError("Checkpoint metadata is incomplete: " + ", ".join(missing))
-    if not isinstance(saved.get("step"), int) or saved["step"] < 1:
+    step = saved.get("step")
+    if isinstance(step, bool) or not isinstance(step, int) or step < 1:
         raise ValueError("Checkpoint step must be a positive integer.")
+    parameter_count = metadata.get("parameter_count")
+    if isinstance(parameter_count, bool) or not isinstance(parameter_count, int) or parameter_count < 1:
+        raise ValueError("Checkpoint parameter_count must be a positive integer.")
+    data_hash = metadata.get("training_data_sha256")
+    if (not isinstance(data_hash, str) or len(data_hash) != 64
+            or any(char not in "0123456789abcdef" for char in data_hash.lower())):
+        raise ValueError("Checkpoint training_data_sha256 must be a 64-character SHA-256 hex digest.")
+    for key in ("created_at_utc", "python_version", "pytorch_version", "device"):
+        if not isinstance(metadata.get(key), str) or not metadata[key].strip():
+            raise ValueError(f"Checkpoint metadata field {key} must be a non-empty string.")
     return {
         "schema_version": 1,
         "checkpoint_file_label": checkpoint_path.name,
