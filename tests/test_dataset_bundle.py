@@ -9,7 +9,7 @@ from pathlib import Path
 
 MODULE = Path(__file__).resolve().parents[1] / "docs" / "sarathi-from-scratch"
 sys.path.insert(0, str(MODULE))
-from validate_dataset_bundle import validate_bundle
+from validate_dataset_bundle import validate_bundle, validate_report_output_path
 
 
 class DatasetBundleTests(unittest.TestCase):
@@ -86,6 +86,35 @@ class DatasetBundleTests(unittest.TestCase):
             json.dumps({"schema_version": 1, "datasets": entries}, ensure_ascii=False),
             encoding="utf-8",
         )
+
+    def test_report_output_cannot_overwrite_split_manifest(self):
+        with self.assertRaisesRegex(ValueError, "must not overwrite"):
+            validate_report_output_path(
+                self.split_path, self.split_path, self.provenance_path,
+                [{"train_file": "train.txt", "validation_file": "validation.txt", "test_file": "test.txt"}],
+            )
+
+    def test_report_output_cannot_overwrite_provenance_manifest(self):
+        with self.assertRaisesRegex(ValueError, "must not overwrite"):
+            validate_report_output_path(
+                self.provenance_path, self.split_path, self.provenance_path,
+                [{"train_file": "train.txt", "validation_file": "validation.txt", "test_file": "test.txt"}],
+            )
+
+    def test_report_output_cannot_overwrite_dataset_file(self):
+        with self.assertRaisesRegex(ValueError, "must not overwrite"):
+            validate_report_output_path(
+                self.base / "train.txt", self.split_path, self.provenance_path,
+                [{"train_file": "train.txt", "validation_file": "validation.txt", "test_file": "test.txt"}],
+            )
+
+    def test_report_output_allows_separate_destination(self):
+        destination = validate_report_output_path(
+            self.base / "reports" / "readiness.json",
+            self.split_path, self.provenance_path,
+            [{"train_file": "train.txt", "validation_file": "validation.txt", "test_file": "test.txt"}],
+        )
+        self.assertEqual(destination, (self.base / "reports" / "readiness.json").resolve())
 
     def test_consistent_approved_bundle_is_ready(self):
         report = validate_bundle(self.split_path, self.provenance_path)
