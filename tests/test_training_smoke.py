@@ -154,5 +154,25 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
                 bpe_data["tokenizer_data"]["merges"],
             )
 
+            # A valid provenance hash must not bypass train/validation leakage checks.
+            validation_path.write_text(train_text, encoding="utf-8")
+            manifest_payload = json.loads(manifest.read_text(encoding="utf-8"))
+            validation_entry = next(
+                item for item in manifest_payload["datasets"]
+                if item["dataset_id"] == "fixture-validation"
+            )
+            validation_entry["sha256"] = hashlib.sha256(
+                validation_path.read_bytes()
+            ).hexdigest()
+            manifest.write_text(
+                json.dumps(manifest_payload, ensure_ascii=False), encoding="utf-8"
+            )
+            leakage_run = subprocess.run(
+                common + ["--max-steps", "1"], capture_output=True,
+                text=True, timeout=120,
+            )
+            self.assertNotEqual(leakage_run.returncode, 0)
+            self.assertIn("split leakage detected", leakage_run.stderr)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
