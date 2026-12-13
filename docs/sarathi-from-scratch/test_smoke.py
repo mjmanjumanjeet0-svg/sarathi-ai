@@ -423,6 +423,8 @@ def main() -> None:
             ("pending", {"review_status": "pending"}, "only reviewed records may enter evaluation"),
             ("same_author", {"reviewer": qa_records[0]["author"]}, "reviewer must be different from the question author"),
             ("missing_evidence", {"review_evidence": "TBD"}, "review_evidence must contain a concrete review record"),
+            ("non_string_reviewer", {"reviewer": None}, "reviewer must identify the human reviewer"),
+            ("non_string_review_status", {"review_status": ["reviewed"]}, "review_status must be reviewed, pending, or rejected"),
         ):
             invalid_review = Path(temp) / ("qa_invalid_review_" + case_name + ".jsonl")
             invalid_review_record = dict(qa_records[0])
