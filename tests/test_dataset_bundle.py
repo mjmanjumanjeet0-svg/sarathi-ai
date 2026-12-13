@@ -73,6 +73,13 @@ class DatasetBundleTests(unittest.TestCase):
                     "evidence_reference": "review-record",
                     "scope": scope,
                 },
+                "language_review": {
+                    "status": "approved",
+                    "reviewer": "fluent-reviewer",
+                    "reviewed_on": "2026-12-02",
+                    "evidence_reference": "language-review-record",
+                    "scope": scope,
+                },
             })
         self.split_path.write_text(json.dumps(split, ensure_ascii=False), encoding="utf-8")
         self.provenance_path.write_text(
