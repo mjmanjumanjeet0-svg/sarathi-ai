@@ -1,0 +1,120 @@
+"""Regression tests for the multilingual dataset split auditor."""
+from __future__ import annotations
+
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULE_PATH = ROOT / "docs" / "sarathi-from-scratch" / "audit_multilingual_splits.py"
+SPEC = importlib.util.spec_from_file_location("sarathi_split_audit", MODULE_PATH)
+assert SPEC and SPEC.loader
+AUDIT = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(AUDIT)
+
+
+class MultilingualSplitAuditTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.base = Path(self.temp.name)
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def write(self, name: str, content: bytes | str) -> str:
+        path = self.base / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content.encode("utf-8") if isinstance(content, str) else content)
+        return name
+
+    def entry(self, train: str, validation: str, test: str, language_id: str = "hi") -> dict:
+        return {
+            "language_id": language_id,
+            "language_name": "Hindi",
+            "train_file": train,
+            "validation_file": validation,
+            "test_file": test,
+        }
+
+    def test_clean_splits_pass_with_hashes_and_counts(self) -> None:
+        train = self.write("train.txt", "नमस्ते\nभारत\n")
+        validation = self.write("validation.txt", "विद्यालय\n")
+        test = self.write("test.txt", "पुस्तकालय\n")
+        result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
+        self.assertEqual(result["status"], "structural_checks_passed")
+        self.assertEqual(result["exact_line_overlap_counts"]["train_validation_exact_lines"], 0)
+        self.assertEqual(result["splits"]["train"]["nonempty_lines"], 2)
+        self.assertEqual(len(result["splits"]["train"]["sha256"]), 64)
+
+    def test_exact_line_overlap_requires_review(self) -> None:
+        train = self.write("train.txt", "साझा पंक्ति\nअलग\n")
+        validation = self.write("validation.txt", "साझा पंक्ति\n")
+        test = self.write("test.txt", "तीसरी पंक्ति\n")
+        result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
+        self.assertEqual(result["status"], "review_required")
+        self.assertEqual(result["exact_line_overlap_counts"]["train_validation_exact_lines"], 1)
+
+    def test_duplicate_lines_inside_split_are_reported(self) -> None:
+        train = self.write("train.txt", "एक\nएक\n")
+        validation = self.write("validation.txt", "दो\n")
+        test = self.write("test.txt", "तीन\n")
+        result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
+        self.assertEqual(result["splits"]["train"]["duplicate_line_count"], 1)
+        self.assertEqual(result["status"], "review_required")
+
+    def test_identical_split_content_is_rejected(self) -> None:
+        train = self.write("train.txt", "same content\n")
+        validation = self.write("validation.txt", "same content\n")
+        test = self.write("test.txt", "different\n")
+        with self.assertRaisesRegex(ValueError, "Identical file content"):
+            AUDIT.audit_language(self.entry(train, validation, test), self.base)
+
+    def test_path_traversal_is_rejected(self) -> None:
+        outside = self.base.parent / (self.base.name + "-outside.txt")
+        outside.write_text("outside", encoding="utf-8")
+        try:
+            validation = self.write("validation.txt", "valid")
+            test = self.write("test.txt", "different")
+            with self.assertRaisesRegex(ValueError, "escapes manifest directory"):
+                AUDIT.inspect_split(self.base, "../" + outside.name, "hi", "train")
+        finally:
+            outside.unlink(missing_ok=True)
+
+    def test_empty_and_invalid_utf8_files_are_rejected(self) -> None:
+        empty = self.write("empty.txt", " \n")
+        with self.assertRaisesRegex(ValueError, "is empty"):
+            AUDIT.inspect_split(self.base, empty, "hi", "train")
+        invalid = self.write("invalid.txt", b"\xff\xfe")
+        with self.assertRaisesRegex(ValueError, "not valid UTF-8"):
+            AUDIT.inspect_split(self.base, invalid, "hi", "train")
+
+    def test_manifest_rejects_duplicate_language_ids_and_duplicate_paths(self) -> None:
+        payload = [
+            self.entry("a.txt", "b.txt", "c.txt", "hi"),
+            self.entry("d.txt", "e.txt", "f.txt", "hi"),
+        ]
+        manifest = self.base / "manifest.json"
+        manifest.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Duplicate language_id"):
+            AUDIT.load_manifest(manifest)
+
+        payload = [self.entry("same.txt", "same.txt", "third.txt")]
+        manifest.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "paths must differ"):
+            AUDIT.load_manifest(manifest)
+
+    def test_manifest_rejects_empty_or_malformed_json(self) -> None:
+        manifest = self.base / "manifest.json"
+        manifest.write_text("[]", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "non-empty JSON array"):
+            AUDIT.load_manifest(manifest)
+        manifest.write_text("{bad json", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Cannot read manifest"):
+            AUDIT.load_manifest(manifest)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
