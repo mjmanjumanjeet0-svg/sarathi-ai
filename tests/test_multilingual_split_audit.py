@@ -171,6 +171,16 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing hi validation file"):
             AUDIT.audit_language(self.entry(train, "missing.txt", test), self.base)
 
+    def test_manifest_rejects_duplicate_json_keys(self) -> None:
+        manifest = self.base / "manifest.json"
+        manifest.write_text(
+            '[{"language_id":"hi","language_id":"en","language_name":"Hindi",'
+            '"train_file":"a.txt","validation_file":"b.txt","test_file":"c.txt"}]',
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON object key: language_id"):
+            AUDIT.load_manifest(manifest)
+
     def test_manifest_rejects_empty_or_malformed_json(self) -> None:
         manifest = self.base / "manifest.json"
         manifest.write_text("[]", encoding="utf-8")
