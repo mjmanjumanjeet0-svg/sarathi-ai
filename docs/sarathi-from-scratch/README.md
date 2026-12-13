@@ -213,6 +213,22 @@ python evaluate_human_ratings.py --data answer_ratings.jsonl --output answer_qua
 
 The report includes rating counts, distinct answer counts, mean scores for each dimension, the percentage of ratings at least 1 in all dimensions, and pairwise exact reviewer-agreement rates for each score dimension when at least two reviewers rated the same answer. Agreement is a consistency measure, not proof that a rating is correct; the report marks agreement unavailable when there are no reviewer pairs. It does not automatically grade answers or verify truth. Use qualified fluent reviewers, a shared rubric, and enough held-out examples; never interpret a small sample as proof of broad language capability.
 
+## Per-language evaluation sample coverage audit
+
+After creating and validating human answer ratings, check whether each language has enough distinct reviewed samples, reviewers, topic coverage, and independently multi-reviewed answers:
+
+```bash
+python evaluate_language_readiness.py --data answer_ratings.jsonl --min-answers 30 --min-reviewers 2 --min-topics 3 --min-multi-reviewed-answers 10 --output language_sample_coverage.json
+```
+
+The defaults are configurable minimum sample-count thresholds, not scientific proof that a particular sample size is sufficient. The report separates each language and labels the result only as `sample_coverage_thresholds_met` or `insufficient_sample_coverage`. It does not score model quality or certify language capability. Even when thresholds are met, fluent human review, correctness checks, topic-level inspection, safety review, rights checks, and held-out evaluation remain necessary. A language with no rating records cannot appear in this report and must be added to the evaluation dataset before it can be assessed.
+
+Run the focused tests with:
+
+```bash
+python test_language_readiness.py
+```
+
 ## Multilingual coverage plan
 
 The planned language/script inventory is in `multilingual_catalog.json`. It includes Indian and international languages and marks each entry as either a basic tokenizer smoke-test target or planned work.
