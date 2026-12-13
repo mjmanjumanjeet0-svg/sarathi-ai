@@ -16,8 +16,8 @@ model provider currently used by the app.
 - `benchmark_checkpoints.py`: compares two locally created checkpoints on the same
   held-out text. It is diagnostic only; loss and speed do not prove factuality,
   reasoning, safety, or general language ability.
-- `audit_multilingual_splits.py`: checks dataset split structure, file identity,
-  and normalized exact-line overlap before model evaluation.
+- `audit_multilingual_splits.py`: checks dataset split structure, global file identity,
+  exact-line overlap, and Unicode-normalized line leakage before model evaluation.
 - `audit_dataset_provenance.py`: checks source/license metadata, human approval
   records, dataset file hashes, and separate training/evaluation approval scopes.
 - `evaluate_test.py`: evaluates a trusted checkpoint on a separately approved,
