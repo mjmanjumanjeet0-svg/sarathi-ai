@@ -189,6 +189,31 @@ def main() -> None:
         if not metrics.get("throughput_note") or not metrics.get("memory_metric_note"):
             raise AssertionError("Training metric limitations are not documented.")
 
+        experiment_record_path = Path(temp) / "experiment_record.json"
+        export_record = subprocess.run(
+            [
+                sys.executable, str(ROOT / "export_experiment_record.py"),
+                "--checkpoint", str(checkpoint),
+                "--output", str(experiment_record_path),
+            ],
+            cwd=ROOT, text=True, capture_output=True, check=True,
+        )
+        experiment_record = json.loads(experiment_record_path.read_text(encoding="utf-8"))
+        if experiment_record.get("schema_version") != 1:
+            raise AssertionError("Experiment record schema version is missing.")
+        if experiment_record.get("checkpoint_sha256") != hashlib.sha256(checkpoint.read_bytes()).hexdigest():
+            raise AssertionError("Experiment record checkpoint fingerprint is incorrect.")
+        if experiment_record.get("training_data_sha256") is not None:
+            raise AssertionError("Unexpected flattened training-data hash field.")
+        if experiment_record["experiment_metadata"].get("training_data_sha256") != expected_train_hash:
+            raise AssertionError("Experiment record lost training-data provenance.")
+        if experiment_record["training_metrics"].get("completed_steps_this_run") != 2:
+            raise AssertionError("Experiment record lost resumed-run metrics.")
+        if not experiment_record.get("limitations"):
+            raise AssertionError("Experiment record must document interpretation limits.")
+        if not export_record.stdout.strip():
+            raise AssertionError("Experiment record exporter returned empty output.")
+
         generated = subprocess.run(
             [
                 sys.executable,
