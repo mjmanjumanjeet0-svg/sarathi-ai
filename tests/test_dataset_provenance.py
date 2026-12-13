@@ -11,7 +11,7 @@ from pathlib import Path
 MODULE_DIR = Path(__file__).resolve().parents[1] / "docs" / "sarathi-from-scratch"
 sys.path.insert(0, str(MODULE_DIR))
 
-from audit_dataset_provenance import audit_manifest, load_manifest  # noqa: E402
+from audit_dataset_provenance import audit_manifest, load_manifest, validate_report_output_path  # noqa: E402
 
 
 class DatasetProvenanceTests(unittest.TestCase):
@@ -282,6 +282,21 @@ class DatasetProvenanceTests(unittest.TestCase):
                 self.write_manifest([entry])
                 with self.assertRaisesRegex(ValueError, message):
                     load_manifest(self.manifest)
+
+
+    def test_report_output_cannot_overwrite_manifest_or_dataset(self):
+        self.write_manifest()
+        for destination in (self.manifest, self.base / "data" / "hi.txt"):
+            with self.subTest(destination=destination):
+                with self.assertRaisesRegex(ValueError, "must not overwrite"):
+                    validate_report_output_path(destination, self.manifest, [self.entry])
+
+    def test_report_output_allows_separate_path(self):
+        self.write_manifest()
+        destination = validate_report_output_path(
+            self.base / "reports" / "audit.json", self.manifest, [self.entry]
+        )
+        self.assertEqual(destination, (self.base / "reports" / "audit.json").resolve())
 
 
 if __name__ == "__main__":
