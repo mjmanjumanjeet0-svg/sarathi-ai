@@ -613,6 +613,12 @@ def main() -> None:
     registry_test = subprocess.run([sys.executable, str(ROOT / "test_model_registry.py")], cwd=ROOT, text=True, capture_output=True, check=True)
     if "Model registry tests passed." not in registry_test.stdout:
         raise AssertionError("Model registry tests did not pass.")
+    experiment_history_test = subprocess.run(
+        [sys.executable, str(ROOT / "test_experiment_history.py")],
+        cwd=ROOT, text=True, capture_output=True, check=True,
+    )
+    if "Sarathi experiment-history tests passed." not in experiment_history_test.stdout:
+        raise AssertionError("Experiment-history tests did not pass.")
 
     print("Sarathi from-scratch smoke test passed.")
 
