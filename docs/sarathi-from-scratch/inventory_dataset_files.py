@@ -128,6 +128,17 @@ def build_inventory(root: Path) -> dict[str, Any]:
     }
 
 
+def validate_output_path(output_path: Path, root: Path) -> Path:
+    """Prevent reports from overwriting files inside the candidate data tree."""
+    destination = output_path.resolve()
+    inventory_root = root.resolve(strict=True)
+    try:
+        destination.relative_to(inventory_root)
+    except ValueError:
+        return destination
+    raise ValueError("--output must resolve outside the inventory root.")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path, help="Directory containing candidate files.")
@@ -136,14 +147,10 @@ def main() -> int:
     report = build_inventory(args.root)
     rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     if args.output:
-        output = args.output.resolve()
-        root = args.root.resolve()
         try:
-            output.relative_to(root)
-        except ValueError:
-            pass
-        else:
-            parser.error("--output must be outside the inventory root.")
+            output = validate_output_path(args.output, args.root)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(rendered, encoding="utf-8")
     else:
