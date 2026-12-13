@@ -282,7 +282,14 @@ def main() -> None:
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     print(rendered)
     if args.output:
-        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+        try:
+            destination = validate_report_output_path(
+                Path(args.output), manifest_path, load_manifest(manifest_path)
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(rendered + "\n", encoding="utf-8")
     if args.require_all_approved and report["blocked_count"]:
         raise SystemExit(2)
 
