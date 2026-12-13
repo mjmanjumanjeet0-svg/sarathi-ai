@@ -222,7 +222,7 @@ To compare a candidate model version with a baseline, collect separate human-rat
 python compare_model_evaluations.py --baseline v1_ratings.jsonl --candidate v2_ratings.jsonl --baseline-name sarathi-v1 --candidate-name sarathi-v2 --output v1_vs_v2.json
 ```
 
-The report compares paired ratings from the same reviewer on the same answer ID, shows baseline/candidate means and improved/unchanged/declined pair counts, and breaks results down by language and topic. Unpaired ratings and metadata mismatches are excluded and counted. A positive mean change means higher recorded human ratings for the candidate; it is not proof of statistical significance or general capability. Use qualified, preferably blinded reviewers and inspect disagreements and sample sizes before drawing conclusions.
+The report compares paired ratings from the same reviewer on the same answer ID, shows baseline/candidate means and improved/unchanged/declined pair counts, and breaks results down by language and topic. Unpaired ratings and metadata mismatches are excluded and counted. It also provides reviewer-level and answer-level breakdowns so systematic reviewer differences and individual answer regressions are easier to inspect. A positive mean change means higher recorded human ratings for the candidate; it is not proof of statistical significance or general capability. Use qualified, preferably blinded reviewers and inspect disagreements and sample sizes before drawing conclusions.
 
 Run its focused tests with:
 
