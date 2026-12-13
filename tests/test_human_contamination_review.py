@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import importlib.util
+import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -94,6 +96,8 @@ class HumanContaminationReviewTests(unittest.TestCase):
             "schema_version": 1,
             "record_type": "sarathi_test_contamination_candidate_inventory",
             "status": "complete",
+            "inventory_completeness": "partial_methods_only",
+            "discovery_limitations": ["Only declared methods were run; this is not exhaustive."],
             "test_set_revision": "test-v1",
             "source_set_revision": "train-validation-v1",
             "discovery_method": "documented human plus automated candidate screening",
@@ -114,6 +118,8 @@ class HumanContaminationReviewTests(unittest.TestCase):
             "schema_version": 1,
             "record_type": "sarathi_test_contamination_candidate_inventory",
             "status": "complete",
+            "inventory_completeness": "partial_methods_only",
+            "discovery_limitations": ["Only declared methods were run; this is not exhaustive."],
             "test_set_revision": "test-v1",
             "source_set_revision": "train-validation-v1",
             "discovery_method": "documented screening",
@@ -135,6 +141,8 @@ class HumanContaminationReviewTests(unittest.TestCase):
             "schema_version": 1,
             "record_type": "sarathi_test_contamination_candidate_inventory",
             "status": "complete",
+            "inventory_completeness": "partial_methods_only",
+            "discovery_limitations": ["Only declared methods were run; this is not exhaustive."],
             "test_set_revision": "test-v1",
             "source_set_revision": "train-validation-v1",
             "discovery_method": "documented screening",
@@ -149,6 +157,66 @@ class HumanContaminationReviewTests(unittest.TestCase):
         coverage = VALIDATOR.validate_inventory_coverage(inventory, register(record()))
         self.assertEqual(coverage["status"], "blocked")
         self.assertEqual(coverage["pair_mismatch_review_ids"], ["r-001"])
+
+
+    def test_inventory_loader_requires_explicit_partial_scope_and_limitations(self):
+        base = {
+            "schema_version": 1,
+            "record_type": "sarathi_test_contamination_candidate_inventory",
+            "status": "complete",
+            "inventory_completeness": "partial_methods_only",
+            "discovery_limitations": ["Declared methods only; not exhaustive."],
+            "test_set_revision": "test-v1",
+            "source_set_revision": "train-validation-v1",
+            "discovery_method": "documented screening",
+            "discovery_run_reference": "private-discovery-log",
+            "candidate_pairs": [{
+                "review_id": "r-001", "test_case_ref": "private:test-01",
+                "test_language_id": "hi", "candidate_source_ref": "private:source-01",
+                "source_language_id": "en", "source_split": "train",
+                "review_type": "translation"
+            }]
+        }
+        cases = [
+            ({key: value for key, value in base.items() if key != "inventory_completeness"},
+             "inventory_completeness=partial_methods_only"),
+            ({**base, "inventory_completeness": "exhaustive"},
+             "inventory_completeness=partial_methods_only"),
+            ({**base, "discovery_limitations": []}, "discovery_limitations"),
+            ({**base, "discovery_limitations": [" "]}, "discovery_limitations"),
+        ]
+        for payload, message in cases:
+            with self.subTest(payload=payload):
+                with tempfile.TemporaryDirectory() as directory:
+                    path = Path(directory) / "inventory.json"
+                    path.write_text(json.dumps(payload), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, message):
+                        VALIDATOR.load_candidate_inventory(path)
+
+    def test_complete_status_does_not_mean_exhaustive_inventory(self):
+        payload = {
+            "schema_version": 1,
+            "record_type": "sarathi_test_contamination_candidate_inventory",
+            "status": "complete",
+            "inventory_completeness": "partial_methods_only",
+            "discovery_limitations": ["Declared lexical methods only."],
+            "test_set_revision": "test-v1",
+            "source_set_revision": "train-validation-v1",
+            "discovery_method": "lexical screening",
+            "discovery_run_reference": "private-run",
+            "candidate_pairs": [{
+                "review_id": "r-001", "test_case_ref": "private:test-01",
+                "test_language_id": "hi", "candidate_source_ref": "private:source-01",
+                "source_language_id": "en", "source_split": "train",
+                "review_type": "translation"
+            }]
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "inventory.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            loaded = VALIDATOR.load_candidate_inventory(path)
+        self.assertEqual(loaded["status"], "complete")
+        self.assertEqual(loaded["inventory_completeness"], "partial_methods_only")
 
     def test_template_status_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "status must be completed"):
