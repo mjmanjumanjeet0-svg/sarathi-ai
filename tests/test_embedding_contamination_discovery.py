@@ -75,6 +75,12 @@ class EmbeddingCandidateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-finite"):
             DISCOVERY.augment(inventory, embeddings)
 
+    def test_rejects_numeric_overflow_in_cosine_calculation(self):
+        inventory, embeddings = fixtures()
+        embeddings["records"][0]["vector"] = [1e308, 1e308, 0.0]
+        with self.assertRaisesRegex(ValueError, "numeric range"):
+            DISCOVERY.augment(inventory, embeddings, 0.9)
+
     def test_rejects_duplicate_records_and_zero_vectors(self):
         inventory, embeddings = fixtures()
         embeddings["records"].append(dict(embeddings["records"][0]))
