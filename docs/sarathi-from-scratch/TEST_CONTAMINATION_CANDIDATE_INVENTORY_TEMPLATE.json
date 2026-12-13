@@ -2,6 +2,12 @@
   "schema_version": 1,
   "record_type": "sarathi_test_contamination_candidate_inventory",
   "status": "pending",
+  "inventory_completeness": "partial_methods_only",
+  "discovery_limitations": [
+    "This inventory covers only the explicitly listed discovery methods and is not exhaustive.",
+    "Automated lexical or embedding similarity cannot guarantee detection of all semantic equivalents, paraphrases, or translations.",
+    "Discovery completeness has not been independently verified; every candidate requires human review."
+  ],
   "test_set_revision": "exact-test-manifest-revision",
   "source_set_revision": "exact-train-validation-manifest-revision",
   "discovery_method": "describe reproducible exact, normalized, multilingual, translation, and semantic candidate-screening procedures",
