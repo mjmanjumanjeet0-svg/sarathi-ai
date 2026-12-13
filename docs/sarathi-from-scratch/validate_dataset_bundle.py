@@ -106,6 +106,13 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
             },
             "note": "Counts are mechanical file statistics, not a measure of language fluency or semantic quality.",
         }
+        checks_by_split = {check["split"]: check for check in checks}
+        training_ready = (
+            split_ok
+            and checks_by_split["train"]["eligible"]
+            and checks_by_split["validation"]["eligible"]
+        )
+        evaluation_ready = split_ok and checks_by_split["test"]["eligible"]
         language_results.append({
             "language_id": language_id,
             "language_name": language["language_name"],
@@ -113,7 +120,9 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
             "split_warnings": split_audit["warnings"],
             "text_quality_summary": quality_summary,
             "provenance_checks": checks,
-            "ready": split_ok and all(check["eligible"] for check in checks),
+            "training_ready": training_ready,
+            "evaluation_ready": evaluation_ready,
+            "ready": training_ready and evaluation_ready,
         })
 
     unused_provenance_ids = sorted(set(provenance_entries) - seen_dataset_ids)
