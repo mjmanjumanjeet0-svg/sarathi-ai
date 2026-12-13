@@ -16,14 +16,21 @@ def load_assets(path: Path, device: torch.device):
     if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("config"), dict):
         raise ValueError("Invalid checkpoint structure.")
     vocab = checkpoint.get("vocab")
-    if not isinstance(vocab, list) or not vocab or vocab[0] != "<unk>":
+    if (not isinstance(vocab, list) or not vocab or vocab[0] != "<unk>"
+            or not all(isinstance(token, str) and token for token in vocab)
+            or len(set(vocab)) != len(vocab)):
         raise ValueError("Checkpoint vocabulary is invalid.")
     kind = checkpoint.get("tokenizer_type", "word")
     if kind == "bpe":
         metadata = checkpoint.get("tokenizer_data")
-        if not isinstance(metadata, dict):
-            raise ValueError("BPE tokenizer metadata is missing.")
-        tokenizer = BPETokenizer(metadata["merges"], metadata["vocab"])
+        if (not isinstance(metadata, dict)
+                or not isinstance(metadata.get("merges"), list)
+                or not isinstance(metadata.get("vocab"), list)):
+            raise ValueError("BPE tokenizer metadata is missing or invalid.")
+        try:
+            tokenizer = BPETokenizer(metadata["merges"], metadata["vocab"])
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid BPE tokenizer metadata: {exc}") from exc
         if tokenizer.vocab != vocab:
             raise ValueError("BPE tokenizer vocabulary mismatch.")
         stoi = None
@@ -32,8 +39,11 @@ def load_assets(path: Path, device: torch.device):
         stoi = {token: index for index, token in enumerate(vocab)}
     else:
         raise ValueError("Unsupported tokenizer type.")
-    model = SarathiTinyGPT(**checkpoint["config"]).to(device)
-    model.load_state_dict(checkpoint["model_state"])
+    try:
+        model = SarathiTinyGPT(**checkpoint["config"]).to(device)
+        model.load_state_dict(checkpoint["model_state"])
+    except (TypeError, KeyError, RuntimeError, ValueError) as exc:
+        raise ValueError(f"Checkpoint model configuration or weights are invalid: {exc}") from exc
     model.eval()
     return checkpoint, model, tokenizer, stoi, vocab
 
