@@ -13,6 +13,14 @@ from subword_tokenizer import BPETokenizer
 from audit_dataset_provenance import audit_manifest, load_manifest
 from validate_dataset_bundle import validate_bundle
 
+def validate_report_output_path(output_path: str | Path, protected_paths: list[str | Path]) -> Path:
+    destination = Path(output_path).resolve()
+    protected = {Path(item).resolve() for item in protected_paths}
+    if destination in protected:
+        raise ValueError("Evaluation report output must not overwrite checkpoint, test data, or input manifests.")
+    return destination
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", required=True)
