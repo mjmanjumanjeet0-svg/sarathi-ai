@@ -297,6 +297,11 @@ def main() -> None:
         "grad_clip": args.grad_clip,
         "batch_size": args.batch_size,
         "seq_len": args.seq_len,
+        # Evaluation samples consume the same RNG stream as training batches.
+        # Lock their cadence/count so a resumed run preserves data-order behavior.
+        "eval_interval": args.eval_interval,
+        "eval_batches": args.eval_batches,
+        "device": str(device),
         "tokenizer": args.tokenizer,
         "min_frequency": args.min_frequency,
         "bpe_merges": args.bpe_merges,
