@@ -369,3 +369,60 @@ The scanner compares each held-out test line with every train/validation line. I
 
 Important limits: this first discovery engine does **not** identify cross-language translations, semantic equivalents, or paraphrases with low lexical overlap. Its inventory must not be represented as exhaustive. The report keeps `status: complete` only to mean that this run finished all declared lexical methods; the separate `inventory_completeness: partial_methods_only` field explicitly prevents interpreting it as a complete contamination inventory. `discovery_scope.completeness_scope` records the same boundary. A complete run over supported lexical methods is not independent proof that no contamination exists. Every candidate must go through the separate human review register. Do not train on a dataset whose candidate inventory or human review remains pending. CI tests use synthetic examples only.
 
+
+
+## External embedding contamination candidate screen
+
+For an additional semantic/translation *candidate* screen, an independently prepared
+embedding file can be passed to
+`discover_embedding_contamination_candidates.py`. The tool does not download or run
+an embedding model. The embedding producer must be separately reviewed for permitted
+use, model/version, supported languages, and reproducibility.
+
+The JSON input must contain the exact `test_set_revision` and
+`source_set_revision` emitted by the lexical scanner, an
+`embedding_model` object with `name`, `version`, and a private
+`provenance_reference`, `embedding_dimension`, and a `records` array.
+Each record contains `dataset_id`, `split` (`test`, `train`, or
+`validation`), `language_id`, one-based `line`, and a numeric
+`vector` of the declared dimension. Do not put source text or private prompts in
+this file or in the output inventory. Example structure:
+
+```json
+{
+  "schema_version": 1,
+  "test_set_revision": "COPY_FROM_LEXICAL_INVENTORY",
+  "source_set_revision": "COPY_FROM_LEXICAL_INVENTORY",
+  "embedding_model": {
+    "name": "reviewed-multilingual-encoder",
+    "version": "exact-version",
+    "provenance_reference": "private-model-card-and-run-review"
+  },
+  "embedding_dimension": 3,
+  "records": [
+    {"dataset_id": "hi-test-v1", "split": "test", "language_id": "hi", "line": 1, "vector": [0.1, 0.2, 0.3]},
+    {"dataset_id": "en-train-v1", "split": "train", "language_id": "en", "line": 8, "vector": [0.11, 0.19, 0.31]}
+  ]
+}
+```
+
+Run the lexical scanner first, then augment its inventory:
+
+```bash
+python docs/sarathi-from-scratch/discover_embedding_contamination_candidates.py \\
+  --lexical-inventory /path/to/private-candidate-inventory.json \\
+  --embeddings /path/to/private-embeddings.json \\
+  --output /path/to/private-augmented-inventory.json \\
+  --cosine-threshold 0.82
+```
+
+The script checks that both split revisions match, vectors have one consistent
+dimension, values are finite, rows are unique, and vectors are non-zero. It emits
+same-language `semantic` and cross-language `translation` review candidates
+using cosine similarity. Thresholds are screening parameters, not calibrated
+probabilities. The inventory remains `partial_methods_only`: the script cannot
+verify that vectors correspond to the stated text, that the embedding model is
+accurate for every language pair, or that all candidates were found. Every candidate
+must pass the existing two-reviewer and independent-adjudication process. Never use
+the embedding score as an automatic approve/reject decision or as proof of a clean
+test set.
