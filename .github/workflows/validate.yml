@@ -42,6 +42,7 @@ on:
       - "docs/sarathi-from-scratch/README.md"
       - "tests/test_sarathi_tokenizers.py"
       - "tests/test_model_smoke.py"
+      - "tests/test_inference_checkpoint_validation.py"
       - "tests/test_training_smoke.py"
       - "tests/test_training_engine_contract.py"
       - "tests/test_evaluation_engine_contract.py"
@@ -109,6 +110,9 @@ jobs:
 
       - name: Run Sarathi PyTorch model smoke tests
         run: python tests/test_model_smoke.py
+
+      - name: Test fail-closed inference checkpoint validation
+        run: python tests/test_inference_checkpoint_validation.py
 
       - name: Run one-step training and checkpoint-resume smoke test
         run: python tests/test_training_smoke.py
