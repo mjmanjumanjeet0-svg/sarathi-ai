@@ -79,7 +79,9 @@ class TrainingEngineContractTests(unittest.TestCase):
 
     def test_checkpoint_output_is_guarded_from_all_training_inputs(self):
         self.assertIn("validate_checkpoint_output_path(", self.source)
-        self.assertIn("[train_path, validation_path, provenance_path]", self.source)
+        self.assertIn("train_path, validation_path, provenance_path", self.source)
+        self.assertIn("Path(args.contamination_review_register)", self.source)
+        self.assertIn("Path(args.contamination_candidate_inventory)", self.source)
         self.assertIn("Checkpoint output must not overwrite", self.source)
 
     def test_training_hashes_the_exact_bytes_used_for_tokenization(self):
