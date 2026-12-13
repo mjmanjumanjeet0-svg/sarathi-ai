@@ -126,12 +126,15 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
         })
 
     unused_provenance_ids = sorted(set(provenance_entries) - seen_dataset_ids)
+    # Fail closed: every provenance record must be explicitly assigned to one
+    # declared language split. Unreferenced records are not silently ignored.
+    blocked.extend(f"unused_provenance:{dataset_id}" for dataset_id in unused_provenance_ids)
     training_ready = bool(language_results) and all(
         item["training_ready"] for item in language_results
-    )
+    ) and not unused_provenance_ids
     evaluation_ready = bool(language_results) and all(
         item["evaluation_ready"] for item in language_results
-    )
+    ) and not unused_provenance_ids
     return {
         "schema_version": 1,
         "report_type": "sarathi_dataset_readiness",
