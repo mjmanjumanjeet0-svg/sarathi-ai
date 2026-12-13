@@ -177,6 +177,24 @@ class DatasetProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-empty array"):
             load_manifest(self.manifest)
 
+    def test_noncanonical_dates_are_rejected(self):
+        entry = {**self.entry, "collected_on": "20261201"}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "collected_on must be YYYY-MM-DD"):
+            load_manifest(self.manifest)
+
+    def test_pending_language_review_rejects_invalid_optional_scope(self):
+        entry = {**self.entry, "language_review": {"status": "pending", "scope": "all_uses"}}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "language_review.scope"):
+            load_manifest(self.manifest)
+
+    def test_pending_approval_rejects_malformed_optional_date(self):
+        entry = {**self.entry, "approval": {"status": "pending", "reviewed_on": "2026-99-99"}}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "approval.reviewed_on"):
+            load_manifest(self.manifest)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
