@@ -101,6 +101,14 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
             )
             self.assertNotEqual(changed_settings.returncode, 0)
             self.assertIn("training settings do not match", changed_settings.stderr)
+            changed_eval_settings = subprocess.run(
+                common + ["--resume", str(checkpoint), "--max-steps", "3",
+                          "--eval-batches", "2"],
+                capture_output=True, text=True, timeout=120,
+            )
+            self.assertNotEqual(changed_eval_settings.returncode, 0)
+            self.assertIn("training settings do not match", changed_eval_settings.stderr)
+
 
             # Exercise the exact checkpoint through the user-facing local
             # generation path, not just through torch.load.
