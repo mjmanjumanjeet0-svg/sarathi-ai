@@ -162,7 +162,7 @@ class DatasetBundleTests(unittest.TestCase):
 
     def test_split_leakage_blocks_both_training_and_evaluation_readiness(self):
         (self.base / "test.txt").write_text(
-            self.files["train.txt"], encoding="utf-8"
+            self.files["train.txt"] + "अलग अतिरिक्त पंक्ति\n", encoding="utf-8"
         )
         self.write_manifests()
         report = validate_bundle(self.split_path, self.provenance_path)
