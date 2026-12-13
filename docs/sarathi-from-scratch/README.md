@@ -28,7 +28,7 @@ model provider currently used by the app.
   evidence reference, nor manifest field independently proves source rights or reviewer identity.
 - `audit_text_quality.py`: flags obvious UTF-8 replacement characters, unexpected control characters, and empty text files without pretending to classify language or judge meaning.
 - `validate_dataset_bundle.py`: joins the language split manifest to provenance
-  records and blocks inconsistent files, IDs, hashes, split leakage, approval scopes, and basic text-encoding/formatting defects.
+  records and blocks inconsistent files, IDs, hashes, split leakage, approval scopes, and basic text-encoding/formatting defects. Each split result also carries the unverified human-review status, explicit `independent_verification_required` flag, and `eligibility_basis`; a passing eligibility flag is not independent legal or reviewer verification.
 - `evaluate_test.py`: evaluates a trusted checkpoint on a separately approved,
   untouched test corpus and reports loss, perplexity, and unknown-token rate.
 - `inference_chat.py`: runs a local terminal text-generation demo from a trusted checkpoint; it is raw continuation, not an instruction-tuned chat assistant.
