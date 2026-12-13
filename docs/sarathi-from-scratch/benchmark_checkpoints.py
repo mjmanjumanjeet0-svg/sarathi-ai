@@ -19,8 +19,9 @@ from subword_tokenizer import BPETokenizer
 
 
 def load_checkpoint(path: Path):
-    # Checkpoints contain Python/PyTorch training state. Load only files you created.
-    checkpoint = torch.load(path, map_location="cpu", weights_only=False)
+    # Restrict deserialization to tensors and primitive checkpoint data.
+    # Only benchmark checkpoints produced by this project or another trusted source.
+    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
     if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("config"), dict):
         raise ValueError(f"Invalid trusted checkpoint structure: {path}")
     vocab = checkpoint.get("vocab")
