@@ -103,20 +103,31 @@ def summarize(records: list[dict]) -> dict:
     }
 
 
+def validate_output_path(output: str, input_path: str) -> Path:
+    """Reject report paths that would overwrite the source evaluation records."""
+    destination = Path(output).resolve()
+    source = Path(input_path).resolve()
+    if destination == source:
+        raise ValueError("Output report path must differ from the input evaluation file.")
+    return destination
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, help="JSON array of evaluation case records")
     parser.add_argument("--output")
     args = parser.parse_args()
     try:
+        output_path = validate_output_path(args.output, args.input) if args.output else None
         payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
         report = summarize(payload)
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
         parser.error(str(exc))
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     print(rendered)
-    if args.output:
-        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+    if output_path:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(rendered + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
