@@ -24,6 +24,18 @@ def main() -> None:
         raise AssertionError("Paired score changes are incorrect.")
     if report["by_language"][0]["language_id"] != "hi":
         raise AssertionError("Language-level comparison is missing.")
+    if len(report["by_reviewer"]) != 2 or len(report["by_answer"]) != 2:
+        raise AssertionError("Reviewer- and answer-level diagnostics are missing.")
+    reviewer_one = next(item for item in report["by_reviewer"] if item["reviewer"] == "R1")
+    if reviewer_one["paired_rating_count"] != 2:
+        raise AssertionError("Reviewer-level paired count is incorrect.")
+    try:
+        compare([row("a1", "R1", 1), row("a1", "R1", 2)], [row("a1", "R1", 2)], "v1", "v2")
+    except ValueError as exc:
+        if "duplicate answer/reviewer pair" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Duplicate answer/reviewer pairs must be rejected.")
     mismatch = [row("a1", "R1", 2, question="Different question?")]
     try:
         compare([row("a1", "R1", 1)], mismatch, "v1", "v2")
