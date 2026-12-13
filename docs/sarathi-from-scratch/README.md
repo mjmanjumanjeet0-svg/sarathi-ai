@@ -218,10 +218,10 @@ The report includes rating counts, distinct answer counts, mean scores for each 
 After creating and validating human answer ratings, check whether each language has enough distinct reviewed samples, reviewers, topic coverage, and independently multi-reviewed answers:
 
 ```bash
-python evaluate_language_readiness.py --data answer_ratings.jsonl --min-answers 30 --min-reviewers 2 --min-topics 3 --min-multi-reviewed-answers 10 --output language_sample_coverage.json
+python evaluate_language_readiness.py --data answer_ratings.jsonl --language-catalog multilingual_catalog.json --min-answers 30 --min-reviewers 2 --min-topics 3 --min-multi-reviewed-answers 10 --output language_sample_coverage.json
 ```
 
-The defaults are configurable minimum sample-count thresholds, not scientific proof that a particular sample size is sufficient. The report separates each language and labels the result only as `sample_coverage_thresholds_met` or `insufficient_sample_coverage`. It does not score model quality or certify language capability. Even when thresholds are met, fluent human review, correctness checks, topic-level inspection, safety review, rights checks, and held-out evaluation remain necessary. A language with no rating records cannot appear in this report and must be added to the evaluation dataset before it can be assessed.
+The defaults are configurable minimum sample-count thresholds, not scientific proof that a particular sample size is sufficient. With `--language-catalog`, the report includes every catalog language, even those with zero ratings, and labels them `no_evaluation_samples`, `sample_coverage_thresholds_met`, or `insufficient_sample_coverage`. It also reports which catalog languages have no ratings yet. It does not score model quality or certify language capability. Even when thresholds are met, fluent human review, correctness checks, topic-level inspection, safety review, rights checks, and held-out evaluation remain necessary.
 
 Run the focused tests with:
 
