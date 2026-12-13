@@ -10,7 +10,7 @@ from pathlib import Path
 MODULE_DIR = Path(__file__).resolve().parents[1] / "docs" / "sarathi-from-scratch"
 sys.path.insert(0, str(MODULE_DIR))
 
-from inventory_dataset_files import build_inventory  # noqa: E402
+from inventory_dataset_files import build_inventory, validate_output_path  # noqa: E402
 
 
 class DatasetInventoryTests(unittest.TestCase):
@@ -71,6 +71,25 @@ class DatasetInventoryTests(unittest.TestCase):
         linked = next(item for item in report["files"] if item["file"] == "linked.txt")
         self.assertEqual(linked["status"], "blocked_symlink")
         self.assertIsNone(linked["sha256"])
+
+    def test_report_output_must_resolve_outside_inventory_root(self):
+        with self.assertRaisesRegex(ValueError, "outside the inventory root"):
+            validate_output_path(self.root / "report.json", self.root)
+
+    def test_report_output_rejects_symlink_resolving_inside_inventory_root(self):
+        target = self.root / "existing.txt"
+        target.write_text("keep source data", encoding="utf-8")
+        link = self.base / "report-link.json"
+        try:
+            link.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks are unavailable on this platform.")
+        with self.assertRaisesRegex(ValueError, "outside the inventory root"):
+            validate_output_path(link, self.root)
+
+    def test_report_output_allows_separate_destination(self):
+        destination = validate_output_path(self.base / "reports" / "inventory.json", self.root)
+        self.assertEqual(destination, (self.base / "reports" / "inventory.json").resolve())
 
     def test_nested_files_are_inventoried_deterministically(self):
         nested = self.root / "sub"
