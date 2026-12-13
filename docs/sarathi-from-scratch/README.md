@@ -108,6 +108,30 @@ python model_registry.py list --registry model_registry.json
 
 The registry is an append-only-by-command local experiment index; it does not copy model weights, host a model, select a production model, or promote entries. Back up the JSON registry and checkpoint files together. Do not edit status to imply approval: any future release process must add independent held-out evaluation, human review, safety checks, and an explicit release decision. The registry is not integrated with the existing Sarathi app or Worker.
 
+## Audit multilingual dataset splits
+
+Prepare a JSON manifest with one entry per language, each pointing to separate UTF-8 training, validation, and test files:
+
+```json
+[
+  {
+    "language_id": "hi",
+    "language_name": "Hindi",
+    "train_file": "hi_train.txt",
+    "validation_file": "hi_validation.txt",
+    "test_file": "hi_test.txt"
+  }
+]
+```
+
+Run the structural audit before model evaluation:
+
+```bash
+python audit_multilingual_splits.py --manifest multilingual_splits.json --output split_audit.json
+```
+
+The audit checks that file paths remain inside the manifest directory, files are distinct, UTF-8 text is readable, SHA-256 hashes differ, and exact non-empty lines do not overlap across train/validation/test. Any exact-line overlap is flagged for review. It cannot detect paraphrase leakage, identify the actual language, verify licensing, or judge content quality. A fluent human reviewer and documented source permissions remain required for every language.
+
 ## Compare two local checkpoints
 
 Use the same held-out UTF-8 text to measure two trusted checkpoints:
