@@ -75,6 +75,13 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
             first_checkpoint = torch.load(checkpoint, map_location="cpu", weights_only=False)
             self.assertEqual(first_checkpoint["step"], 1)
             self.assertEqual(first_checkpoint["training"]["train_tokens"] > 4, True)
+            environment = first_checkpoint["training"]["runtime_environment"]
+            self.assertTrue(environment["python_version"])
+            self.assertTrue(environment["torch_version"])
+            self.assertEqual(environment["device"], "cpu")
+            self.assertIn("cuda_version", environment)
+            self.assertIn("device_name", environment)
+            self.assertIn("resume_settings", first_checkpoint["training"])
 
             resumed = subprocess.run(common + ["--resume", str(checkpoint), "--max-steps", "2"],
                                       capture_output=True, text=True, timeout=120)
