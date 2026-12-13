@@ -58,7 +58,8 @@ class DatasetProvenanceTests(unittest.TestCase):
         report = audit_manifest(self.manifest)
         self.assertEqual(report["eligible_count"], 1)
         self.assertTrue(report["datasets"][0]["eligible_for_training"])
-        self.assertTrue(report["datasets"][0]["rights_review_still_required"])
+        self.assertFalse(report["datasets"][0]["rights_review_still_required"])
+        self.assertEqual(report["datasets"][0]["rights_review_status"], "human_approval_recorded")
         self.assertGreaterEqual(len(report["datasets"][0]["human_review_checklist"]), 5)
 
     def test_evaluation_scope_is_not_eligible_for_training(self):
@@ -84,6 +85,8 @@ class DatasetProvenanceTests(unittest.TestCase):
         report = audit_manifest(self.manifest)
         self.assertEqual(report["blocked_count"], 1)
         self.assertFalse(report["datasets"][0]["eligible_for_training"])
+        self.assertTrue(report["datasets"][0]["rights_review_still_required"])
+        self.assertEqual(report["datasets"][0]["rights_review_status"], "pending_human_review")
 
     def test_changed_file_is_blocked_by_hash_mismatch(self):
         self.write_manifest()
