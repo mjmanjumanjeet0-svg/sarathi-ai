@@ -89,6 +89,15 @@ python train.py --data sample_data.txt --steps 20 --batch-size 4 --seq-len 32
 
 A checkpoint is written to `sarathi_tiny.pt`. It stores model weights, optimizer state, training step, vocabulary/configuration, random-number-generator state, experiment metadata, and metrics for the latest training run.
 
+Export the latest checkpoint metadata and metrics as a portable, human-readable JSON experiment record:
+
+```bash
+python export_experiment_record.py --checkpoint sarathi_tiny.pt --output experiment_record.json
+```
+
+The record includes a SHA-256 fingerprint of the checkpoint, model configuration, tokenizer type, data fingerprints, runtime metadata, and the metrics for the latest run. Re-export after each training/resume run because the checkpoint and its latest-run metrics change. The exporter atomically replaces the chosen JSON output file; keep a separate output filename for each run if you want an archive. It loads a PyTorch checkpoint, so use only checkpoints created locally by this project's `train.py`; never process untrusted checkpoint files. The JSON record improves experiment traceability but does not certify data rights, training quality, factuality, or model capability.
+
+
 To continue training from that checkpoint, keep the same training corpus, vocabulary, and sequence length, then set a larger **total target** step count:
 
 ```bash
