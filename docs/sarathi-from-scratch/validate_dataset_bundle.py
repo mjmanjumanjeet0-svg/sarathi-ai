@@ -11,6 +11,7 @@ from typing import Any
 
 from audit_dataset_provenance import audit_manifest
 from audit_multilingual_splits import audit_language, load_manifest as load_split_manifest
+from audit_text_quality import audit_text_file
 
 
 SPLITS = (
@@ -56,7 +57,9 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
                 result["eligible_for_training"] if required_scope == "model_training"
                 else result["eligible_for_evaluation"]
             )
-            ok = bool(eligible and scope_ok)
+            quality = audit_text_file(split_manifest_path.parent / language[file_key])
+            quality_ok = quality["status"] == "passed"
+            ok = bool(eligible and scope_ok and quality_ok)
             checks.append({
                 "split": split_name,
                 "dataset_id": dataset_id,
@@ -64,7 +67,12 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
                 "approval_status": result["approval_status"],
                 "hash_matches": result["hash_matches"],
                 "eligible": ok,
-                "reason": result["reason"] if not ok else "approved_hash_and_manifest_match",
+                "quality": quality,
+                "reason": (
+                    result["reason"] if not (eligible and scope_ok)
+                    else "text_quality_review_required" if not quality_ok
+                    else "approved_hash_and_manifest_match"
+                ),
             })
             if not ok:
                 blocked.append(dataset_id)
@@ -94,7 +102,8 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
         "languages": language_results,
         "limitations": [
             "A passing report verifies manifest consistency, file hashes, split structure, and recorded approvals only.",
-            "It does not prove copyright ownership, license interpretation, language quality, factuality, or absence of paraphrased duplicates.",
+            "Basic text checks do not identify language, judge grammar, factuality, or semantic quality.",
+            "It does not prove copyright ownership, license interpretation, or absence of paraphrased duplicates.",
             "A human rights-holder review and fluent language review remain mandatory.",
             "Readiness is not evidence that model training has run or that a checkpoint exists.",
         ],
