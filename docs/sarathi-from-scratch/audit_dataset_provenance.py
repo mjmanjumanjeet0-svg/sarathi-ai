@@ -117,6 +117,15 @@ def inspect_dataset(entry: dict[str, Any], base: Path) -> dict[str, Any]:
         "approval_status": approval_state,
         "rights_basis": entry["rights_basis"],
         "approval_scope": scope,
+        "human_review_checklist": [
+            "Confirm the source publisher and the right to provide this exact material.",
+            "Read the exact license or written permission; do not rely on the license label alone.",
+            "Confirm that the terms explicitly allow the intended model-training or evaluation use.",
+            "Check attribution, redistribution, commercial-use, and derivative-work conditions.",
+            "Screen for personal, confidential, sensitive, or otherwise restricted information.",
+            "Record the reviewer, review date, evidence reference, and permitted scope.",
+        ],
+        "rights_review_still_required": True,
         "eligible_for_training": eligible_for_training,
         "eligible_for_evaluation": eligible_for_evaluation,
         "reason": (
