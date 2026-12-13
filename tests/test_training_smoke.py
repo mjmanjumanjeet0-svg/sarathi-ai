@@ -77,6 +77,25 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
                     "adjudication_reference": "synthetic-ci-adjudication"
                 }]
             }, ensure_ascii=False), encoding="utf-8")
+            candidate_inventory = base / "candidate-inventory.json"
+            candidate_inventory.write_text(json.dumps({
+                "schema_version": 1,
+                "record_type": "sarathi_test_contamination_candidate_inventory",
+                "status": "complete",
+                "test_set_revision": "synthetic-test-v1",
+                "source_set_revision": "synthetic-train-validation-v1",
+                "discovery_method": "synthetic CI fixture only",
+                "discovery_run_reference": "synthetic-ci-discovery",
+                "candidate_pairs": [{
+                    "review_id": "synthetic-fixture-review",
+                    "test_case_ref": "synthetic-test-case",
+                    "test_language_id": "hi",
+                    "candidate_source_ref": "synthetic-train-fixture",
+                    "source_language_id": "hi",
+                    "source_split": "train",
+                    "review_type": "semantic"
+                }]
+            }, ensure_ascii=False), encoding="utf-8")
             manifest = base / "provenance.json"
             manifest.write_text(json.dumps({"schema_version": 1, "datasets": entries},
                                             ensure_ascii=False), encoding="utf-8")
@@ -103,6 +122,7 @@ train.main()
                 "--train", str(train_path), "--validation", str(validation_path),
                 "--provenance-manifest", str(manifest),
                 "--contamination-review-register", str(review_register),
+                "--contamination-candidate-inventory", str(candidate_inventory),
                 "--train-dataset-id", "fixture-train",
                 "--validation-dataset-id", "fixture-validation",
                 "--seq-len", "4", "--batch-size", "2", "--eval-batches", "1",
