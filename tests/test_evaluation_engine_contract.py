@@ -22,6 +22,12 @@ class EvaluationEngineContractTests(unittest.TestCase):
         self.assertIn('split_entry.get("test_dataset_id") != args.test_dataset_id', self.source)
         self.assertIn('split_entry["test_file"]', self.source)
         self.assertIn("declared != test_path", self.source)
+    def test_report_records_checkpoint_and_manifest_sha256(self):
+        self.assertIn("checkpoint_sha256", self.source)
+        self.assertIn("provenance_manifest_sha256", self.source)
+        self.assertIn("splits_manifest_sha256", self.source)
+        self.assertIn("checkpoint_raw = checkpoint_path.read_bytes()", self.source)
+        self.assertIn("missing_fields", self.source)
     def test_metrics_are_inference_only(self):
         self.assertIn('"optimizer_updates": 0', self.source)
         self.assertIn('"test_data_used_for_training": False', self.source)
