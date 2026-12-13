@@ -1,0 +1,169 @@
+"""Audit dataset provenance and human approval before Sarathi training.
+
+This tool checks metadata completeness and file integrity. It does not verify
+copyright ownership, interpret licenses, or replace legal/human review.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+from datetime import date
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+REQUIRED_FIELDS = (
+    "dataset_id", "language_id", "language_name", "source_title", "publisher",
+    "source_url", "license_id", "license_url", "rights_basis", "collected_on",
+    "file", "sha256", "approval",
+)
+RIGHTS_BASES = {"open_license", "explicit_permission", "public_domain", "other_reviewed"}
+APPROVAL_STATES = {"pending", "approved", "rejected"}
+
+
+def is_https_url(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    parsed = urlparse(value)
+    return parsed.scheme == "https" and bool(parsed.netloc)
+
+
+def load_manifest(path: Path) -> list[dict[str, Any]]:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Cannot read provenance manifest: {exc}") from exc
+    if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+        raise ValueError("Manifest must be an object with schema_version 1.")
+    entries = payload.get("datasets")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("Manifest datasets must be a non-empty array.")
+    seen: set[str] = set()
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            raise ValueError(f"Dataset entry {index} must be an object.")
+        missing = [field for field in REQUIRED_FIELDS if field not in entry]
+        if missing:
+            raise ValueError(f"Dataset entry {index} missing fields: {', '.join(missing)}")
+        dataset_id = entry["dataset_id"]
+        if not isinstance(dataset_id, str) or not dataset_id.strip():
+            raise ValueError(f"Dataset entry {index} has invalid dataset_id.")
+        if dataset_id in seen:
+            raise ValueError(f"Duplicate dataset_id: {dataset_id}")
+        seen.add(dataset_id)
+        for field in REQUIRED_FIELDS[:-1]:
+            if not isinstance(entry[field], str) or not entry[field].strip():
+                raise ValueError(f"{dataset_id}: {field} must be a non-empty string.")
+        if not is_https_url(entry["source_url"]) or not is_https_url(entry["license_url"]):
+            raise ValueError(f"{dataset_id}: source_url and license_url must use HTTPS.")
+        if entry["rights_basis"] not in RIGHTS_BASES:
+            raise ValueError(f"{dataset_id}: unsupported rights_basis.")
+        if not SHA256_RE.fullmatch(entry["sha256"]):
+            raise ValueError(f"{dataset_id}: sha256 must be 64 lowercase hexadecimal characters.")
+        try:
+            date.fromisoformat(entry["collected_on"])
+        except ValueError as exc:
+            raise ValueError(f"{dataset_id}: collected_on must be YYYY-MM-DD.") from exc
+        approval = entry["approval"]
+        if not isinstance(approval, dict) or approval.get("status") not in APPROVAL_STATES:
+            raise ValueError(f"{dataset_id}: approval.status must be pending, approved, or rejected.")
+        if approval["status"] == "approved":
+            for key in ("reviewer", "reviewed_on", "evidence_reference", "scope"):
+                if not isinstance(approval.get(key), str) or not approval[key].strip():
+                    raise ValueError(f"{dataset_id}: approved entry requires approval.{key}.")
+            if approval["scope"] != "model_training":
+                raise ValueError(f"{dataset_id}: approval scope must be model_training.")
+            try:
+                date.fromisoformat(approval["reviewed_on"])
+            except ValueError as exc:
+                raise ValueError(f"{dataset_id}: approval.reviewed_on must be YYYY-MM-DD.") from exc
+    return entries
+
+
+def inspect_dataset(entry: dict[str, Any], base: Path) -> dict[str, Any]:
+    dataset_id = entry["dataset_id"]
+    path = (base / entry["file"]).resolve()
+    try:
+        path.relative_to(base.resolve())
+    except ValueError as exc:
+        raise ValueError(f"{dataset_id}: dataset file path escapes manifest directory.") from exc
+    if not path.is_file():
+        raise ValueError(f"{dataset_id}: dataset file does not exist: {entry['file']}")
+    raw = path.read_bytes()
+    if not raw.strip():
+        raise ValueError(f"{dataset_id}: dataset file is empty.")
+    try:
+        raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{dataset_id}: dataset file must be UTF-8.") from exc
+    actual_hash = hashlib.sha256(raw).hexdigest()
+    hash_matches = actual_hash == entry["sha256"]
+    approval_state = entry["approval"]["status"]
+    eligible = hash_matches and approval_state == "approved"
+    return {
+        "dataset_id": dataset_id,
+        "language_id": entry["language_id"],
+        "file": entry["file"],
+        "expected_sha256": entry["sha256"],
+        "actual_sha256": actual_hash,
+        "hash_matches": hash_matches,
+        "approval_status": approval_state,
+        "rights_basis": entry["rights_basis"],
+        "eligible_for_training": eligible,
+        "reason": (
+            "approved_metadata_and_hash_match" if eligible
+            else "content_hash_mismatch" if not hash_matches
+            else "human_rights_review_not_approved"
+        ),
+    }
+
+
+def audit_manifest(manifest_path: Path) -> dict[str, Any]:
+    entries = load_manifest(manifest_path)
+    results = [inspect_dataset(entry, manifest_path.resolve().parent) for entry in entries]
+    eligible = [item["dataset_id"] for item in results if item["eligible_for_training"]]
+    blocked = [item["dataset_id"] for item in results if not item["eligible_for_training"]]
+    return {
+        "schema_version": 1,
+        "report_type": "sarathi_dataset_provenance_audit",
+        "manifest": manifest_path.name,
+        "dataset_count": len(results),
+        "eligible_count": len(eligible),
+        "blocked_count": len(blocked),
+        "eligible_dataset_ids": eligible,
+        "blocked_dataset_ids": blocked,
+        "datasets": results,
+        "limitations": [
+            "A matching SHA-256 proves file integrity against the manifest, not ownership or license validity.",
+            "An approved status records a human review assertion; it is not independent legal verification.",
+            "Verify source terms, attribution, redistribution, commercial-use, and model-training rights separately.",
+            "Do not train on pending, rejected, private, or unlicensed data.",
+        ],
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", required=True, help="Versioned JSON provenance manifest")
+    parser.add_argument("--output", help="Optional JSON report path")
+    parser.add_argument("--require-all-approved", action="store_true",
+                        help="Exit nonzero if any dataset is blocked")
+    args = parser.parse_args()
+    manifest_path = Path(args.manifest).resolve()
+    try:
+        report = audit_manifest(manifest_path)
+    except ValueError as exc:
+        parser.error(str(exc))
+    rendered = json.dumps(report, ensure_ascii=False, indent=2)
+    print(rendered)
+    if args.output:
+        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+    if args.require_all_approved and report["blocked_count"]:
+        raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    main()
