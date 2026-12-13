@@ -197,12 +197,16 @@ Evaluate an untouched test corpus only after training:
 python docs/sarathi-from-scratch/evaluate_test.py \\
   --checkpoint /path/to/sarathi-tiny-checkpoint.pt \\
   --manifest /path/to/provenance.json \\
+  --splits-manifest /path/to/splits.json \\
   --test-dataset-id hindi-test-v1 \\
   --test /path/to/permissioned-test.txt
 ```
 
-The test manifest entry must be approved with `model_evaluation` scope. This
-script performs inference only and does not update model weights or fit a tokenizer.
+The test manifest entry must be approved with `model_evaluation` scope. The
+evaluator also requires the integrated split/provenance readiness gate to pass for
+that language, checks the exact test dataset ID and file against the split manifest,
+and blocks evaluation when split leakage or basic text-quality issues remain.
+It performs inference only and does not update model weights or fit a tokenizer.
 
 ## Dataset collection plan
 
