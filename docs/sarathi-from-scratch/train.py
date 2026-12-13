@@ -7,6 +7,7 @@ a production assistant or a claim of frontier-model capability.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -154,7 +155,7 @@ def main() -> None:
     if train_path.resolve() == validation_path.resolve():
         parser.error("training and validation files must be different files")
     train_text, validation_text = read_text(train_path), read_text(validation_path)
-
+    data_hashes = {\n        "train_sha256": hashlib.sha256(train_path.read_bytes()).hexdigest(),\n        "validation_sha256": hashlib.sha256(validation_path.read_bytes()).hexdigest(),\n    }\n
     device = torch.device(
         "cuda" if args.device == "auto" and torch.cuda.is_available()
         else "cpu" if args.device == "auto" else args.device
@@ -198,6 +199,9 @@ def main() -> None:
         checkpoint = torch.load(args.resume, map_location=device, weights_only=False)
         if checkpoint.get("config") != config:
             parser.error("resume checkpoint model config does not match current arguments")
+        previous_hashes = checkpoint.get("training", {}).get("data_hashes")
+        if previous_hashes != data_hashes:
+            parser.error("resume checkpoint data hashes do not match the current train/validation files")
         if checkpoint.get("vocab") != vocab or checkpoint.get("tokenizer_type") != args.tokenizer:
             parser.error("resume checkpoint tokenizer/vocabulary does not match current training data")
         if checkpoint.get("tokenizer_data") != (
@@ -260,6 +264,7 @@ def main() -> None:
                     "validation_file": validation_path.name,
                     "train_tokens": len(train_ids),
                     "validation_tokens": len(validation_ids),
+                    "data_hashes": data_hashes,
                     "device": str(device),
                     "learning_rate": args.learning_rate,
                     "grad_clip": args.grad_clip,
