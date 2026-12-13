@@ -83,6 +83,8 @@ class DatasetBundleTests(unittest.TestCase):
     def test_consistent_approved_bundle_is_ready(self):
         report = validate_bundle(self.split_path, self.provenance_path)
         self.assertTrue(report["ready"])
+        self.assertTrue(report["languages"][0]["training_ready"])
+        self.assertTrue(report["languages"][0]["evaluation_ready"])
         self.assertEqual(report["language_count"], 1)
         self.assertEqual(report["dataset_records_used"], 3)
         self.assertEqual(report["blocked_count"], 0)
@@ -97,6 +99,8 @@ class DatasetBundleTests(unittest.TestCase):
         self.write_manifests(test_scope="model_training")
         report = validate_bundle(self.split_path, self.provenance_path)
         self.assertFalse(report["ready"])
+        self.assertTrue(report["languages"][0]["training_ready"])
+        self.assertFalse(report["languages"][0]["evaluation_ready"])
         test_check = report["languages"][0]["provenance_checks"][2]
         self.assertFalse(test_check["eligible"])
 
