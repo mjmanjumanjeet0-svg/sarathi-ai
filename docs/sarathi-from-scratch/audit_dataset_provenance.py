@@ -83,7 +83,7 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
                 raise ValueError(f"{dataset_id}: {field} must not contain leading or trailing whitespace.")
         if not is_https_url(entry["source_url"]) or not is_https_url(entry["license_url"]):
             raise ValueError(f"{dataset_id}: source_url and license_url must use HTTPS.")
-        if entry["rights_basis"] not in RIGHTS_BASES:
+        if not isinstance(entry["rights_basis"], str) or entry["rights_basis"] not in RIGHTS_BASES:
             raise ValueError(f"{dataset_id}: unsupported rights_basis.")
         if not SHA256_RE.fullmatch(entry["sha256"]):
             raise ValueError(f"{dataset_id}: sha256 must be 64 lowercase hexadecimal characters.")
@@ -106,12 +106,12 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
                 raise ValueError(
                     f"{dataset_id}: unsupported approval fields: {', '.join(unexpected_approval)}"
                 )
-        if not isinstance(approval, dict) or approval.get("status") not in APPROVAL_STATES:
+        if not isinstance(approval, dict) or not isinstance(approval.get("status"), str) or approval.get("status") not in APPROVAL_STATES:
             raise ValueError(f"{dataset_id}: approval.status must be pending, approved, or rejected.")
         for key in ("reviewer", "evidence_reference"):
             if key in approval and (not isinstance(approval[key], str) or not approval[key].strip()):
                 raise ValueError(f"{dataset_id}: approval.{key} must be a non-empty string when provided.")
-        if "scope" in approval and approval["scope"] not in APPROVAL_SCOPES:
+        if "scope" in approval and (not isinstance(approval["scope"], str) or approval["scope"] not in APPROVAL_SCOPES):
             raise ValueError(f"{dataset_id}: approval.scope must be model_training or model_evaluation.")
         if "reviewed_on" in approval and not valid_iso_date(approval["reviewed_on"]):
             raise ValueError(f"{dataset_id}: approval.reviewed_on must be YYYY-MM-DD.")
@@ -134,12 +134,12 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
                         f"{dataset_id}: unsupported language_review fields: "
                         f"{', '.join(unexpected_review)}"
                     )
-            if not isinstance(language_review, dict) or language_review.get("status") not in APPROVAL_STATES:
+            if not isinstance(language_review, dict) or not isinstance(language_review.get("status"), str) or language_review.get("status") not in APPROVAL_STATES:
                 raise ValueError(f"{dataset_id}: language_review.status must be pending, approved, or rejected.")
             for key in ("reviewer", "evidence_reference"):
                 if key in language_review and (not isinstance(language_review[key], str) or not language_review[key].strip()):
                     raise ValueError(f"{dataset_id}: language_review.{key} must be a non-empty string when provided.")
-            if "scope" in language_review and language_review["scope"] not in APPROVAL_SCOPES:
+            if "scope" in language_review and (not isinstance(language_review["scope"], str) or language_review["scope"] not in APPROVAL_SCOPES):
                 raise ValueError(f"{dataset_id}: language_review.scope must be model_training or model_evaluation.")
             if "reviewed_on" in language_review and not valid_iso_date(language_review["reviewed_on"]):
                 raise ValueError(f"{dataset_id}: language_review.reviewed_on must be YYYY-MM-DD.")
