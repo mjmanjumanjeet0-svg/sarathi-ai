@@ -66,9 +66,24 @@ def load_registry(path: Path) -> dict[str, Any]:
     for entry in registry["entries"]:
         if not isinstance(entry, dict) or not isinstance(entry.get("model_id"), str):
             raise ValueError("Registry contains a malformed entry.")
-        if entry["model_id"] in seen:
+        model_id = entry["model_id"]
+        if not re.fullmatch(r"sarathi-step-[1-9][0-9]*-[0-9a-f]{12}", model_id):
+            raise ValueError("Registry contains an invalid model ID.")
+        if model_id in seen:
             raise ValueError("Registry contains duplicate model IDs.")
-        seen.add(entry["model_id"])
+        seen.add(model_id)
+        if entry.get("status") != "experimental":
+            raise ValueError("Registry entries must remain experimental until a separate release review.")
+        step = entry.get("step")
+        if isinstance(step, bool) or not isinstance(step, int) or step < 1:
+            raise ValueError("Registry entry step must be a positive integer.")
+        if entry.get("model_id") != f"sarathi-step-{step}-{str(entry.get('checkpoint_sha256', ''))[:12]}":
+            raise ValueError("Registry model ID does not match its step and checkpoint fingerprint.")
+        digest = entry.get("checkpoint_sha256")
+        if not isinstance(digest, str) or not HEX64.fullmatch(digest):
+            raise ValueError("Registry entry has an invalid checkpoint SHA-256.")
+        if entry.get("tokenizer_type") not in ("word", "bpe"):
+            raise ValueError("Registry entry has an invalid tokenizer type.")
     return registry
 
 
