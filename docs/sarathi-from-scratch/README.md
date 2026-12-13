@@ -413,7 +413,7 @@ python docs/sarathi-from-scratch/discover_embedding_contamination_candidates.py 
   --lexical-inventory /path/to/private-candidate-inventory.json \\
   --embeddings /path/to/private-embeddings.json \\
   --output /path/to/private-augmented-inventory.json \\
-  --cosine-threshold 0.82
+  --cosine-threshold 0.82 --max-comparisons 2000000
 ```
 
 The script checks that both split revisions match, vectors have one consistent
