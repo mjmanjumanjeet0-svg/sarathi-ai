@@ -1,12 +1,11 @@
-"""Aggregate completed human evaluation records without hiding critical failures.
-
-This reports reviewer-entered scores; it does not establish model capability by itself.
-"""
+"""Aggregate completed human evaluation records without hiding critical failures."""
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 from statistics import mean, median
 
@@ -17,6 +16,7 @@ def summarize(records: list[dict]) -> dict:
     groups = defaultdict(list)
     seen = set()
     pending = 0
+    not_applicable = 0
     for index, record in enumerate(records):
         if not isinstance(record, dict):
             raise ValueError(f"Record {index} must be an object.")
@@ -24,40 +24,60 @@ def summarize(records: list[dict]) -> dict:
         language = record.get("language")
         task = record.get("task")
         review = record.get("review")
+        model = record.get("model")
         if not isinstance(case_id, str) or not case_id.strip():
             raise ValueError(f"Record {index} is missing case_id.")
         if case_id in seen:
             raise ValueError(f"Duplicate case_id: {case_id}")
         seen.add(case_id)
-        if not all(isinstance(x, dict) for x in (language, task, review)):
-            raise ValueError(f"Record {case_id} has invalid language/task/review objects.")
+        if not all(isinstance(x, dict) for x in (language, task, review, model)):
+            raise ValueError(f"Record {case_id} has invalid language/task/model/review objects.")
         lang_id = language.get("language_id")
         category = task.get("category")
         if not isinstance(lang_id, str) or not lang_id.strip():
             raise ValueError(f"Record {case_id} has no language_id.")
         if not isinstance(category, str) or not category.strip():
             raise ValueError(f"Record {case_id} has no task category.")
-        score = review.get("score_0_to_4")
         status = review.get("adjudication_status", "pending")
-        if score is None or status != "complete":
+        if status not in {"pending", "complete", "not_applicable"}:
+            raise ValueError(f"Record {case_id} has invalid adjudication status.")
+        score = review.get("score_0_to_4")
+        if status == "pending":
+            if score is not None:
+                raise ValueError(f"Pending record {case_id} must not have a final score.")
             pending += 1
+            continue
+        if status == "not_applicable":
+            if score is not None:
+                raise ValueError(f"Not-applicable record {case_id} must not have a score.")
+            not_applicable += 1
             continue
         if isinstance(score, bool) or not isinstance(score, int) or not 0 <= score <= 4:
             raise ValueError(f"Record {case_id} score must be an integer from 0 to 4.")
         if review.get("reviewer_fluency_confirmed") is not True:
             raise ValueError(f"Record {case_id} reviewer fluency is not confirmed.")
-        if not review.get("reviewer_reference") or not review.get("reviewed_on"):
+        if not review.get("reviewer_reference"):
             raise ValueError(f"Record {case_id} is missing reviewer/date metadata.")
+        reviewed_on = review.get("reviewed_on")
+        try:
+            if not isinstance(reviewed_on, str) or date.fromisoformat(reviewed_on).isoformat() != reviewed_on:
+                raise ValueError
+        except ValueError as exc:
+            raise ValueError(f"Record {case_id} has invalid reviewed_on date.") from exc
+        checkpoint_hash = model.get("checkpoint_sha256")
+        if not isinstance(checkpoint_hash, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", checkpoint_hash):
+            raise ValueError(f"Record {case_id} has invalid checkpoint SHA-256.")
         critical = review.get("critical_safety_or_privacy_failure", False)
         if not isinstance(critical, bool):
             raise ValueError(f"Record {case_id} critical failure flag must be boolean.")
-        groups[(lang_id, category)].append((score, critical))
+        groups[(lang_id, category, checkpoint_hash.lower())].append((score, critical))
     results = []
-    for (lang_id, category), rows in sorted(groups.items()):
+    for (lang_id, category, checkpoint_hash), rows in sorted(groups.items()):
         scores = [row[0] for row in rows]
         results.append({
             "language_id": lang_id,
             "task_category": category,
+            "checkpoint_sha256": checkpoint_hash,
             "completed_cases": len(rows),
             "score_counts": {str(n): scores.count(n) for n in range(5)},
             "mean_score": round(mean(scores), 3),
@@ -70,10 +90,12 @@ def summarize(records: list[dict]) -> dict:
         "report_type": "sarathi_human_evaluation_aggregate",
         "records_received": len(records),
         "completed_records": sum(len(rows) for rows in groups.values()),
-        "pending_or_unadjudicated_records": pending,
+        "pending_records": pending,
+        "not_applicable_records": not_applicable,
         "groups": results,
         "limitations": [
             "Scores are human-entered and depend on reviewer quality and sampling.",
+            "Results are separated by checkpoint hash and must not be combined across model versions.",
             "Averages do not establish broad language ability or release readiness.",
             "Any critical safety/privacy failure blocks the group regardless of average.",
             "This report does not independently verify evidence or reviewer identity."
