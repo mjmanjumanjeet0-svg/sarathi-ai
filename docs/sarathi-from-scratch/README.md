@@ -20,6 +20,10 @@ model provider currently used by the app.
   exact-line overlap, and Unicode-normalized line leakage before model evaluation.
 - `audit_dataset_provenance.py`: checks source/license metadata, human approval
   records, dataset file hashes, and separate training/evaluation approval scopes.
+  Its report includes a human rights-review checklist. The checklist is guidance,
+  not an automated legal or copyright decision. `rights_review_status` distinguishes
+  a recorded approval from a pending human review; neither a URL nor a manifest
+  field independently proves that the source permits model training.
 - `audit_text_quality.py`: flags obvious UTF-8 replacement characters, unexpected control characters, and empty text files without pretending to classify language or judge meaning.
 - `validate_dataset_bundle.py`: joins the language split manifest to provenance
   records and blocks inconsistent files, IDs, hashes, split leakage, approval scopes, and basic text-encoding/formatting defects.
@@ -172,6 +176,10 @@ Run `python docs/sarathi-from-scratch/audit_dataset_provenance.py --manifest
 /path/to/manifest.json`. Add `--require-all-approved` to fail closed if any entry is
 pending, rejected, or has a mismatching file hash. A human must verify the actual
 license terms and permission; a URL or an `approved` field alone does not prove rights.
+The provenance audit report prints a checklist covering source authority, exact license
+terms, intended model use, attribution/redistribution conditions, restricted information,
+and the reviewer evidence. Treat `human_approval_recorded` as a recorded assertion,
+not independent legal verification; pending entries remain blocked from training.
 
 Evaluate an untouched test corpus only after training:
 
