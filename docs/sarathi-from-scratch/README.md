@@ -20,13 +20,15 @@ model provider currently used by the app.
   exact-line overlap, and Unicode-normalized line leakage before model evaluation.
 - `audit_dataset_provenance.py`: checks source/license metadata, human approval
   records, dataset file hashes, and separate training/evaluation approval scopes.
+- `validate_dataset_bundle.py`: joins the language split manifest to provenance
+  records and blocks inconsistent files, IDs, hashes, split leakage, or approval scopes.
 - `evaluate_test.py`: evaluates a trusted checkpoint on a separately approved,
   untouched test corpus and reports loss, perplexity, and unknown-token rate.
 - `inference_chat.py`: runs a local terminal text-generation demo from a trusted checkpoint; it is raw continuation, not an instruction-tuned chat assistant.
 
 ## Current status and limitations
 
-The architecture, tokenizer foundations, training script, and provenance auditor exist.
+The architecture, tokenizer foundations, training script, provenance auditor, and integrated dataset readiness gate exist.
 Their static/regression checks run in GitHub Actions. No reviewed training corpus,
 versioned dataset manifest, trained model checkpoint, or standalone inference service
 has been supplied or produced yet. The scripts are not proof that Sarathi has been trained.
@@ -44,6 +46,7 @@ From the repository root:
 python tests/test_multilingual_split_audit.py
 python tests/test_sarathi_tokenizers.py
 python tests/test_dataset_provenance.py
+python tests/test_dataset_bundle.py
 python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/audit_dataset_provenance.py docs/sarathi-from-scratch/evaluate_test.py
 ```
 
@@ -147,6 +150,22 @@ and a `model_training` or `model_evaluation` scope. Training/validation data req
 }
 ```
 
+Create a split manifest that links every language split to its exact provenance ID, then run the integrated readiness gate:
+
+```bash
+python docs/sarathi-from-scratch/validate_dataset_bundle.py \\
+  --splits-manifest /path/to/splits.json \\
+  --provenance-manifest /path/to/provenance.json \\
+  --output /path/to/readiness-report.json \\
+  --require-ready
+```
+
+Each language entry must include `train_dataset_id`, `validation_dataset_id`, and
+`test_dataset_id` alongside its three file paths. Training and validation records
+must be approved for `model_training`; the untouched test record must be approved
+for `model_evaluation`. The gate checks manifest consistency and split structure;
+it cannot grant rights or replace human review.
+
 Run `python docs/sarathi-from-scratch/audit_dataset_provenance.py --manifest
 /path/to/manifest.json`. Add `--require-all-approved` to fail closed if any entry is
 pending, rejected, or has a mismatching file hash. A human must verify the actual
@@ -167,7 +186,7 @@ script performs inference only and does not update model weights or fit a tokeni
 
 ## Required next stages
 
-1. Create a versioned dataset manifest and have a human review every source and its
+1. Create versioned split and provenance manifests, run the integrated readiness gate, and have a human review every source and its
    model-training rights before approving it.
 2. Use only permitted data. Keep train, validation, and untouched test splits separate;
    run the split auditor and provenance auditor before training.
