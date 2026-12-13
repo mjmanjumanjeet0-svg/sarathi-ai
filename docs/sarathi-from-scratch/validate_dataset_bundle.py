@@ -1,0 +1,124 @@
+"""Validate that multilingual split manifests and provenance records agree.
+
+This is a fail-closed readiness gate. It does not grant rights or replace human review.
+Each language entry must identify distinct train/validation/test dataset IDs.
+"""
+from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from audit_dataset_provenance import audit_manifest
+from audit_multilingual_splits import audit_language, load_manifest as load_split_manifest
+
+
+SPLITS = (
+    ("train", "train_file", "train_dataset_id", "model_training"),
+    ("validation", "validation_file", "validation_dataset_id", "model_training"),
+    ("test", "test_file", "test_dataset_id", "model_evaluation"),
+)
+
+
+def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -> dict[str, Any]:
+    split_manifest_path = split_manifest_path.resolve()
+    provenance_manifest_path = provenance_manifest_path.resolve()
+    languages = load_split_manifest(split_manifest_path)
+    provenance_report = audit_manifest(provenance_manifest_path)
+    provenance_payload = json.loads(provenance_manifest_path.read_text(encoding="utf-8"))
+    provenance_entries = {item["dataset_id"]: item for item in provenance_payload["datasets"]}
+    provenance_results = {item["dataset_id"]: item for item in provenance_report["datasets"]}
+    seen_dataset_ids: set[str] = set()
+    language_results = []
+    blocked: list[str] = []
+
+    for language in languages:
+        language_id = language["language_id"]
+        split_audit = audit_language(language, split_manifest_path.parent)
+        checks = []
+        for split_name, file_key, id_key, required_scope in SPLITS:
+            dataset_id = language.get(id_key)
+            if not isinstance(dataset_id, str) or not dataset_id.strip():
+                raise ValueError(f"{language_id}: missing required {id_key}.")
+            if dataset_id in seen_dataset_ids:
+                raise ValueError(f"Dataset ID reused across language splits: {dataset_id}.")
+            seen_dataset_ids.add(dataset_id)
+            entry = provenance_entries.get(dataset_id)
+            if entry is None:
+                raise ValueError(f"{language_id} {split_name}: unknown provenance dataset ID {dataset_id}.")
+            if entry["language_id"] != language_id:
+                raise ValueError(f"{dataset_id}: language_id does not match split manifest.")
+            if entry["file"] != language[file_key]:
+                raise ValueError(f"{dataset_id}: provenance file does not match {language_id} {split_name} file.")
+            result = provenance_results[dataset_id]
+            scope_ok = result["approval_scope"] == required_scope
+            eligible = (
+                result["eligible_for_training"] if required_scope == "model_training"
+                else result["eligible_for_evaluation"]
+            )
+            ok = bool(eligible and scope_ok)
+            checks.append({
+                "split": split_name,
+                "dataset_id": dataset_id,
+                "required_scope": required_scope,
+                "approval_status": result["approval_status"],
+                "hash_matches": result["hash_matches"],
+                "eligible": ok,
+                "reason": result["reason"] if not ok else "approved_hash_and_manifest_match",
+            })
+            if not ok:
+                blocked.append(dataset_id)
+
+        split_ok = split_audit["status"] == "structural_checks_passed"
+        if not split_ok:
+            blocked.append(f"{language_id}:split_leakage_or_duplicates")
+        language_results.append({
+            "language_id": language_id,
+            "language_name": language["language_name"],
+            "split_audit_status": split_audit["status"],
+            "split_warnings": split_audit["warnings"],
+            "provenance_checks": checks,
+            "ready": split_ok and all(check["eligible"] for check in checks),
+        })
+
+    unused_provenance_ids = sorted(set(provenance_entries) - seen_dataset_ids)
+    return {
+        "schema_version": 1,
+        "report_type": "sarathi_dataset_readiness",
+        "ready": not blocked and all(item["ready"] for item in language_results),
+        "language_count": len(language_results),
+        "dataset_records_used": len(seen_dataset_ids),
+        "blocked_count": len(blocked),
+        "blocked_items": sorted(set(blocked)),
+        "unused_provenance_dataset_ids": unused_provenance_ids,
+        "languages": language_results,
+        "limitations": [
+            "A passing report verifies manifest consistency, file hashes, split structure, and recorded approvals only.",
+            "It does not prove copyright ownership, license interpretation, language quality, factuality, or absence of paraphrased duplicates.",
+            "A human rights-holder review and fluent language review remain mandatory.",
+            "Readiness is not evidence that model training has run or that a checkpoint exists.",
+        ],
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--splits-manifest", required=True)
+    parser.add_argument("--provenance-manifest", required=True)
+    parser.add_argument("--output")
+    parser.add_argument("--require-ready", action="store_true")
+    args = parser.parse_args()
+    try:
+        report = validate_bundle(Path(args.splits_manifest), Path(args.provenance_manifest))
+    except (ValueError, OSError, KeyError, UnicodeError, json.JSONDecodeError) as exc:
+        parser.error(str(exc))
+    rendered = json.dumps(report, ensure_ascii=False, indent=2)
+    print(rendered)
+    if args.output:
+        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+    if args.require_ready and not report["ready"]:
+        raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    main()
