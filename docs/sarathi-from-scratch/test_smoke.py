@@ -39,6 +39,13 @@ def main() -> None:
     if "Sarathi human-rating tests passed." not in human_rating_check.stdout:
         raise AssertionError("Human-rating provenance tests did not pass.")
 
+    language_readiness_check = subprocess.run(
+        [sys.executable, str(ROOT / "test_language_readiness.py")],
+        cwd=ROOT, text=True, capture_output=True, check=True,
+    )
+    if "Sarathi language-readiness tests passed." not in language_readiness_check.stdout:
+        raise AssertionError("Language-readiness coverage tests did not pass.")
+
     invariant_check = subprocess.run(
         [sys.executable, str(ROOT / "test_model_invariants.py")],
         cwd=ROOT,
