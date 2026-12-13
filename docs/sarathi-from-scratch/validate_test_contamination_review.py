@@ -39,6 +39,10 @@ def load_register(path: Path) -> dict[str, Any]:
 
 
 def validate_register(data: dict[str, Any], expected_review_ids: set[str] | None = None) -> dict[str, Any]:
+    if data.get("schema_version") != 1 or data.get("record_type") != "sarathi_test_contamination_review":
+        raise ValueError("Unsupported review register schema or record_type.")
+    if data.get("status") != "completed":
+        raise ValueError("Review register status must be completed; template/pending registers cannot pass.")
     reviews = data.get("reviews")
     findings: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -84,7 +88,7 @@ def validate_register(data: dict[str, Any], expected_review_ids: set[str] | None
             if parsed_date.isoformat() != item["reviewed_on"]:
                 raise ValueError
         except ValueError:
-            findings.append({"review_id": label, "status": "blocked", "reason": "reviewed_on_must_be_YYYY_MM_DD"})
+            findings.append({"review_id": label, "status": "blocked", "reason": "reviewed_on_must_be_YYYY-MM-DD"})
             continue
 
         reviewers = item.get("reviewers")
