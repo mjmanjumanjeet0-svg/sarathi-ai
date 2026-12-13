@@ -15,9 +15,16 @@ from validate_dataset_bundle import validate_bundle
 
 def validate_report_output_path(output_path: str | Path, protected_paths: list[str | Path]) -> Path:
     destination = Path(output_path).resolve()
-    protected = {Path(item).resolve() for item in protected_paths}
-    if destination in protected:
-        raise ValueError("Evaluation report output must not overwrite checkpoint, test data, or input manifests.")
+    protected = [Path(item).resolve() for item in protected_paths]
+    for source in protected:
+        same_file = destination == source
+        if not same_file and destination.exists() and source.exists():
+            try:
+                same_file = destination.samefile(source)
+            except OSError:
+                same_file = False
+        if same_file:
+            raise ValueError("Evaluation report output must not overwrite checkpoint, test data, or input manifests.")
     return destination
 
 
@@ -68,7 +75,7 @@ def main() -> None:
         checkpoint_sha256 = hashlib.sha256(checkpoint_raw).hexdigest()
         if not checkpoint_raw:
             raise ValueError("Checkpoint file is empty.")
-        checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
         if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("config"), dict):
             raise ValueError("Invalid checkpoint structure.")
         required_checkpoint_fields = ("model_state", "vocab", "step", "tokenizer_type")
