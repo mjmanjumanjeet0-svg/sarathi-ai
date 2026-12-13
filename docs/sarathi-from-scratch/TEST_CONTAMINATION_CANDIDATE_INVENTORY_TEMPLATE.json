@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "record_type": "sarathi_test_contamination_candidate_inventory",
+  "status": "pending",
+  "test_set_revision": "exact-test-manifest-revision",
+  "source_set_revision": "exact-train-validation-manifest-revision",
+  "discovery_method": "describe reproducible exact, normalized, multilingual, translation, and semantic candidate-screening procedures",
+  "discovery_run_reference": "private-discovery-log-reference",
+  "candidate_pairs": [
+    {
+      "review_id": "stable-unique-review-id",
+      "test_case_ref": "private-test-case-reference",
+      "test_language_id": "hi",
+      "candidate_source_ref": "private-source-document-or-example-reference",
+      "source_language_id": "en",
+      "source_split": "train",
+      "review_type": "translation"
+    }
+  ]
+}
