@@ -74,6 +74,8 @@ def discover(manifest_path: Path, threshold: float = 0.8) -> dict[str, Any]:
     base = manifest_path.resolve().parent
     test_rows = []
     source_rows = []
+    test_revision_parts: list[bytes] = []
+    source_revision_parts: list[bytes] = []
     seen_languages = set()
     for entry in entries:
         if not isinstance(entry, dict):
@@ -94,8 +96,14 @@ def discover(manifest_path: Path, threshold: float = 0.8) -> dict[str, Any]:
             dataset_id = entry.get(f"{split}_dataset_id", f"{language}-{split}")
             if not isinstance(dataset_id, str) or not dataset_id.strip():
                 raise ValueError(f"{language} has invalid {split}_dataset_id.")
+            file_bytes = path.read_bytes()
             rows = [(language, split, dataset_id, number, text) for number, text in _read_lines(path)]
-            (test_rows if split == "test" else source_rows).extend(rows)
+            if split == "test":
+                test_rows.extend(rows)
+                test_revision_parts.append(language.encode("utf-8") + bytes([0]) + file_bytes)
+            else:
+                source_rows.extend(rows)
+                source_revision_parts.append(language.encode("utf-8") + bytes([0]) + split.encode("ascii") + bytes([0]) + file_bytes)
 
     candidates = []
     for test in test_rows:
@@ -136,8 +144,8 @@ def discover(manifest_path: Path, threshold: float = 0.8) -> dict[str, Any]:
         "schema_version": 1,
         "record_type": "sarathi_test_contamination_candidate_inventory",
         "status": "complete",
-        "test_set_revision": _sha(manifest_path.read_bytes()),
-        "source_set_revision": _sha(manifest_path.read_bytes()),
+        "test_set_revision": _sha(bytes([10]).join(test_revision_parts)),
+        "source_set_revision": _sha(bytes([10]).join(source_revision_parts)),
         "discovery_method": f"deterministic exact, NFC/whitespace, and same-language token-Jaccard scan; threshold={threshold}",
         "discovery_run_reference": "record-the-private-run-log-reference",
         "candidate_pairs": candidates,
