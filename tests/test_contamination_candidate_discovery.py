@@ -65,6 +65,12 @@ class CandidateDiscoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "escapes"):
                 DISCOVERY.discover(manifest)
 
+    def test_test_and_source_revisions_are_distinct_content_hashes(self):
+        report = self._run("held out example\n", "training source example\n")
+        self.assertRegex(report["test_set_revision"], r"^[0-9a-f]{64}$")
+        self.assertRegex(report["source_set_revision"], r"^[0-9a-f]{64}$")
+        self.assertNotEqual(report["test_set_revision"], report["source_set_revision"])
+
     def test_threshold_out_of_range_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "manifest.json"
