@@ -696,7 +696,7 @@ public class MainActivity extends Activity {
                             mainHandler.post(() -> {
                                 if (!currentUtteranceId.equals(activeSpeechUtteranceId)) return;
                                 activeSpeechUtteranceId = null;
-                                if (voiceConversationActive) notifyVoice("onSpeechComplete", "");
+                                notifyVoice("onSpeechComplete", "");
                             });
                         }
                         @Override public void onError(String utteranceId) {
