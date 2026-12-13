@@ -38,6 +38,63 @@ def load_register(path: Path) -> dict[str, Any]:
     return data
 
 
+def load_candidate_inventory(path: Path) -> dict[str, Any]:
+    """Load a declared candidate-pair inventory; this does not discover candidates."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Cannot read candidate inventory: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError("Candidate inventory must be a JSON object.")
+    if data.get("schema_version") != 1 or data.get("record_type") != "sarathi_test_contamination_candidate_inventory":
+        raise ValueError("Unsupported candidate inventory schema or record_type.")
+    if data.get("status") != "complete":
+        raise ValueError("Candidate inventory status must be complete; pending inventories cannot pass.")
+    for key in ("test_set_revision", "source_set_revision", "discovery_method", "discovery_run_reference"):
+        if not isinstance(data.get(key), str) or not data[key].strip():
+            raise ValueError(f"Candidate inventory requires non-empty {key}.")
+    pairs = data.get("candidate_pairs")
+    if not isinstance(pairs, list) or not pairs:
+        raise ValueError("Candidate inventory must contain at least one candidate pair.")
+    seen: set[str] = set()
+    required = ("review_id", "test_case_ref", "test_language_id", "candidate_source_ref",
+                "source_language_id", "source_split", "review_type")
+    for index, pair in enumerate(pairs):
+        if not isinstance(pair, dict):
+            raise ValueError(f"Candidate pair {index} must be an object.")
+        for key in required:
+            if not isinstance(pair.get(key), str) or not pair[key].strip():
+                raise ValueError(f"Candidate pair {index} requires non-empty {key}.")
+        if pair["review_id"] in seen:
+            raise ValueError(f"Duplicate candidate inventory review_id: {pair['review_id']}")
+        seen.add(pair["review_id"])
+        if pair["source_split"] not in {"train", "validation"}:
+            raise ValueError(f"Candidate pair {pair['review_id']} source_split must be train or validation.")
+        if pair["review_type"] not in {"paraphrase", "translation", "semantic", "preprocessing", "other"}:
+            raise ValueError(f"Candidate pair {pair['review_id']} has invalid review_type.")
+    return data
+
+
+def validate_inventory_coverage(inventory: dict[str, Any], register: dict[str, Any]) -> dict[str, Any]:
+    pairs = inventory["candidate_pairs"]
+    expected = {item["review_id"]: item for item in pairs}
+    actual = {item.get("review_id"): item for item in register.get("reviews", []) if isinstance(item, dict)}
+    missing = sorted(set(expected) - set(actual))
+    unexpected = sorted(set(actual) - set(expected))
+    mismatched = []
+    fields = ("test_case_ref", "test_language_id", "candidate_source_ref",
+              "source_language_id", "source_split", "review_type")
+    for review_id in sorted(set(expected) & set(actual)):
+        if any(expected[review_id].get(field) != actual[review_id].get(field) for field in fields):
+            mismatched.append(review_id)
+    return {"status": "blocked" if missing or unexpected or mismatched else "coverage_matches_inventory",
+            "inventory_pair_count": len(expected), "review_record_count": len(actual),
+            "missing_review_ids": missing, "unexpected_review_ids": unexpected,
+            "pair_mismatch_review_ids": mismatched,
+            "discovery_completeness_independently_verified": False}
+
+
+
 def validate_register(data: dict[str, Any], expected_review_ids: set[str] | None = None) -> dict[str, Any]:
     if data.get("schema_version") != 1 or data.get("record_type") != "sarathi_test_contamination_review":
         raise ValueError("Unsupported review register schema or record_type.")
@@ -145,9 +202,16 @@ def validate_register(data: dict[str, Any], expected_review_ids: set[str] | None
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--register", required=True)
+    parser.add_argument("--candidate-inventory", required=True)
     parser.add_argument("--output")
     args = parser.parse_args()
-    report = validate_register(load_register(Path(args.register)))
+    inventory = load_candidate_inventory(Path(args.candidate_inventory))
+    register = load_register(Path(args.register))
+    report = validate_register(register, {item["review_id"] for item in inventory["candidate_pairs"]})
+    coverage = validate_inventory_coverage(inventory, register)
+    report["candidate_inventory_coverage"] = coverage
+    if coverage["status"] != "coverage_matches_inventory":
+        report["status"] = "blocked"
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     if args.output:
         Path(args.output).write_text(rendered + "\n", encoding="utf-8")
