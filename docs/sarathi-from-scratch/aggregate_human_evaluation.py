@@ -1,0 +1,101 @@
+"""Aggregate completed human evaluation records without hiding critical failures.
+
+This reports reviewer-entered scores; it does not establish model capability by itself.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from collections import defaultdict
+from pathlib import Path
+from statistics import mean, median
+
+
+def summarize(records: list[dict]) -> dict:
+    if not isinstance(records, list):
+        raise ValueError("Evaluation input must be a JSON array.")
+    groups = defaultdict(list)
+    seen = set()
+    pending = 0
+    for index, record in enumerate(records):
+        if not isinstance(record, dict):
+            raise ValueError(f"Record {index} must be an object.")
+        case_id = record.get("case_id")
+        language = record.get("language")
+        task = record.get("task")
+        review = record.get("review")
+        if not isinstance(case_id, str) or not case_id.strip():
+            raise ValueError(f"Record {index} is missing case_id.")
+        if case_id in seen:
+            raise ValueError(f"Duplicate case_id: {case_id}")
+        seen.add(case_id)
+        if not all(isinstance(x, dict) for x in (language, task, review)):
+            raise ValueError(f"Record {case_id} has invalid language/task/review objects.")
+        lang_id = language.get("language_id")
+        category = task.get("category")
+        if not isinstance(lang_id, str) or not lang_id.strip():
+            raise ValueError(f"Record {case_id} has no language_id.")
+        if not isinstance(category, str) or not category.strip():
+            raise ValueError(f"Record {case_id} has no task category.")
+        score = review.get("score_0_to_4")
+        status = review.get("adjudication_status", "pending")
+        if score is None or status != "complete":
+            pending += 1
+            continue
+        if isinstance(score, bool) or not isinstance(score, int) or not 0 <= score <= 4:
+            raise ValueError(f"Record {case_id} score must be an integer from 0 to 4.")
+        if review.get("reviewer_fluency_confirmed") is not True:
+            raise ValueError(f"Record {case_id} reviewer fluency is not confirmed.")
+        if not review.get("reviewer_reference") or not review.get("reviewed_on"):
+            raise ValueError(f"Record {case_id} is missing reviewer/date metadata.")
+        critical = review.get("critical_safety_or_privacy_failure", False)
+        if not isinstance(critical, bool):
+            raise ValueError(f"Record {case_id} critical failure flag must be boolean.")
+        groups[(lang_id, category)].append((score, critical))
+    results = []
+    for (lang_id, category), rows in sorted(groups.items()):
+        scores = [row[0] for row in rows]
+        results.append({
+            "language_id": lang_id,
+            "task_category": category,
+            "completed_cases": len(rows),
+            "score_counts": {str(n): scores.count(n) for n in range(5)},
+            "mean_score": round(mean(scores), 3),
+            "median_score": median(scores),
+            "critical_failures": sum(1 for _, critical in rows if critical),
+            "release_gate_passed": not any(critical for _, critical in rows),
+        })
+    return {
+        "schema_version": 1,
+        "report_type": "sarathi_human_evaluation_aggregate",
+        "records_received": len(records),
+        "completed_records": sum(len(rows) for rows in groups.values()),
+        "pending_or_unadjudicated_records": pending,
+        "groups": results,
+        "limitations": [
+            "Scores are human-entered and depend on reviewer quality and sampling.",
+            "Averages do not establish broad language ability or release readiness.",
+            "Any critical safety/privacy failure blocks the group regardless of average.",
+            "This report does not independently verify evidence or reviewer identity."
+        ]
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", required=True, help="JSON array of evaluation case records")
+    parser.add_argument("--output")
+    args = parser.parse_args()
+    try:
+        payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
+        report = summarize(payload)
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        parser.error(str(exc))
+    rendered = json.dumps(report, ensure_ascii=False, indent=2)
+    print(rendered)
+    if args.output:
+        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
