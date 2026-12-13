@@ -1,0 +1,114 @@
+"""Tests for the integrated multilingual dataset readiness gate."""
+from __future__ import annotations
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+MODULE = Path(__file__).resolve().parents[1] / "docs" / "sarathi-from-scratch"
+sys.path.insert(0, str(MODULE))
+from validate_dataset_bundle import validate_bundle
+
+
+class DatasetBundleTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.base = Path(self.temp.name)
+        self.split_path = self.base / "splits.json"
+        self.provenance_path = self.base / "provenance.json"
+        self.files = {
+            "train.txt": "हिंदी ट्रेनिंग सामग्री एक\n",
+            "validation.txt": "हिंदी सत्यापन सामग्री दो\n",
+            "test.txt": "हिंदी अंतिम परीक्षा सामग्री तीन\n",
+        }
+        for name, value in self.files.items():
+            (self.base / name).write_text(value, encoding="utf-8")
+        self.ids = {
+            "train": "hi-train-v1",
+            "validation": "hi-validation-v1",
+            "test": "hi-test-v1",
+        }
+        self.write_manifests()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write_manifests(self, test_scope="model_evaluation", change_file=None):
+        split = [{
+            "language_id": "hi",
+            "language_name": "Hindi",
+            "train_file": "train.txt",
+            "validation_file": "validation.txt",
+            "test_file": "test.txt",
+            "train_dataset_id": self.ids["train"],
+            "validation_dataset_id": self.ids["validation"],
+            "test_dataset_id": self.ids["test"],
+        }]
+        entries = []
+        for split_name, file_name in (
+            ("train", "train.txt"), ("validation", "validation.txt"), ("test", "test.txt")
+        ):
+            actual_file = change_file if split_name == "test" and change_file else file_name
+            raw = (self.base / file_name).read_bytes()
+            scope = "model_training" if split_name != "test" else test_scope
+            entries.append({
+                "dataset_id": self.ids[split_name],
+                "language_id": "hi",
+                "language_name": "Hindi",
+                "source_title": "Reviewed sample source",
+                "publisher": "Rights holder",
+                "source_url": "https://example.org/dataset",
+                "license_id": "CC-BY-4.0",
+                "license_url": "https://creativecommons.org/licenses/by/4.0/",
+                "rights_basis": "open_license",
+                "collected_on": "2026-12-01",
+                "file": actual_file,
+                "sha256": hashlib.sha256(raw).hexdigest(),
+                "approval": {
+                    "status": "approved",
+                    "reviewer": "human-reviewer",
+                    "reviewed_on": "2026-12-02",
+                    "evidence_reference": "review-record",
+                    "scope": scope,
+                },
+            })
+        self.split_path.write_text(json.dumps(split, ensure_ascii=False), encoding="utf-8")
+        self.provenance_path.write_text(
+            json.dumps({"schema_version": 1, "datasets": entries}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+
+    def test_consistent_approved_bundle_is_ready(self):
+        report = validate_bundle(self.split_path, self.provenance_path)
+        self.assertTrue(report["ready"])
+        self.assertEqual(report["language_count"], 1)
+        self.assertEqual(report["dataset_records_used"], 3)
+        self.assertEqual(report["blocked_count"], 0)
+
+    def test_test_data_cannot_use_training_approval_scope(self):
+        self.write_manifests(test_scope="model_training")
+        report = validate_bundle(self.split_path, self.provenance_path)
+        self.assertFalse(report["ready"])
+        test_check = report["languages"][0]["provenance_checks"][2]
+        self.assertFalse(test_check["eligible"])
+
+    def test_manifest_path_mismatch_is_rejected(self):
+        self.write_manifests(change_file="train.txt")
+        payload = json.loads(self.split_path.read_text(encoding="utf-8"))
+        payload[0]["test_file"] = "train.txt"
+        self.split_path.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "provenance file does not match"):
+            validate_bundle(self.split_path, self.provenance_path)
+
+    def test_missing_dataset_id_is_rejected(self):
+        payload = json.loads(self.split_path.read_text(encoding="utf-8"))
+        del payload[0]["validation_dataset_id"]
+        self.split_path.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "missing required validation_dataset_id"):
+            validate_bundle(self.split_path, self.provenance_path)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
