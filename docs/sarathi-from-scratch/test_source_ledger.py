@@ -75,6 +75,35 @@ def main() -> None:
         else:
             raise AssertionError("Invalid date format was accepted.")
 
+        impossible_date = valid_row()
+        impossible_date["accessed_on"] = "2026-02-30"
+        write_ledger(path, [impossible_date])
+        try:
+            validate(path)
+        except ValueError as exc:
+            assert "real calendar date" in str(exc)
+        else:
+            raise AssertionError("Impossible calendar date was accepted.")
+
+        # A truncated CSV row must fail cleanly rather than raising AttributeError.
+        path.write_text(",".join(REQUIRED) + "\\nsrc-1\\n", encoding="utf-8")
+        try:
+            validate(path)
+        except ValueError as exc:
+            assert "must be non-empty text" in str(exc)
+        else:
+            raise AssertionError("Truncated CSV row was accepted.")
+
+        blank_notes = valid_row()
+        blank_notes["notes"] = ""
+        write_ledger(path, [blank_notes])
+        try:
+            validate(path)
+        except ValueError as exc:
+            assert "notes must be non-empty text" in str(exc)
+        else:
+            raise AssertionError("Blank notes field was accepted.")
+
     print("Sarathi source ledger tests passed.")
 
 
