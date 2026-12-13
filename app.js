@@ -19,6 +19,8 @@ const DEFAULT_SETTINGS = {
   assistantName: "सारथी"
 };
 
+let activeReplySpeakButton = null;
+
 const state = {
   chats: [],
   activeId: null,
@@ -62,6 +64,25 @@ function setStatus(message) {
   const element = $("status");
   if (element) element.textContent = message || "";
 }
+
+function resetReplySpeakButton() {
+  if (!activeReplySpeakButton) return;
+  activeReplySpeakButton.textContent = "🔊 जवाब सुनें";
+  activeReplySpeakButton.setAttribute("aria-label", "जवाब को फ़ोन पर सुनें");
+  activeReplySpeakButton.setAttribute("aria-pressed", "false");
+  activeReplySpeakButton = null;
+}
+
+function stopReplySpeech() {
+  if (window.SarathiNative?.stopSpeaking) window.SarathiNative.stopSpeaking();
+  else window.speechSynthesis?.cancel?.();
+  resetReplySpeakButton();
+}
+
+window.SarathiPlayback = {
+  complete: resetReplySpeakButton,
+  stop: stopReplySpeech
+};
 
 function getSettings() {
   const saved = loadJSON(SETTINGS_KEY, {});
@@ -776,13 +797,24 @@ function renderMessages() {
       speakButton.className = "speak-btn";
       speakButton.textContent = "🔊 जवाब सुनें";
       speakButton.setAttribute("aria-label", "जवाब को फ़ोन पर सुनें");
+      speakButton.setAttribute("aria-pressed", "false");
       speakButton.addEventListener("click", () => {
-        if (window.SarathiNative && typeof window.SarathiNative.speak === "function") {
-          window.SarathiNative.speak(String(message.content || ""));
-          setStatus("अगर फ़ोन में ऑफ़लाइन हिंदी आवाज़ उपलब्ध है, तो जवाब सुनाई देगा।");
-        } else {
-          setStatus("गोपनीयता के लिए ब्राउज़र की संभावित ऑनलाइन आवाज़ का इस्तेमाल नहीं किया गया।");
+        if (activeReplySpeakButton === speakButton) {
+          stopReplySpeech();
+          setStatus("जवाब पढ़ना बंद कर दिया गया है।");
+          return;
         }
+        if (!window.SarathiNative || typeof window.SarathiNative.speak !== "function") {
+          setStatus("फ़ोन की स्थानीय आवाज़ सुविधा अभी उपलब्ध नहीं है।");
+          return;
+        }
+        stopReplySpeech();
+        activeReplySpeakButton = speakButton;
+        speakButton.textContent = "⏹ आवाज़ बंद करें";
+        speakButton.setAttribute("aria-label", "जवाब पढ़ना बंद करें");
+        speakButton.setAttribute("aria-pressed", "true");
+        window.SarathiNative.speak(String(message.content || ""));
+        setStatus("जवाब पढ़ा जा रहा है। बंद करने के लिए यही बटन दबाएँ।");
       });
       content.appendChild(speakButton);
     }
