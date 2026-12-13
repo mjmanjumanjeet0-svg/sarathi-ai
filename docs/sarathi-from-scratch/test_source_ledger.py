@@ -86,7 +86,7 @@ def main() -> None:
             raise AssertionError("Impossible calendar date was accepted.")
 
         # A truncated CSV row must fail cleanly rather than raising AttributeError.
-        path.write_text(",".join(REQUIRED) + "\\nsrc-1\\n", encoding="utf-8")
+        path.write_text(",".join(REQUIRED) + "\nsrc-1\n", encoding="utf-8")
         try:
             validate(path)
         except ValueError as exc:
