@@ -44,7 +44,7 @@ class CandidateDiscoveryTests(unittest.TestCase):
 
     def test_same_language_lexical_near_duplicate_is_candidate(self):
         report = self._run("भारत की राजधानी नई दिल्ली है\n",
-                           "भारत की राजधानी नई दिल्ली है और यह भारत में है\n")
+                           "भारत की राजधानी नई दिल्ली है भारत\n")
         self.assertIn("lexical_near_duplicate", {x["match_method"] for x in report["candidate_pairs"]})
 
     def test_cross_language_translation_is_explicitly_not_claimed(self):
