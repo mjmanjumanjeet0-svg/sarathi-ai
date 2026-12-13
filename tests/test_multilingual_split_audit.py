@@ -96,6 +96,15 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         self.assertEqual(result["splits"]["train"]["duplicate_line_count"], 1)
         self.assertEqual(result["status"], "review_required")
 
+    def test_normalized_duplicate_lines_within_split_are_reported(self) -> None:
+        train = self.write("train.txt", "café\\n cafe\\u0301  \\n")
+        validation = self.write("validation.txt", "अलग पंक्ति\\n")
+        test = self.write("test.txt", "तीसरी पंक्ति\\n")
+        result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
+        self.assertEqual(result["splits"]["train"]["duplicate_line_count"], 0)
+        self.assertEqual(result["splits"]["train"]["normalized_duplicate_line_count"], 1)
+        self.assertEqual(result["status"], "review_required")
+
     def test_identical_split_content_is_rejected(self) -> None:
         train = self.write("train.txt", "same content\n")
         validation = self.write("validation.txt", "same content\n")
