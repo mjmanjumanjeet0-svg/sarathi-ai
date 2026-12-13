@@ -43,6 +43,15 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
     for index, item in enumerate(payload):
         if not isinstance(item, dict):
             raise ValueError(f"Entry {index} must be an object.")
+        allowed_fields = {
+            "language_id", "language_name", "train_file", "validation_file", "test_file",
+            "train_dataset_id", "validation_dataset_id", "test_dataset_id",
+        }
+        unexpected = sorted(set(item) - allowed_fields)
+        if unexpected:
+            raise ValueError(
+                f"Entry {index} has unsupported fields: {', '.join(unexpected)}"
+            )
         for key in ("language_id", "language_name", "train_file", "validation_file", "test_file"):
             if not isinstance(item.get(key), str) or not item[key].strip():
                 raise ValueError(f"Entry {index} requires non-empty {key}.")
