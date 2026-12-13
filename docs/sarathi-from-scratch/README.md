@@ -230,6 +230,23 @@ It performs inference only and does not update model weights or fit a tokenizer.
 
 See [DATASET_COLLECTION_PLAN.md](DATASET_COLLECTION_PLAN.md) for the phased multilingual intake, rights/privacy review, language-quality review, readiness gates, and release policy. It is a process plan, not evidence that any corpus has been approved or collected.
 
+
+## Non-approving local dataset inventory
+
+Before preparing manifests, use `inventory_dataset_files.py` to create a mechanical inventory of local UTF-8 `.txt` and `.jsonl` candidate files. It records relative paths, SHA-256 hashes, byte/line counts, and basic UTF-8 status. It does not download files, approve licenses, inspect personal-data risk, certify language quality, or mark anything eligible for training.
+
+Example:
+
+```bash
+python docs/sarathi-from-scratch/inventory_dataset_files.py \\
+  --root /path/to/candidate-data \\
+  --output /path/to/reports/dataset-inventory.json
+```
+
+Keep the report outside the scanned data directory. Every usable candidate remains `pending_human_review` until the separate rights/privacy and fluent-language reviews are completed and the provenance/split readiness gate passes. The inventory deliberately marks training approval as false.
+
+See [DATASET_CANDIDATE_REGISTER.md](DATASET_CANDIDATE_REGISTER.md) for the current research shortlist; it is not a list of approved corpora.
+
 ## Local inference HTTP API (integration prototype)
 
 A loopback-only JSON interface is available in `inference_server.py`. It loads one
