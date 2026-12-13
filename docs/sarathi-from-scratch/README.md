@@ -97,6 +97,18 @@ python export_experiment_record.py --checkpoint sarathi_tiny.pt --output experim
 
 The record includes a SHA-256 fingerprint of the checkpoint, model configuration, tokenizer type, data fingerprints, runtime metadata, and the metrics for the latest run. Re-export after each training/resume run because the checkpoint and its latest-run metrics change. The exporter atomically replaces the chosen JSON output file; keep a separate output filename for each run if you want an archive. It loads a PyTorch checkpoint, so use only checkpoints created locally by this project's `train.py`; never process untrusted checkpoint files. The JSON record improves experiment traceability but does not certify data rights, training quality, factuality, or model capability.
 
+## Local experimental model registry
+
+After exporting a checkpoint record, register it in a local JSON catalogue. The registry checks that the checkpoint's actual SHA-256 matches the exported record, rejects malformed step metadata and duplicate model IDs, and stores each entry with an explicit `experimental` status:
+
+```bash
+python model_registry.py register --registry model_registry.json --record experiment_record.json --checkpoint sarathi_tiny.pt
+python model_registry.py list --registry model_registry.json
+```
+
+The registry is an append-only-by-command local experiment index; it does not copy model weights, host a model, select a production model, or promote entries. Back up the JSON registry and checkpoint files together. Do not edit status to imply approval: any future release process must add independent held-out evaluation, human review, safety checks, and an explicit release decision. The registry is not integrated with the existing Sarathi app or Worker.
+
+
 
 To continue training from that checkpoint, keep the same training corpus, vocabulary, and sequence length, then set a larger **total target** step count:
 
