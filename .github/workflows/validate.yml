@@ -42,6 +42,7 @@ on:
       - "docs/sarathi-from-scratch/README.md"
       - "tests/test_sarathi_tokenizers.py"
       - "tests/test_training_engine_contract.py"
+      - "tests/test_evaluation_engine_contract.py"
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -94,6 +95,9 @@ jobs:
 
       - name: Test integrated dataset readiness gate
         run: python tests/test_dataset_bundle.py
+
+      - name: Test final evaluation engine contract
+        run: python tests/test_evaluation_engine_contract.py
 
       - name: Test human evaluation report aggregator
         run: python tests/test_human_evaluation_aggregate.py
