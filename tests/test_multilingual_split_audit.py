@@ -96,15 +96,6 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         self.assertEqual(result["splits"]["train"]["duplicate_line_count"], 1)
         self.assertEqual(result["status"], "review_required")
 
-    def test_normalized_duplicate_lines_within_split_are_reported(self) -> None:
-        train = self.write("train.txt", "café\\n cafe\\u0301  \\n")
-        validation = self.write("validation.txt", "अलग पंक्ति\\n")
-        test = self.write("test.txt", "तीसरी पंक्ति\\n")
-        result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
-        self.assertEqual(result["splits"]["train"]["duplicate_line_count"], 0)
-        self.assertEqual(result["splits"]["train"]["normalized_duplicate_line_count"], 1)
-        self.assertEqual(result["status"], "review_required")
-
     def test_identical_split_content_is_rejected(self) -> None:
         train = self.write("train.txt", "same content\n")
         validation = self.write("validation.txt", "same content\n")
@@ -191,14 +182,23 @@ class MultilingualSplitAuditTests(unittest.TestCase):
 
 
     def test_whitespace_normalized_overlap_is_detected(self) -> None:
-        train = self.write("train.txt", "यह   एक\\tसाझा पंक्ति है\\n")
-        validation = self.write("validation.txt", "यह एक साझा पंक्ति है\\n")
-        test = self.write("test.txt", "तीसरी अलग पंक्ति\\n")
+        train = self.write("train.txt", "यह   एक\tसाझा पंक्ति है\n")
+        validation = self.write("validation.txt", "यह एक साझा पंक्ति है\n")
+        test = self.write("test.txt", "तीसरी अलग पंक्ति\n")
         result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
         self.assertEqual(result["exact_line_overlap_counts"]["train_validation_exact_lines"], 0)
         self.assertEqual(result["normalized_line_overlap_counts"]["train_validation_normalized_lines"], 1)
         self.assertEqual(result["status"], "review_required")
 
+
+    def test_normalized_duplicate_lines_within_split_are_reported(self) -> None:
+        train = self.write("train.txt", "café\\n cafe\\u0301  \\n")
+        validation = self.write("validation.txt", "अलग पंक्ति\\n")
+        test = self.write("test.txt", "तीसरी पंक्ति\\n")
+        result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
+        self.assertEqual(result["splits"]["train"]["duplicate_line_count"], 0)
+        self.assertEqual(result["splits"]["train"]["normalized_duplicate_line_count"], 1)
+        self.assertEqual(result["status"], "review_required")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
