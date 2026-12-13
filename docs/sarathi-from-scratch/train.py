@@ -48,11 +48,16 @@ def verify_training_inputs(manifest_path: Path, train_path: Path, validation_pat
             raise ValueError(f"Dataset ID {dataset_id} is blocked by provenance audit: {audited['reason']}")
     if train_dataset_id == validation_dataset_id:
         raise ValueError("Training and validation must use distinct approved dataset IDs.")
+    expected_hashes = {
+        train_dataset_id: by_id[train_dataset_id]["sha256"],
+        validation_dataset_id: by_id[validation_dataset_id]["sha256"],
+    }
     return {
         "manifest": manifest_path.name,
         "train_dataset_id": train_dataset_id,
         "validation_dataset_id": validation_dataset_id,
         "eligible_dataset_count": report["eligible_count"],
+        "expected_sha256": expected_hashes,
     }
 
 
@@ -112,6 +117,18 @@ def read_text(path: Path) -> str:
     if not text.strip():
         raise ValueError(f"Dataset file is empty: {path}")
     return text
+
+
+def read_text_with_hash(path: Path) -> tuple[str, str]:
+    """Read and hash the same byte snapshot used for training."""
+    try:
+        raw = path.read_bytes()
+        text = raw.decode("utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"Cannot read UTF-8 dataset file {path}: {exc}") from exc
+    if not text.strip():
+        raise ValueError(f"Dataset file is empty: {path}")
+    return text, hashlib.sha256(raw).hexdigest()
 
 
 def make_tokenizer(train_text: str, tokenizer_type: str, min_frequency: int, bpe_merges: int):
@@ -238,14 +255,22 @@ def main() -> None:
         parser.error(f"Provenance gate blocked training: {exc}")
     if train_path.resolve() == validation_path.resolve():
         parser.error("training and validation files must be different files")
-    train_text, validation_text = read_text(train_path), read_text(validation_path)
+    train_text, train_loaded_hash = read_text_with_hash(train_path)
+    validation_text, validation_loaded_hash = read_text_with_hash(validation_path)
+    expected_hashes = provenance_summary["expected_sha256"]
+    if (train_loaded_hash != expected_hashes[args.train_dataset_id]
+            or validation_loaded_hash != expected_hashes[args.validation_dataset_id]):
+        parser.error(
+            "Dataset file changed after provenance validation; the loaded training "
+            "snapshot does not match the approved manifest hashes."
+        )
     try:
         split_integrity = verify_train_validation_separation(train_text, validation_text)
     except ValueError as exc:
         parser.error(str(exc))
     data_hashes = {
-        "train_sha256": hashlib.sha256(train_path.read_bytes()).hexdigest(),
-        "validation_sha256": hashlib.sha256(validation_path.read_bytes()).hexdigest(),
+        "train_sha256": train_loaded_hash,
+        "validation_sha256": validation_loaded_hash,
     }
 
     device = torch.device(
