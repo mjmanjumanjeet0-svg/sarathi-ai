@@ -44,6 +44,7 @@ on:
       - "docs/sarathi-from-scratch/README.md"
       - "docs/sarathi-from-scratch/benchmark_checkpoints.py"
       - "tests/test_benchmark_checkpoint_security.py"
+      - "tests/test_benchmark_checkpoints.py"
       - "tests/test_sarathi_tokenizers.py"
       - "tests/test_model_smoke.py"
       - "tests/test_inference_checkpoint_validation.py"
@@ -120,6 +121,9 @@ jobs:
 
       - name: Test safe benchmark checkpoint loading
         run: python tests/test_benchmark_checkpoint_security.py
+
+      - name: Test end-to-end checkpoint benchmarks
+        run: python tests/test_benchmark_checkpoints.py
 
       - name: Test loopback-only local inference API
         run: python tests/test_inference_server.py
