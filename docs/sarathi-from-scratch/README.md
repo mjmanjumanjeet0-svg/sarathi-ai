@@ -11,7 +11,9 @@ model provider currently used by the app.
   and a tied input/output embedding matrix.
 - `tokenizer.py`: deterministic Unicode word/punctuation tokenizer. Unicode letters,
   combining marks, and numbers stay together so Indic matras are not split off.
-- `subword_tokenizer.py`: small Unicode-code-point BPE trainer and encoder.\n- `train.py`: reproducible PyTorch training loop with separate train/validation data, gradient clipping, atomic checkpoints, and resume support.\n- `benchmark_checkpoints.py`: compares two locally created checkpoints on the same
+- `subword_tokenizer.py`: small Unicode-code-point BPE trainer and encoder.
+- `train.py`: reproducible PyTorch training loop with separate train/validation data, gradient clipping, atomic checkpoints, and resume support.
+- `benchmark_checkpoints.py`: compares two locally created checkpoints on the same
   held-out text. It is diagnostic only; loss and speed do not prove factuality,
   reasoning, safety, or general language ability.
 - `audit_multilingual_splits.py`: checks dataset split structure, file identity,
@@ -58,6 +60,9 @@ Word-tokenizer example:
 python docs/sarathi-from-scratch/train.py \
   --train /path/to/permissioned-train.txt \
   --validation /path/to/permissioned-validation.txt \
+  --provenance-manifest /path/to/provenance.json \
+  --train-dataset-id hindi-train-v1 \
+  --validation-dataset-id hindi-validation-v1 \
   --tokenizer word \
   --seq-len 64 --batch-size 4 --max-steps 200 \
   --output /path/to/sarathi-tiny-checkpoint.pt
@@ -74,12 +79,15 @@ tokenizer, and model dimensions:
 python docs/sarathi-from-scratch/train.py \
   --train /path/to/permissioned-train.txt \
   --validation /path/to/permissioned-validation.txt \
+  --provenance-manifest /path/to/provenance.json \
+  --train-dataset-id hindi-train-v1 \
+  --validation-dataset-id hindi-validation-v1 \
   --resume /path/to/sarathi-tiny-checkpoint.pt \
   --max-steps 400 \
   --output /path/to/sarathi-tiny-checkpoint.pt
 ```
 
-The provenance manifest must contain separately approved entries for both exact files; the trainer blocks pending/rejected entries, path mismatches, and hash mismatches. The requested `--max-steps` must be greater than the checkpoint step. Checkpoints
+The provenance manifest must contain separately approved entries for both exact files; the trainer blocks pending/rejected entries, path mismatches, and hash mismatches. The provenance manifest must contain separately approved entries for both exact files; the trainer blocks pending/rejected entries, path mismatches, and hash mismatches. The requested `--max-steps` must be greater than the checkpoint step. Checkpoints
 are written atomically at the configured log interval and at the final step. Resume
 files use PyTorch serialization; load only checkpoints you created or otherwise trust.
 Use a third, untouched test split for final evaluation. Do not place private, personal,
