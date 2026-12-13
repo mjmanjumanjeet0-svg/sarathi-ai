@@ -147,7 +147,6 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
             # Resume must preserve the exact BPE merges and vocabulary too.
             bpe_resume = subprocess.run(
                 bpe_command[:-4] + [
-                    "--tokenizer", "bpe", "--bpe-merges", "8",
                     "--resume", str(bpe_checkpoint), "--max-steps", "2",
                     "--output", str(bpe_checkpoint),
                 ],
