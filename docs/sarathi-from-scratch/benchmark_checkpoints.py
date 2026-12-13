@@ -6,6 +6,7 @@ directly comparable, and this benchmark does not measure factuality or reasoning
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import time
@@ -89,6 +90,8 @@ def benchmark(path: Path, text: str, device: torch.device, repeats: int):
     unknown_count = sum(token_id == 0 for token_id in ids)
     return {
         "checkpoint": path.name,
+        "checkpoint_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "evaluation_text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         "step": checkpoint.get("step"),
         "tokenizer": checkpoint.get("tokenizer_type", "word"),
         "parameter_count": params,
