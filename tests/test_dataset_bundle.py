@@ -231,6 +231,85 @@ class DatasetBundleTests(unittest.TestCase):
 
 
 
+    def test_cross_language_test_overlap_blocks_integrated_readiness(self):
+        hindi_test = (self.base / "test.txt").read_text(encoding="utf-8")
+        english_files = {
+            "en-train.txt": hindi_test,
+            "en-validation.txt": "English validation material unique\n",
+            "en-test.txt": "English held out material unique\n",
+        }
+        for name, value in english_files.items():
+            (self.base / name).write_text(value, encoding="utf-8")
+
+        split_payload = json.loads(self.split_path.read_text(encoding="utf-8"))
+        split_payload.append({
+            "language_id": "en",
+            "language_name": "English",
+            "train_file": "en-train.txt",
+            "validation_file": "en-validation.txt",
+            "test_file": "en-test.txt",
+            "train_dataset_id": "en-train-v1",
+            "validation_dataset_id": "en-validation-v1",
+            "test_dataset_id": "en-test-v1",
+        })
+        self.split_path.write_text(
+            json.dumps(split_payload, ensure_ascii=False), encoding="utf-8"
+        )
+
+        provenance = json.loads(self.provenance_path.read_text(encoding="utf-8"))
+        for split_name, file_name, scope in (
+            ("train", "en-train.txt", "model_training"),
+            ("validation", "en-validation.txt", "model_training"),
+            ("test", "en-test.txt", "model_evaluation"),
+        ):
+            raw = (self.base / file_name).read_bytes()
+            provenance["datasets"].append({
+                "dataset_id": f"en-{split_name}-v1",
+                "language_id": "en",
+                "language_name": "English",
+                "source_title": "Reviewed sample source",
+                "publisher": "Rights holder",
+                "source_url": "https://example.org/dataset",
+                "license_id": "CC-BY-4.0",
+                "license_url": "https://creativecommons.org/licenses/by/4.0/",
+                "rights_basis": "open_license",
+                "collected_on": "2026-12-01",
+                "file": file_name,
+                "sha256": hashlib.sha256(raw).hexdigest(),
+                "approval": {
+                    "status": "approved",
+                    "reviewer": "human-reviewer",
+                    "reviewed_on": "2026-12-02",
+                    "evidence_reference": "review-record",
+                    "scope": scope,
+                },
+                "language_review": {
+                    "status": "approved",
+                    "reviewer": "fluent-reviewer",
+                    "reviewed_on": "2026-12-02",
+                    "evidence_reference": "language-review-record",
+                    "scope": scope,
+                },
+            })
+        self.provenance_path.write_text(
+            json.dumps(provenance, ensure_ascii=False), encoding="utf-8"
+        )
+
+        report = validate_bundle(self.split_path, self.provenance_path)
+
+        self.assertFalse(report["ready"])
+        self.assertFalse(report["training_ready"])
+        self.assertFalse(report["evaluation_ready"])
+        leakage = report["cross_language_test_leakage"]
+        self.assertEqual(leakage["status"], "review_required")
+        self.assertEqual(leakage["finding_count"], 1)
+        self.assertIn(
+            "cross_language_test_leakage:review_required",
+            report["blocked_items"],
+        )
+        self.assertFalse(report["languages"][0]["training_ready"])
+        self.assertFalse(report["languages"][0]["evaluation_ready"])
+
     def test_split_leakage_blocks_both_training_and_evaluation_readiness(self):
         (self.base / "test.txt").write_text(
             self.files["train.txt"] + "अलग अतिरिक्त पंक्ति\n", encoding="utf-8"
