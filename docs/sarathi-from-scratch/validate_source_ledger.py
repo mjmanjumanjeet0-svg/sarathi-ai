@@ -9,6 +9,7 @@ import argparse
 import csv
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 REQUIRED = (
@@ -38,38 +39,59 @@ def validate(path: Path, require_records: bool = False) -> dict:
     errors: list[str] = []
 
     for line, row in enumerate(rows, 2):
+        if row.get(None):
+            errors.append(f"line {line}: unexpected extra CSV columns")
+        values: dict[str, str] = {}
+        malformed = False
         for field in REQUIRED:
-            if row.get(field) is None:
-                errors.append(f"line {line}: missing value for {field}")
-        if any(row.get(field, "").strip().casefold() in UNKNOWN for field in (
+            value = row.get(field)
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"line {line}: {field} must be non-empty text")
+                malformed = True
+                values[field] = ""
+            else:
+                values[field] = value.strip()
+        if malformed:
+            continue
+
+        for field in (
             "source_id", "source_name", "source_url_or_location",
             "license_or_permission", "reviewer", "language_id", "language_name",
-            "script", "topic_id", "accessed_on", "permission_reference",
-        )):
-            errors.append(f"line {line}: required provenance/review fields are blank or unknown")
-        if row.get("review_status", "").strip() != "approved":
+            "script", "topic_id", "accessed_on", "permission_reference", "notes",
+        ):
+            if values[field].casefold() in UNKNOWN:
+                errors.append(f"line {line}: {field} must be explicit, not unknown/TBD")
+
+        if values["review_status"] != "approved":
             errors.append(f"line {line}: review_status must be 'approved' before ingestion")
-        split = row.get("split", "").strip()
+        split = values["split"]
         if split not in SPLITS:
             errors.append(f"line {line}: split must be one of {', '.join(sorted(SPLITS))}")
         else:
             counts[split] += 1
-        source_id = row.get("source_id", "").strip()
-        if source_id and source_id in seen_ids:
-            errors.append(f"line {line}: duplicate source_id {source_id!r}")
+
+        source_id = values["source_id"].casefold()
+        if source_id in seen_ids:
+            errors.append(f"line {line}: duplicate source_id {values['source_id']!r}")
         seen_ids.add(source_id)
-        digest = row.get("content_sha256", "").strip().lower()
+
+        digest = values["content_sha256"].lower()
         if not re.fullmatch(r"[0-9a-f]{64}", digest):
             errors.append(f"line {line}: content_sha256 must be a 64-character SHA-256 hex digest")
         elif digest in seen_hashes:
             errors.append(f"line {line}: duplicate content_sha256 (exact duplicate source content)")
         seen_hashes.add(digest)
-        date = row.get("accessed_on", "").strip()
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
-            errors.append(f"line {line}: accessed_on must use YYYY-MM-DD")
+
+        date_text = values["accessed_on"]
+        try:
+            parsed_date = date.fromisoformat(date_text)
+            if parsed_date.isoformat() != date_text:
+                raise ValueError
+        except ValueError:
+            errors.append(f"line {line}: accessed_on must be a real calendar date in YYYY-MM-DD format")
 
     if errors:
-        raise ValueError("Source ledger validation failed:\\n- " + "\\n- ".join(errors))
+        raise ValueError("Source ledger validation failed:\n- " + "\n- ".join(errors))
     return {
         "status": "passed" if rows else "empty_template",
         "source_records": len(rows),
@@ -95,7 +117,7 @@ def main() -> int:
         return 1
     rendered = json.dumps(result, ensure_ascii=False, indent=2)
     if args.output:
-        args.output.write_text(rendered + "\\n", encoding="utf-8")
+        args.output.write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
     return 0
 
