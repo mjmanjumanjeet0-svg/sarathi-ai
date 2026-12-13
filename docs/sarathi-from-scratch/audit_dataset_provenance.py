@@ -64,37 +64,45 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
             raise ValueError(f"{dataset_id}: unsupported rights_basis.")
         if not SHA256_RE.fullmatch(entry["sha256"]):
             raise ValueError(f"{dataset_id}: sha256 must be 64 lowercase hexadecimal characters.")
-        try:
-            date.fromisoformat(entry["collected_on"])
-        except ValueError as exc:
-            raise ValueError(f"{dataset_id}: collected_on must be YYYY-MM-DD.") from exc
+        def valid_iso_date(value: Any) -> bool:
+            if not isinstance(value, str):
+                return False
+            try:
+                return date.fromisoformat(value).isoformat() == value
+            except ValueError:
+                return False
+
+        if not valid_iso_date(entry["collected_on"]):
+            raise ValueError(f"{dataset_id}: collected_on must be YYYY-MM-DD.")
         approval = entry["approval"]
         if not isinstance(approval, dict) or approval.get("status") not in APPROVAL_STATES:
             raise ValueError(f"{dataset_id}: approval.status must be pending, approved, or rejected.")
+        for key in ("reviewer", "evidence_reference"):
+            if key in approval and (not isinstance(approval[key], str) or not approval[key].strip()):
+                raise ValueError(f"{dataset_id}: approval.{key} must be a non-empty string when provided.")
+        if "scope" in approval and approval["scope"] not in APPROVAL_SCOPES:
+            raise ValueError(f"{dataset_id}: approval.scope must be model_training or model_evaluation.")
+        if "reviewed_on" in approval and not valid_iso_date(approval["reviewed_on"]):
+            raise ValueError(f"{dataset_id}: approval.reviewed_on must be YYYY-MM-DD.")
         if approval["status"] == "approved":
             for key in ("reviewer", "reviewed_on", "evidence_reference", "scope"):
                 if not isinstance(approval.get(key), str) or not approval[key].strip():
                     raise ValueError(f"{dataset_id}: approved entry requires approval.{key}.")
-            if approval["scope"] not in APPROVAL_SCOPES:
-                raise ValueError(f"{dataset_id}: approval.scope must be model_training or model_evaluation.")
-            try:
-                date.fromisoformat(approval["reviewed_on"])
-            except ValueError as exc:
-                raise ValueError(f"{dataset_id}: approval.reviewed_on must be YYYY-MM-DD.") from exc
         language_review = entry.get("language_review")
         if language_review is not None:
             if not isinstance(language_review, dict) or language_review.get("status") not in APPROVAL_STATES:
                 raise ValueError(f"{dataset_id}: language_review.status must be pending, approved, or rejected.")
+            for key in ("reviewer", "evidence_reference"):
+                if key in language_review and (not isinstance(language_review[key], str) or not language_review[key].strip()):
+                    raise ValueError(f"{dataset_id}: language_review.{key} must be a non-empty string when provided.")
+            if "scope" in language_review and language_review["scope"] not in APPROVAL_SCOPES:
+                raise ValueError(f"{dataset_id}: language_review.scope must be model_training or model_evaluation.")
+            if "reviewed_on" in language_review and not valid_iso_date(language_review["reviewed_on"]):
+                raise ValueError(f"{dataset_id}: language_review.reviewed_on must be YYYY-MM-DD.")
             if language_review["status"] == "approved":
                 for key in ("reviewer", "reviewed_on", "evidence_reference", "scope"):
                     if not isinstance(language_review.get(key), str) or not language_review[key].strip():
                         raise ValueError(f"{dataset_id}: approved language review requires language_review.{key}.")
-                if language_review["scope"] not in APPROVAL_SCOPES:
-                    raise ValueError(f"{dataset_id}: language_review.scope must be model_training or model_evaluation.")
-                try:
-                    date.fromisoformat(language_review["reviewed_on"])
-                except ValueError as exc:
-                    raise ValueError(f"{dataset_id}: language_review.reviewed_on must be YYYY-MM-DD.") from exc
     return entries
 
 
