@@ -43,3 +43,32 @@ A human reviewer must complete these items for each exact dataset release and ea
 - [ ] Reviewer identity, date, evidence, and unresolved limitations recorded.
 
 A passing automated audit only checks the supplied metadata and files. It does not independently prove copyright permission, privacy compliance, reviewer identity, or model quality. Do not train until the human review and all technical gates are complete.
+
+## Follow-up source review — 2026-12-13
+
+The following public source pages were re-opened during this review. This is a documentary review only; it is not legal clearance and does not change any candidate to approved.
+
+### Findings that affect the pilot decision
+
+- **IndicCorpV2:** The dataset card states that datasets created as part of the work are released under CC0, and the AI4Bharat IndicBERT README repeats that statement. The separate IndicBERT software repository has an MIT code license; that MIT license must not be mistaken for the dataset's license. The public card/README statement is useful evidence, but it does not by itself establish the rights status of every underlying source document or prove that a particular downloaded revision is identical to the described release. Keep this candidate pending source-level and privacy review.
+- **Sangraha:** The dataset card declares CC-BY-4.0 and describes distinct Verified, Unverified, and Synthetic components. The current repository view exposes separate component directories; the Verified English directory is large (about 29.9 GB), so it is not a practical tiny pilot by itself. Do not combine components or treat the dataset-level license tag as proof that all source materials have identical rights. Any future consideration must identify the exact component, language, revision, attribution method, and source-level review.
+- **HPLT 3.0:** Its official terms expressly say HPLT does not own the extracted text and CC0 applies to the packaging. The terms place responsibility for compliance with applicable law on the user. Therefore packaging CC0 is not sufficient evidence that underlying text is cleared for Sarathi training; retain research-only status.
+
+### Updated decision
+
+1. No candidate is approved for ingestion or training.
+2. Do not download bulk corpora or create real train/validation/test manifests at this stage.
+3. IndicCorpV2 remains the first candidate for a *paperwork and provenance feasibility review*, not an approved training choice.
+4. Sangraha Verified Hindi/English may be reviewed later as a separate candidate, component by component; its declared CC-BY-4.0 obligations and source records must be assessed first.
+5. HPLT remains deferred because its packaging license does not grant rights to the underlying extracted text.
+
+### Source pages rechecked
+
+- HPLT official terms: https://hplt-project.org/datasets/v3.0
+- IndicCorpV2 dataset card: https://huggingface.co/datasets/ai4bharat/IndicCorpV2
+- AI4Bharat IndicBERT README and dataset-license statement: https://github.com/AI4Bharat/IndicBERT/blob/main/README.md
+- IndicBERT software license (MIT; applies to code, not automatically to corpus): https://github.com/AI4Bharat/IndicBERT/blob/main/LICENSE
+- Sangraha dataset card and component descriptions: https://huggingface.co/datasets/ai4bharat/sangraha
+- Sangraha Verified English component listing: https://huggingface.co/datasets/ai4bharat/sangraha/tree/main/verified/eng
+
+**Review limitation:** Public pages are evidence of the publishers' published statements, not independent verification of copyright ownership, underlying permissions, privacy compliance, or the legality of a particular use. A named human reviewer must complete those checks before any manifest can record approval.
