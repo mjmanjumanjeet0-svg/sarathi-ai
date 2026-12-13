@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "purpose": "Topic registry for planning separate, rights-reviewed Hindi training and held-out evaluation corpora.",
+  "topics": [
+    {"id":"language","name_hi":"हिंदी भाषा","scope":"व्याकरण, शब्दार्थ, वाक्य रचना और भाषा समझ","review_required":true},
+    {"id":"mathematics","name_hi":"गणित","scope":"अंकगणित, बीजगणित, ज्यामिति और चरणबद्ध हल","review_required":true},
+    {"id":"science","name_hi":"विज्ञान","scope":"स्कूल-स्तरीय भौतिकी, रसायन और जीवविज्ञान की मूल अवधारणाएँ","review_required":true},
+    {"id":"history","name_hi":"इतिहास","scope":"समयरेखा, ऐतिहासिक संदर्भ और स्रोत-आधारित तथ्य","review_required":true},
+    {"id":"geography","name_hi":"भूगोल","scope":"भौतिक भूगोल, भारत और विश्व भूगोल","review_required":true},
+    {"id":"civics","name_hi":"नागरिक शास्त्र","scope":"संविधान, शासन व्यवस्था और नागरिक अधिकारों की शैक्षिक जानकारी","review_required":true},
+    {"id":"general_knowledge","name_hi":"सामान्य ज्ञान","scope":"स्थिर, स्रोत-समर्थित सामान्य जानकारी; बदलती जानकारी पर दिनांक आवश्यक","review_required":true}
+  ],
+  "data_separation": {
+    "training": "Only rights-reviewed training text.",
+    "validation": "Separate held-out text for periodic next-token loss.",
+    "qa_evaluation": "Separate human-reviewed question/answer records; never add to training."
+  },
+  "limitations": [
+    "This registry is a planning aid, not a knowledge dataset.",
+    "It contains no factual training passages or approved external sources.",
+    "Review source accuracy, permission, freshness, and age-appropriateness before use."
+  ]
+}

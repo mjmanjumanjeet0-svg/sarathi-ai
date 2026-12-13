@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "purpose": "Planning catalog for multilingual text handling and future rights-reviewed training/evaluation.",
+  "important_note": "Listing a language does not mean the model understands it. Each language needs suitable training data, held-out evaluation, human review, and sufficient compute.",
+  "languages": [
+    {"id":"hi","name":"Hindi","name_native":"हिंदी","script":"Devanagari","status":"tokenizer_smoke_test"},
+    {"id":"en","name":"English","name_native":"English","script":"Latin","status":"tokenizer_smoke_test"},
+    {"id":"bho","name":"Bhojpuri","name_native":"भोजपुरी","script":"Devanagari","status":"planned"},
+    {"id":"mai","name":"Maithili","name_native":"मैथिली","script":"Devanagari","status":"planned"},
+    {"id":"ur","name":"Urdu","name_native":"اردو","script":"Arabic-derived Nastaliq","status":"tokenizer_smoke_test"},
+    {"id":"bn","name":"Bengali","name_native":"বাংলা","script":"Bengali","status":"tokenizer_smoke_test"},
+    {"id":"ne","name":"Nepali","name_native":"नेपाली","script":"Devanagari","status":"planned"},
+    {"id":"sa","name":"Sanskrit","name_native":"संस्कृतम्","script":"Devanagari","status":"planned"},
+    {"id":"pa","name":"Punjabi","name_native":"ਪੰਜਾਬੀ","script":"Gurmukhi","status":"tokenizer_smoke_test"},
+    {"id":"ta","name":"Tamil","name_native":"தமிழ்","script":"Tamil","status":"tokenizer_smoke_test"},
+    {"id":"te","name":"Telugu","name_native":"తెలుగు","script":"Telugu","status":"planned"},
+    {"id":"mr","name":"Marathi","name_native":"मराठी","script":"Devanagari","status":"planned"},
+    {"id":"gu","name":"Gujarati","name_native":"ગુજરાતી","script":"Gujarati","status":"planned"},
+    {"id":"es","name":"Spanish","name_native":"Español","script":"Latin","status":"planned"},
+    {"id":"fr","name":"French","name_native":"Français","script":"Latin","status":"planned"},
+    {"id":"ar","name":"Arabic","name_native":"العربية","script":"Arabic","status":"planned"},
+    {"id":"zh","name":"Chinese","name_native":"中文","script":"Han","status":"planned"},
+    {"id":"ja","name":"Japanese","name_native":"日本語","script":"Han/Kana","status":"planned"}
+  ],
+  "status_definitions": {
+    "tokenizer_smoke_test": "Only basic tokenization is covered by a code test; language understanding is not established.",
+    "planned": "No language-specific capability claim. Data and evaluation work remain."
+  },
+  "acceptance_requirements": [
+    "Use only age-appropriate text with verified reuse rights or written permission.",
+    "Keep training, validation, and question-answer evaluation data separate.",
+    "Have fluent reviewers check spelling, grammar, meaning, and cultural context.",
+    "Evaluate each language independently before claiming support.",
+    "For right-to-left scripts, test display direction in the eventual user interface separately."
+  ]
+}
