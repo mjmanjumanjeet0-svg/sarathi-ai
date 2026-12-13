@@ -9,7 +9,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "docs" / "sarathi-from-scratch"))
 
-from benchmark_checkpoints import benchmark
+from benchmark_checkpoints import benchmark, validate_report_output_path
 from model import SarathiTinyGPT
 from subword_tokenizer import train_bpe
 
@@ -87,6 +87,29 @@ class CheckpointBenchmarkTests(unittest.TestCase):
         self.assertEqual(report["vocabulary_size"], len(vocab))
         self.assert_valid_report(report)
 
+
+    def test_report_output_rejects_checkpoint_and_data_inputs(self):
+        data = self.root / "heldout.txt"
+        checkpoint = self.root / "model.pt"
+        data.write_text("protected data", encoding="utf-8")
+        checkpoint.write_text("protected checkpoint", encoding="utf-8")
+        for source in (data, checkpoint):
+            with self.subTest(source=source.name):
+                with self.assertRaisesRegex(ValueError, "must differ from all input"):
+                    validate_report_output_path(source, data, [checkpoint])
+        self.assertEqual(data.read_text(encoding="utf-8"), "protected data")
+        self.assertEqual(checkpoint.read_text(encoding="utf-8"), "protected checkpoint")
+
+    def test_report_output_rejects_hardlink_to_input(self):
+        data = self.root / "heldout.txt"
+        alias = self.root / "heldout-alias.txt"
+        checkpoint = self.root / "model.pt"
+        data.write_text("protected data", encoding="utf-8")
+        checkpoint.write_text("checkpoint", encoding="utf-8")
+        alias.hardlink_to(data)
+        with self.assertRaisesRegex(ValueError, "must differ from all input"):
+            validate_report_output_path(alias, data, [checkpoint])
+        self.assertEqual(data.read_text(encoding="utf-8"), "protected data")
 
 if __name__ == "__main__":
     unittest.main()
