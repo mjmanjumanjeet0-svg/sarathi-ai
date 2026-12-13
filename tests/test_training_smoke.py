@@ -105,5 +105,31 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
             self.assertEqual(len(generated), 3)
             self.assertTrue(all(0 <= token_id < len(vocab) for token_id in generated))
 
+            # Exercise the separate Unicode BPE training/checkpoint/inference path.
+            bpe_checkpoint = base / "sarathi-bpe-smoke.pt"
+            bpe_command = common[:-2] + [
+                "--tokenizer", "bpe", "--bpe-merges", "8",
+                "--max-steps", "1", "--output", str(bpe_checkpoint),
+            ]
+            bpe_run = subprocess.run(
+                bpe_command, capture_output=True, text=True, timeout=120
+            )
+            self.assertEqual(bpe_run.returncode, 0, msg=bpe_run.stdout + bpe_run.stderr)
+            self.assertTrue(bpe_checkpoint.is_file())
+            bpe_data, bpe_model, bpe_tokenizer, bpe_stoi, bpe_vocab = load_assets(
+                bpe_checkpoint, torch.device("cpu")
+            )
+            self.assertIsNotNone(bpe_tokenizer)
+            bpe_prompt = bpe_tokenizer.encode("सारथी")
+            torch.manual_seed(13)
+            bpe_generated = generate(
+                bpe_model, bpe_prompt, bpe_data["config"],
+                max_new_tokens=3, temperature=1.0, top_k=5,
+                device=torch.device("cpu"),
+            )
+            self.assertEqual(len(bpe_generated), 3)
+            self.assertTrue(all(0 <= token_id < len(bpe_vocab) for token_id in bpe_generated))
+            self.assertIsInstance(bpe_tokenizer.decode(bpe_generated), str)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
