@@ -42,7 +42,7 @@ class DatasetInventoryTests(unittest.TestCase):
 
     def test_malformed_jsonl_is_flagged_for_review_without_approval(self):
         (self.root / "broken.jsonl").write_text(
-            '{"text":"ok"}\\nnot-json\\n["array"]\\n{"text":"duplicate","text":"key"}\\n',
+            '{"text":"ok"}\nnot-json\n["array"]\n{"text":"duplicate","text":"key"}\n',
             encoding="utf-8",
         )
         report = build_inventory(self.root)
