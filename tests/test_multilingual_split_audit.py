@@ -181,5 +181,15 @@ class MultilingualSplitAuditTests(unittest.TestCase):
             AUDIT.load_manifest(manifest)
 
 
+    def test_whitespace_normalized_overlap_is_detected(self) -> None:
+        train = self.write("train.txt", "यह   एक\\tसाझा पंक्ति है\\n")
+        validation = self.write("validation.txt", "यह एक साझा पंक्ति है\\n")
+        test = self.write("test.txt", "तीसरी अलग पंक्ति\\n")
+        result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
+        self.assertEqual(result["exact_line_overlap_counts"]["train_validation_exact_lines"], 0)
+        self.assertEqual(result["normalized_line_overlap_counts"]["train_validation_normalized_lines"], 1)
+        self.assertEqual(result["status"], "review_required")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
