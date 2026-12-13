@@ -353,3 +353,19 @@ python docs/sarathi-from-scratch/validate_test_contamination_review.py --candida
 A register passes only when it is marked `completed` and every record has two distinct reviewers fluent in both languages, a review date, rationale, evidence reference, and independent adjudication reference. `pending`, `uncertain`, and `confirmed_overlap` decisions block the report. A `not_duplicate` decision is not accepted without the required reviewer and adjudication evidence. The validator checks records supplied by humans; it does not discover candidate duplicates. A passing register does not prove that no unreviewed contamination exists.
 
 The candidate inventory and human review register are both mandatory inputs to the integrated dataset bundle gate (`--contamination-review-register` and `--contamination-candidate-inventory`) and to the training entry gate. Both `training_ready` and `evaluation_ready` remain blocked unless the inventory is marked complete, every inventory item has exactly matching review metadata, and every review is cleared by the required two-reviewer/adjudication process. The training CLI performs these checks before the first optimizer step. This is inventory-to-review consistency validation, not candidate discovery: no automated semantic/translation discovery or independent verification that the inventory is exhaustive is claimed. A passing gate is not dataset approval or permission to train; rights, provenance, language review, and independent discovery review remain mandatory.
+
+## Deterministic contamination candidate discovery
+
+Run the deterministic candidate screen against the same multilingual split manifest used by the split auditor:
+
+```bash
+python docs/sarathi-from-scratch/discover_contamination_candidates.py \
+  --manifest /path/to/multilingual-splits.json \
+  --output /path/to/private-candidate-inventory.json \
+  --jaccard-threshold 0.8
+```
+
+The scanner compares each held-out test line with every train/validation line. It records exact matches, Unicode NFC/whitespace-normalized matches, and same-language token-Jaccard near-duplicates. Reports contain opaque dataset/line references and scores, not source text. Candidate IDs are deterministic for the same manifest and line positions.
+
+Important limits: this first discovery engine does **not** identify cross-language translations, semantic equivalents, or paraphrases with low lexical overlap. Its inventory must not be represented as exhaustive. The generated inventory records these limitations explicitly; a complete scan over supported lexical methods is not independent proof that no contamination exists. Every candidate must go through the separate human review register. Do not train on a dataset whose candidate inventory or human review remains pending. CI tests use synthetic examples only.
+
