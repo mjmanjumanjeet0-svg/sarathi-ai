@@ -49,7 +49,9 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
         )
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Cannot read provenance manifest: {exc}") from exc
-    if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+    if (not isinstance(payload, dict)
+            or type(payload.get("schema_version")) is not int
+            or payload.get("schema_version") != 1):
         raise ValueError("Manifest must be an object with schema_version 1.")
     entries = payload.get("datasets")
     if not isinstance(entries, list) or not entries:
