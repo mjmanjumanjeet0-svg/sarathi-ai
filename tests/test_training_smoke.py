@@ -314,7 +314,7 @@ train.main()
 
             # A checkpoint destination must never replace either dataset or its
             # provenance manifest, even when the requested training run is valid.
-            for protected_path in (train_path, validation_path, manifest):
+            for protected_path in (train_path, validation_path, manifest, review_register, candidate_inventory):
                 before = protected_path.read_bytes()
                 blocked = subprocess.run(
                     common + ["--max-steps", "1", "--output", str(protected_path)],
