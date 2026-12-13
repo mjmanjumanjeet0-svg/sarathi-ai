@@ -79,7 +79,7 @@ class CandidateDiscoveryTests(unittest.TestCase):
 
     def test_invalid_utf8_dataset_bytes_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "UTF-8"):
-            DISCOVERY._decode_lines(b"\\xff", Path("invalid.txt"))
+            DISCOVERY._decode_lines(b"\xff", Path("invalid.txt"))
 
     def test_threshold_out_of_range_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
