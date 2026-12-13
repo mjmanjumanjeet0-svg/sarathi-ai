@@ -43,6 +43,8 @@ on:
       - "tests/test_dataset_bundle.py"
       - "docs/sarathi-from-scratch/aggregate_human_evaluation.py"
       - "tests/test_human_evaluation_aggregate.py"
+      - "docs/sarathi-from-scratch/DATASET_CANDIDATE_REGISTER.md"
+      - "docs/sarathi-from-scratch/DATASET_COLLECTION_PLAN.md"
       - "docs/sarathi-from-scratch/README.md"
       - "docs/sarathi-from-scratch/benchmark_checkpoints.py"
       - "tests/test_benchmark_checkpoint_security.py"
