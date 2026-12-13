@@ -42,7 +42,7 @@ on:
       - "tests/test_dataset_inventory.py"
       - "tests/test_dataset_bundle.py"
       - "docs/sarathi-from-scratch/aggregate_human_evaluation.py"
-      - "tests/test_human_evaluation_aggregate.py"
+      - "tests/test_human_evaluation_aggregate.py"\n      - "docs/sarathi-from-scratch/validate_test_contamination_review.py"\n      - "docs/sarathi-from-scratch/TEST_CONTAMINATION_REVIEW_TEMPLATE.json"\n      - "tests/test_human_contamination_review.py"
       - "docs/sarathi-from-scratch/DATASET_CANDIDATE_REGISTER.md"
       - "docs/sarathi-from-scratch/DATASET_COLLECTION_PLAN.md"
       - "docs/sarathi-from-scratch/README.md"
