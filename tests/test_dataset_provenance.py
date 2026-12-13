@@ -70,7 +70,7 @@ class DatasetProvenanceTests(unittest.TestCase):
         self.assertTrue(report["datasets"][0]["independent_verification_required"])
         self.assertEqual(report["datasets"][0]["eligibility_basis"], "recorded_human_attestations_and_hash_match_unverified")
         self.assertGreaterEqual(len(report["datasets"][0]["human_review_checklist"]), 5)
-        self.assertTrue(report["datasets"][0]["language_review_still_required"] is False)
+        self.assertFalse(report["datasets"][0]["language_review_record_missing"])
 
     def test_evaluation_scope_is_not_eligible_for_training(self):
         entry = {**self.entry, "approval": {
