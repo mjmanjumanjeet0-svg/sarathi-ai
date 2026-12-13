@@ -42,7 +42,10 @@ on:
       - "tests/test_dataset_inventory.py"
       - "tests/test_dataset_bundle.py"
       - "docs/sarathi-from-scratch/aggregate_human_evaluation.py"
-      - "tests/test_human_evaluation_aggregate.py"\n      - "docs/sarathi-from-scratch/validate_test_contamination_review.py"\n      - "docs/sarathi-from-scratch/TEST_CONTAMINATION_REVIEW_TEMPLATE.json"\n      - "tests/test_human_contamination_review.py"
+      - "tests/test_human_evaluation_aggregate.py"
+      - "docs/sarathi-from-scratch/validate_test_contamination_review.py"
+      - "docs/sarathi-from-scratch/TEST_CONTAMINATION_REVIEW_TEMPLATE.json"
+      - "tests/test_human_contamination_review.py"
       - "docs/sarathi-from-scratch/DATASET_CANDIDATE_REGISTER.md"
       - "docs/sarathi-from-scratch/DATASET_COLLECTION_PLAN.md"
       - "docs/sarathi-from-scratch/README.md"
@@ -116,6 +119,9 @@ jobs:
 
       - name: Test human evaluation report aggregator
         run: python tests/test_human_evaluation_aggregate.py
+
+      - name: Test human semantic and translation contamination review
+        run: python tests/test_human_contamination_review.py
 
       - name: Install CPU PyTorch for model execution tests
         run: python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
