@@ -12,7 +12,7 @@ from subword_tokenizer import BPETokenizer
 
 
 def load_assets(path: Path, device: torch.device):
-    checkpoint = torch.load(path, map_location="cpu", weights_only=False)
+    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
     if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("config"), dict):
         raise ValueError("Invalid checkpoint structure.")
     vocab = checkpoint.get("vocab")
