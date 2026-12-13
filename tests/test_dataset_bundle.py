@@ -126,6 +126,14 @@ class DatasetBundleTests(unittest.TestCase):
                 [{"train_file": "train.txt", "validation_file": "validation.txt", "test_file": "test.txt"}],
             )
 
+    def test_report_output_cannot_overwrite_contamination_review_register(self):
+        with self.assertRaisesRegex(ValueError, "must not overwrite"):
+            validate_report_output_path(
+                self.review_path, self.split_path, self.provenance_path,
+                [{"train_file": "train.txt", "validation_file": "validation.txt", "test_file": "test.txt"}],
+                self.review_path,
+            )
+
     def test_report_output_allows_separate_destination(self):
         destination = validate_report_output_path(
             self.base / "reports" / "readiness.json",
