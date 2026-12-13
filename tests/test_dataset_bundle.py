@@ -95,7 +95,7 @@ class DatasetBundleTests(unittest.TestCase):
         self.assertFalse(test_check["eligible"])
 
     def test_manifest_path_mismatch_is_rejected(self):
-        self.write_manifests(change_file="train.txt")
+        self.write_manifests(change_file="validation.txt")
         payload = json.loads(self.split_path.read_text(encoding="utf-8"))
         payload[0]["test_file"] = "train.txt"
         self.split_path.write_text(json.dumps(payload), encoding="utf-8")
