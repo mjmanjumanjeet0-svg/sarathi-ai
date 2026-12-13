@@ -153,6 +153,18 @@ class DatasetProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must use HTTPS"):
             load_manifest(self.manifest)
 
+    def test_dataset_id_with_surrounding_whitespace_is_rejected(self):
+        entry = {**self.entry, "dataset_id": " corpus-1 "}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "trimmed identifier"):
+            load_manifest(self.manifest)
+
+    def test_language_id_with_surrounding_whitespace_is_rejected(self):
+        entry = {**self.entry, "language_id": " hi "}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "language_id must not contain"):
+            load_manifest(self.manifest)
+
     def test_duplicate_dataset_id_is_rejected(self):
         self.write_manifest([self.entry, self.entry])
         with self.assertRaisesRegex(ValueError, "Duplicate dataset_id"):
