@@ -113,6 +113,24 @@ class DatasetProvenanceTests(unittest.TestCase):
         self.assertFalse(result["eligible_for_training"])
         self.assertTrue(result["language_review_still_required"])
 
+    def test_approved_language_review_requires_complete_evidence(self):
+        entry = {**self.entry, "language_review": {"status": "approved", "reviewer": "reviewer"}}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "requires language_review.reviewed_on"):
+            load_manifest(self.manifest)
+
+    def test_language_review_rejects_invalid_status(self):
+        entry = {**self.entry, "language_review": {"status": "maybe"}}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "language_review.status"):
+            load_manifest(self.manifest)
+
+    def test_language_review_rejects_invalid_date(self):
+        entry = {**self.entry, "language_review": {**self.entry["language_review"], "reviewed_on": "not-a-date"}}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "language_review.reviewed_on"):
+            load_manifest(self.manifest)
+
     def test_changed_file_is_blocked_by_hash_mismatch(self):
         self.write_manifest()
         (self.base / "data" / "hi.txt").write_text("altered", encoding="utf-8")
