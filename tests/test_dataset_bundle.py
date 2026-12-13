@@ -35,6 +35,11 @@ class DatasetBundleTests(unittest.TestCase):
             "schema_version": 1,
             "record_type": "sarathi_test_contamination_candidate_inventory",
             "status": "complete",
+            "inventory_completeness": "partial_methods_only",
+            "discovery_limitations": [
+                "Synthetic CI fixture only; the listed methods are not exhaustive.",
+                "Automated discovery cannot guarantee detection of all semantic equivalents or translations."
+            ],
             "test_set_revision": "synthetic-test-v1",
             "source_set_revision": "synthetic-train-validation-v1",
             "discovery_method": "synthetic CI fixture only",
