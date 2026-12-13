@@ -77,6 +77,10 @@ class CandidateDiscoveryTests(unittest.TestCase):
         self.assertEqual(report["inventory_completeness"], "partial_methods_only")
         self.assertIn("not_semantic_or_cross_language_exhaustive", report["discovery_scope"]["completeness_scope"])
 
+    def test_invalid_utf8_dataset_bytes_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "UTF-8"):
+            DISCOVERY._decode_lines(b"\\xff", Path("invalid.txt"))
+
     def test_threshold_out_of_range_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "manifest.json"
