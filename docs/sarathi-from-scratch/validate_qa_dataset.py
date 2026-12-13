@@ -60,16 +60,20 @@ def validate(
         if len(item["reference_answer"].strip()) < 12:
             errors.append(f"line {line_no}: reference_answer is too short")
         status = item.get("review_status")
-        if status not in REVIEW_STATES:
+        if not isinstance(status, str) or status not in REVIEW_STATES:
             errors.append(f"line {line_no}: review_status must be reviewed, pending, or rejected")
         elif status != "reviewed":
             errors.append(f"line {line_no}: review_status is '{status}', only reviewed records may enter evaluation")
         author = normalize(item["author"])
-        reviewer = normalize(item.get("reviewer", ""))
-        if reviewer in UNKNOWN:
+        reviewer_value = item.get("reviewer", "")
+        if not isinstance(reviewer_value, str):
             errors.append(f"line {line_no}: reviewer must identify the human reviewer")
-        elif author == reviewer:
-            errors.append(f"line {line_no}: reviewer must be different from the question author")
+        else:
+            reviewer = normalize(reviewer_value)
+            if reviewer in UNKNOWN:
+                errors.append(f"line {line_no}: reviewer must identify the human reviewer")
+            elif author == reviewer:
+                errors.append(f"line {line_no}: reviewer must be different from the question author")
         for key in ("review_notes", "review_evidence"):
             if normalize(item[key]) in UNKNOWN:
                 errors.append(f"line {line_no}: {key} must contain a concrete review record")
