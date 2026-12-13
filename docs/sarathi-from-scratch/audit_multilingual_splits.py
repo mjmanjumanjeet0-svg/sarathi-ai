@@ -12,7 +12,16 @@ from pathlib import Path
 from typing import Any
 import unicodedata
 
-from audit_dataset_provenance import reject_duplicate_json_keys
+
+
+def reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject ambiguous JSON objects instead of silently keeping the last key."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON object key: {key}")
+        result[key] = value
+    return result
 
 
 def sha256(data: bytes) -> str:
