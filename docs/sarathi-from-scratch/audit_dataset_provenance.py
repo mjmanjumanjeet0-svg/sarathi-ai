@@ -70,14 +70,17 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
         if missing:
             raise ValueError(f"Dataset entry {index} missing fields: {', '.join(missing)}")
         dataset_id = entry["dataset_id"]
-        if not isinstance(dataset_id, str) or not dataset_id.strip():
-            raise ValueError(f"Dataset entry {index} has invalid dataset_id.")
+        if not isinstance(dataset_id, str) or not dataset_id.strip() or dataset_id != dataset_id.strip():
+            raise ValueError(f"Dataset entry {index} has invalid dataset_id; use a non-empty trimmed identifier.")
         if dataset_id in seen:
             raise ValueError(f"Duplicate dataset_id: {dataset_id}")
         seen.add(dataset_id)
         for field in REQUIRED_FIELDS[:-1]:
             if not isinstance(entry[field], str) or not entry[field].strip():
                 raise ValueError(f"{dataset_id}: {field} must be a non-empty string.")
+        for field in ("language_id",):
+            if entry[field] != entry[field].strip():
+                raise ValueError(f"{dataset_id}: {field} must not contain leading or trailing whitespace.")
         if not is_https_url(entry["source_url"]) or not is_https_url(entry["license_url"]):
             raise ValueError(f"{dataset_id}: source_url and license_url must use HTTPS.")
         if entry["rights_basis"] not in RIGHTS_BASES:
