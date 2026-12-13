@@ -81,6 +81,20 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
                 date.fromisoformat(approval["reviewed_on"])
             except ValueError as exc:
                 raise ValueError(f"{dataset_id}: approval.reviewed_on must be YYYY-MM-DD.") from exc
+        language_review = entry.get("language_review")
+        if language_review is not None:
+            if not isinstance(language_review, dict) or language_review.get("status") not in APPROVAL_STATES:
+                raise ValueError(f"{dataset_id}: language_review.status must be pending, approved, or rejected.")
+            if language_review["status"] == "approved":
+                for key in ("reviewer", "reviewed_on", "evidence_reference", "scope"):
+                    if not isinstance(language_review.get(key), str) or not language_review[key].strip():
+                        raise ValueError(f"{dataset_id}: approved language review requires language_review.{key}.")
+                if language_review["scope"] not in APPROVAL_SCOPES:
+                    raise ValueError(f"{dataset_id}: language_review.scope must be model_training or model_evaluation.")
+                try:
+                    date.fromisoformat(language_review["reviewed_on"])
+                except ValueError as exc:
+                    raise ValueError(f"{dataset_id}: language_review.reviewed_on must be YYYY-MM-DD.") from exc
     return entries
 
 
