@@ -20,6 +20,9 @@ def audit_text_file(path: Path) -> dict[str, Any]:
         issues.append("unexpected_control_characters")
     if not nonempty:
         issues.append("no_nonempty_lines")
+    duplicate_nonempty_lines = len(nonempty) - len(set(nonempty))
+    if duplicate_nonempty_lines:
+        issues.append("duplicate_nonempty_lines_require_review")
     return {
         "file": path.name,
         "status": "review_required" if issues else "passed",
@@ -28,7 +31,7 @@ def audit_text_file(path: Path) -> dict[str, Any]:
         "total_lines": len(lines),
         "nonempty_lines": len(nonempty),
         "blank_lines": sum(not line.strip() for line in lines),
-        "duplicate_nonempty_lines": len(nonempty) - len(set(nonempty)),
+        "duplicate_nonempty_lines": duplicate_nonempty_lines,
         "replacement_character_count": replacement_count,
         "unexpected_control_character_count": len(forbidden_controls),
         "issues": issues,
