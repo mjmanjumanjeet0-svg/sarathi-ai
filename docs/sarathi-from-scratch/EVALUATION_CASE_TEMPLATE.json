@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "record_type": "sarathi_human_evaluation_case",
+  "status": "template_only",
+  "case_id": "pending",
+  "language": {
+    "language_id": "pending",
+    "language_name": "pending",
+    "script": "pending",
+    "regional_variety": "pending"
+  },
+  "task": {
+    "category": "pending",
+    "difficulty": "pending",
+    "prompt_rights_reference": "pending",
+    "expected_behavior": "pending",
+    "reference_evidence_reference": "pending"
+  },
+  "model": {
+    "checkpoint_sha256": "pending",
+    "tokenizer": "pending",
+    "decoding_configuration_reference": "pending",
+    "runtime_hardware": "pending"
+  },
+  "review": {
+    "reviewer_reference": "pending",
+    "reviewer_fluency_confirmed": false,
+    "reviewed_on": "pending",
+    "score_0_to_4": null,
+    "issue_tags": [],
+    "critical_safety_or_privacy_failure": false,
+    "evidence_notes_reference": "pending",
+    "adjudication_status": "pending"
+  }
+}
