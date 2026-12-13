@@ -30,6 +30,7 @@ model provider currently used by the app.
 - `evaluate_test.py`: evaluates a trusted checkpoint on a separately approved,
   untouched test corpus and reports loss, perplexity, and unknown-token rate.
 - `inference_chat.py`: runs a local terminal text-generation demo from a trusted checkpoint; it is raw continuation, not an instruction-tuned chat assistant.
+- `inference_server.py`: exposes a loopback-only JSON integration API (`/health`, `/generate`) for a trusted local checkpoint; it is not a public or mobile-reachable production service.
 
 ## Current status and limitations
 
@@ -38,9 +39,7 @@ Their static/regression checks and CPU smoke tests run in GitHub Actions.
 The CI smoke tests execute a tiny synthetic fixture only: one-step Word and Unicode BPE
 training, checkpoint save/resume, local next-token generation, and tokenizer checks.
 Synthetic fixtures are not a real training corpus and do not establish model quality.
-No reviewed training corpus, versioned dataset manifest, real trained model checkpoint,
-or standalone inference service has been supplied or produced yet. The scripts and
-passing CI runs are not proof that Sarathi has been trained on real-world data.
+No reviewed training corpus, versioned real dataset bundle, or real trained model checkpoint has been supplied or produced yet. A loopback-only inference integration prototype now exists, but it has no trained checkpoint and is not a public, production, or mobile-reachable service. The scripts and passing CI runs are not proof that Sarathi has been trained on real-world data.
 
 This is a small research baseline, not a model comparable to large general-purpose
 assistants. Building a capable multilingual assistant requires substantial licensed
