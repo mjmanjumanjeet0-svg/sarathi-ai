@@ -269,5 +269,20 @@ class DatasetProvenanceTests(unittest.TestCase):
             load_manifest(self.manifest)
 
 
+    def test_unhashable_enum_values_are_rejected_as_value_errors(self):
+        cases = [
+            ({**self.entry, "rights_basis": []}, "rights_basis"),
+            ({**self.entry, "approval": {"status": []}}, "approval.status"),
+            ({**self.entry, "approval": {**self.entry["approval"], "scope": []}}, "approval.scope"),
+            ({**self.entry, "language_review": {"status": []}}, "language_review.status"),
+            ({**self.entry, "language_review": {**self.entry["language_review"], "scope": []}}, "language_review.scope"),
+        ]
+        for entry, message in cases:
+            with self.subTest(message=message):
+                self.write_manifest([entry])
+                with self.assertRaisesRegex(ValueError, message):
+                    load_manifest(self.manifest)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
