@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Any
 import unicodedata
 
+from audit_dataset_provenance import reject_duplicate_json_keys
+
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -19,7 +21,9 @@ def sha256(data: bytes) -> str:
 
 def load_manifest(path: Path) -> list[dict[str, Any]]:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = json.loads(
+            path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys
+        )
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Cannot read manifest: {exc}") from exc
     if not isinstance(payload, list) or not payload:
