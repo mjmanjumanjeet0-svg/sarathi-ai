@@ -15,7 +15,7 @@ def audit_text_file(path: Path) -> dict[str, Any]:
         c for c in text
         if unicodedata.category(c) == "Cc" and c not in "\n\r\t"
     ]
-    has_utf8_bom = text.startswith("\\ufeff")
+    has_utf8_bom = text.startswith("\ufeff")
     issues = []
     if not text.strip():
         issues.append("empty_or_whitespace_only")
