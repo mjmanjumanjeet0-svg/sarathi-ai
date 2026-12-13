@@ -53,6 +53,30 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
                         "scope": "model_training",
                     },
                 })
+            review_register = base / "contamination-review.json"
+            review_register.write_text(json.dumps({
+                "schema_version": 1,
+                "record_type": "sarathi_test_contamination_review",
+                "status": "completed",
+                "reviews": [{
+                    "review_id": "synthetic-fixture-review",
+                    "test_case_ref": "synthetic-test-case",
+                    "test_language_id": "hi",
+                    "candidate_source_ref": "synthetic-train-fixture",
+                    "source_language_id": "hi",
+                    "source_split": "train",
+                    "review_type": "semantic",
+                    "decision": "not_duplicate",
+                    "reviewed_on": "2026-12-02",
+                    "rationale": "Synthetic CI-only fixture; records gate contract, not a real review.",
+                    "evidence_reference": "synthetic-ci-evidence",
+                    "reviewers": [
+                        {"reviewer_reference": "synthetic-reviewer-1", "fluent_in_test_language": True, "fluent_in_source_language": True},
+                        {"reviewer_reference": "synthetic-reviewer-2", "fluent_in_test_language": True, "fluent_in_source_language": True}
+                    ],
+                    "adjudication_reference": "synthetic-ci-adjudication"
+                }]
+            }, ensure_ascii=False), encoding="utf-8")
             manifest = base / "provenance.json"
             manifest.write_text(json.dumps({"schema_version": 1, "datasets": entries},
                                             ensure_ascii=False), encoding="utf-8")
@@ -77,7 +101,7 @@ train.main()
 """
             race_args = [
                 "--train", str(train_path), "--validation", str(validation_path),
-                "--provenance-manifest", str(manifest),
+                "--provenance-manifest", str(manifest),\n                "--contamination-review-register", str(review_register),\n                "--contamination-review-register", str(review_register),\n                "--contamination-review-register", str(review_register),\n                "--contamination-review-register", str(review_register),
                 "--train-dataset-id", "fixture-train",
                 "--validation-dataset-id", "fixture-validation",
                 "--seq-len", "4", "--batch-size", "2", "--eval-batches", "1",
