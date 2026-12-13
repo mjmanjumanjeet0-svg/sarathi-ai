@@ -126,10 +126,18 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
         })
 
     unused_provenance_ids = sorted(set(provenance_entries) - seen_dataset_ids)
+    training_ready = bool(language_results) and all(
+        item["training_ready"] for item in language_results
+    )
+    evaluation_ready = bool(language_results) and all(
+        item["evaluation_ready"] for item in language_results
+    )
     return {
         "schema_version": 1,
         "report_type": "sarathi_dataset_readiness",
-        "ready": not blocked and all(item["ready"] for item in language_results),
+        "training_ready": training_ready,
+        "evaluation_ready": evaluation_ready,
+        "ready": training_ready and evaluation_ready and not blocked,
         "language_count": len(language_results),
         "dataset_records_used": len(seen_dataset_ids),
         "blocked_count": len(blocked),
