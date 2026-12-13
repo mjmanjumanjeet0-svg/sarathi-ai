@@ -47,6 +47,7 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
         self.assertEqual(result["status"], "structural_checks_passed")
         self.assertEqual(result["exact_line_overlap_counts"]["train_validation_exact_lines"], 0)
+        self.assertEqual(result["normalized_line_overlap_counts"]["train_validation_normalized_lines"], 0)
         self.assertEqual(result["splits"]["train"]["nonempty_lines"], 2)
         self.assertEqual(len(result["splits"]["train"]["sha256"]), 64)
 
@@ -57,6 +58,25 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
         self.assertEqual(result["status"], "review_required")
         self.assertEqual(result["exact_line_overlap_counts"]["train_validation_exact_lines"], 1)
+
+    def test_unicode_normalized_overlap_is_detected(self) -> None:
+        train = self.write("train.txt", "café\n")
+        validation = self.write("validation.txt", "cafe\u0301\n")
+        test = self.write("test.txt", "तीसरी पंक्ति\n")
+        result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
+        self.assertEqual(result["exact_line_overlap_counts"]["train_validation_exact_lines"], 0)
+        self.assertEqual(result["normalized_line_overlap_counts"]["train_validation_normalized_lines"], 1)
+        self.assertEqual(result["status"], "review_required")
+
+    def test_split_file_cannot_be_reused_by_another_language(self) -> None:
+        payload = [
+            self.entry("shared.txt", "hi-val.txt", "hi-test.txt", "hi"),
+            self.entry("shared.txt", "en-val.txt", "en-test.txt", "en"),
+        ]
+        manifest = self.base / "manifest.json"
+        manifest.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "reused across languages"):
+            AUDIT.load_manifest(manifest)
 
     def test_duplicate_lines_inside_split_are_reported(self) -> None:
         train = self.write("train.txt", "एक\nएक\n")
