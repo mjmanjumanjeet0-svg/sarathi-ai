@@ -42,6 +42,8 @@ on:
       - "docs/sarathi-from-scratch/aggregate_human_evaluation.py"
       - "tests/test_human_evaluation_aggregate.py"
       - "docs/sarathi-from-scratch/README.md"
+      - "docs/sarathi-from-scratch/benchmark_checkpoints.py"
+      - "tests/test_benchmark_checkpoint_security.py"
       - "tests/test_sarathi_tokenizers.py"
       - "tests/test_model_smoke.py"
       - "tests/test_inference_checkpoint_validation.py"
@@ -115,6 +117,9 @@ jobs:
 
       - name: Test fail-closed inference checkpoint validation
         run: python tests/test_inference_checkpoint_validation.py
+
+      - name: Test safe benchmark checkpoint loading
+        run: python tests/test_benchmark_checkpoint_security.py
 
       - name: Test loopback-only local inference API
         run: python tests/test_inference_server.py
