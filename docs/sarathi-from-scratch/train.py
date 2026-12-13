@@ -1,0 +1,291 @@
+"""Reproducible training engine for the SarathiTinyGPT research baseline.
+
+Use only datasets you have permission to use. The validation file is never used
+for vocabulary fitting or gradient updates. This is a small research model, not
+a production assistant or a claim of frontier-model capability.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import random
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+import torch
+import torch.nn.functional as F
+
+from model import SarathiTinyGPT
+from tokenizer import UNK_TOKEN, build_vocab, encode
+from subword_tokenizer import BPETokenizer, train_bpe
+
+
+def set_seed(seed: int, deterministic: bool = True) -> None:
+    random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+    if deterministic:
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
+        if hasattr(torch, "use_deterministic_algorithms"):
+            torch.use_deterministic_algorithms(True, warn_only=True)
+
+
+def read_text(path: Path) -> str:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"Cannot read UTF-8 dataset file {path}: {exc}") from exc
+    if not text.strip():
+        raise ValueError(f"Dataset file is empty: {path}")
+    return text
+
+
+def make_tokenizer(train_text: str, tokenizer_type: str, min_frequency: int, bpe_merges: int):
+    if tokenizer_type == "bpe":
+        merges, vocab = train_bpe(train_text, num_merges=bpe_merges)
+        tokenizer = BPETokenizer(merges, vocab)
+        return tokenizer, vocab, {"merges": merges, "vocab": vocab}
+    vocab = build_vocab(train_text, min_frequency=min_frequency)
+    stoi = {token: index for index, token in enumerate(vocab)}
+    return None, vocab, {"stoi": stoi}
+
+
+def encode_text(text: str, tokenizer, tokenizer_data: dict[str, Any]) -> list[int]:
+    if tokenizer is not None:
+        return tokenizer.encode(text)
+    return encode(text, tokenizer_data["stoi"])
+
+
+def make_batch(data: torch.Tensor, batch_size: int, seq_len: int, device: torch.device):
+    if data.numel() < seq_len + 1:
+        raise ValueError(f"Encoded dataset needs at least {seq_len + 1} tokens; got {data.numel()}")
+    starts = torch.randint(0, data.numel() - seq_len, (batch_size,))
+    offsets = torch.arange(seq_len)
+    x = data[starts[:, None] + offsets[None, :]]
+    y = data[starts[:, None] + offsets[None, :] + 1]
+    return x.to(device), y.to(device)
+
+
+@torch.no_grad()
+def estimate_loss(model, train_data, validation_data, batch_size, seq_len, eval_batches, device):
+    model.eval()
+    result = {}
+    for name, data in (("train", train_data), ("validation", validation_data)):
+        losses = []
+        for _ in range(eval_batches):
+            x, y = make_batch(data, batch_size, seq_len, device)
+            logits = model(x)
+            loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1))
+            losses.append(float(loss.item()))
+        result[name] = sum(losses) / len(losses)
+    model.train()
+    return result
+
+
+def atomic_save(payload: dict[str, Any], destination: Path) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    handle = tempfile.NamedTemporaryFile(
+        prefix=destination.name + ".", suffix=".tmp",
+        dir=destination.parent, delete=False,
+    )
+    temporary = Path(handle.name)
+    handle.close()
+    try:
+        torch.save(payload, temporary)
+        os.replace(temporary, destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--train", required=True, help="UTF-8 training text file")
+    parser.add_argument("--validation", required=True, help="Separate UTF-8 validation text file")
+    parser.add_argument("--output", default="sarathi-tiny-checkpoint.pt")
+    parser.add_argument("--tokenizer", choices=("word", "bpe"), default="word")
+    parser.add_argument("--min-frequency", type=int, default=1)
+    parser.add_argument("--bpe-merges", type=int, default=500)
+    parser.add_argument("--max-steps", type=int, default=1000)
+    parser.add_argument("--eval-interval", type=int, default=100)
+    parser.add_argument("--eval-batches", type=int, default=10)
+    parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--seq-len", type=int, default=128)
+    parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--weight-decay", type=float, default=0.1)
+    parser.add_argument("--grad-clip", type=float, default=1.0)
+    parser.add_argument("--n-embd", type=int, default=128)
+    parser.add_argument("--n-head", type=int, default=4)
+    parser.add_argument("--n-layer", type=int, default=4)
+    parser.add_argument("--dropout", type=float, default=0.1)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--resume", default=None, help="Resume from a trusted checkpoint created by this script")
+    parser.add_argument("--log-interval", type=int, default=10)
+    return parser
+
+
+def validate_args(args, parser) -> None:
+    for name in ("max_steps", "eval_interval", "eval_batches", "batch_size", "seq_len", "log_interval"):
+        if getattr(args, name) < 1:
+            parser.error(f"--{name.replace('_', '-')} must be at least 1")
+    if args.min_frequency < 1 or args.bpe_merges < 0:
+        parser.error("--min-frequency must be positive and --bpe-merges cannot be negative")
+    if args.learning_rate <= 0 or args.grad_clip <= 0 or args.weight_decay < 0:
+        parser.error("learning rate and grad clip must be positive; weight decay cannot be negative")
+    if args.n_embd < 1 or args.n_head < 1 or args.n_layer < 1 or args.n_embd % args.n_head:
+        parser.error("model dimensions must be positive and n-embd must be divisible by n-head")
+    if not 0 <= args.dropout < 1:
+        parser.error("--dropout must be in [0, 1)")
+
+
+def main() -> None:
+    parser = build_parser()
+    args = parser.parse_args()
+    validate_args(args, parser)
+    set_seed(args.seed)
+
+    train_path, validation_path = Path(args.train), Path(args.validation)
+    if train_path.resolve() == validation_path.resolve():
+        parser.error("training and validation files must be different files")
+    train_text, validation_text = read_text(train_path), read_text(validation_path)
+
+    device = torch.device(
+        "cuda" if args.device == "auto" and torch.cuda.is_available()
+        else "cpu" if args.device == "auto" else args.device
+    )
+    if device.type == "cuda" and not torch.cuda.is_available():
+        parser.error("--device cuda was requested but CUDA is unavailable")
+
+    tokenizer, vocab, tokenizer_data = make_tokenizer(
+        train_text, args.tokenizer, args.min_frequency, args.bpe_merges
+    )
+    train_ids = encode_text(train_text, tokenizer, tokenizer_data)
+    validation_ids = encode_text(validation_text, tokenizer, tokenizer_data)
+    if len(vocab) < 2:
+        parser.error("training vocabulary must contain at least two tokens including <unk>")
+    if max(train_ids + validation_ids, default=0) >= len(vocab):
+        parser.error("encoded token ID exceeds vocabulary size")
+
+    train_data = torch.tensor(train_ids, dtype=torch.long)
+    validation_data = torch.tensor(validation_ids, dtype=torch.long)
+    for name, data in (("training", train_data), ("validation", validation_data)):
+        if data.numel() < args.seq_len + 1:
+            parser.error(f"{name} data needs at least seq-len + 1 ({args.seq_len + 1}) encoded tokens")
+
+    config = {
+        "vocab_size": len(vocab),
+        "max_seq_len": args.seq_len,
+        "n_embd": args.n_embd,
+        "n_head": args.n_head,
+        "n_layer": args.n_layer,
+        "dropout": args.dropout,
+    }
+    model = SarathiTinyGPT(**config).to(device)
+    optimizer = torch.optim.AdamW(
+        model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay
+    )
+    start_step = 0
+    history = []
+
+    if args.resume:
+        # Only resume checkpoints created by this trusted training script.
+        checkpoint = torch.load(args.resume, map_location=device, weights_only=False)
+        if checkpoint.get("config") != config:
+            parser.error("resume checkpoint model config does not match current arguments")
+        if checkpoint.get("vocab") != vocab or checkpoint.get("tokenizer_type") != args.tokenizer:
+            parser.error("resume checkpoint tokenizer/vocabulary does not match current training data")
+        if checkpoint.get("tokenizer_data") != (
+            {"merges": tokenizer_data["merges"], "vocab": tokenizer_data["vocab"]}
+            if args.tokenizer == "bpe" else None
+        ):
+            parser.error("resume checkpoint tokenizer metadata does not match")
+        model.load_state_dict(checkpoint["model_state"])
+        optimizer.load_state_dict(checkpoint["optimizer_state"])
+        start_step = int(checkpoint.get("step", 0))
+        history = checkpoint.get("history", [])
+        if "torch_rng_state" in checkpoint:
+            torch.set_rng_state(checkpoint["torch_rng_state"].cpu())
+        if torch.cuda.is_available() and checkpoint.get("cuda_rng_state"):
+            torch.cuda.set_rng_state_all(checkpoint["cuda_rng_state"])
+
+    if args.max_steps <= start_step:
+        parser.error(f"--max-steps ({args.max_steps}) must exceed resume step ({start_step})")
+
+    tokenizer_metadata = (
+        {"merges": tokenizer_data["merges"], "vocab": tokenizer_data["vocab"]}
+        if args.tokenizer == "bpe" else None
+    )
+    output_path = Path(args.output)
+    started = time.time()
+    for step in range(start_step + 1, args.max_steps + 1):
+        model.train()
+        x, y = make_batch(train_data, args.batch_size, args.seq_len, device)
+        logits = model(x)
+        loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1))
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
+        optimizer.step()
+
+        if step == 1 or step % args.eval_interval == 0 or step == args.max_steps:
+            metrics = estimate_loss(
+                model, train_data, validation_data, args.batch_size,
+                args.seq_len, args.eval_batches, device,
+            )
+            record = {"step": step, **metrics, "elapsed_seconds": round(time.time() - started, 3)}
+            history.append(record)
+            print(json.dumps(record, ensure_ascii=False), flush=True)
+
+        if step % args.log_interval == 0 or step == args.max_steps:
+            payload = {
+                "schema_version": 1,
+                "model_name": "SarathiTinyGPT",
+                "config": config,
+                "vocab": vocab,
+                "tokenizer_type": args.tokenizer,
+                "tokenizer_data": tokenizer_metadata,
+                "model_state": model.state_dict(),
+                "optimizer_state": optimizer.state_dict(),
+                "step": step,
+                "history": history,
+                "training": {
+                    "seed": args.seed,
+                    "train_file": train_path.name,
+                    "validation_file": validation_path.name,
+                    "train_tokens": len(train_ids),
+                    "validation_tokens": len(validation_ids),
+                    "device": str(device),
+                    "learning_rate": args.learning_rate,
+                    "grad_clip": args.grad_clip,
+                    "elapsed_seconds": round(time.time() - started, 3),
+                },
+                "torch_rng_state": torch.get_rng_state(),
+                "cuda_rng_state": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+            }
+            atomic_save(payload, output_path)
+
+    final = history[-1] if history else {}
+    summary = {
+        "status": "training_completed",
+        "checkpoint": str(output_path),
+        "step": args.max_steps,
+        "device": str(device),
+        "parameter_count": model.parameter_count(),
+        "final_metrics": final,
+        "limitations": [
+            "Small research baseline only; not a production conversational assistant.",
+            "Validation loss is not proof of factuality, reasoning, or safety.",
+            "Use properly licensed data and keep a separate untouched test set.",
+        ],
+    }
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
