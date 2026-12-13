@@ -143,5 +143,22 @@ class DatasetBundleTests(unittest.TestCase):
             validate_bundle(self.split_path, self.provenance_path)
 
 
+    def test_language_review_scope_mismatch_blocks_only_affected_readiness(self):
+        payload = json.loads(self.provenance_path.read_text(encoding="utf-8"))
+        payload["datasets"][0]["language_review"]["scope"] = "model_evaluation"
+        self.provenance_path.write_text(
+            json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+        )
+        report = validate_bundle(self.split_path, self.provenance_path)
+        self.assertFalse(report["ready"])
+        self.assertFalse(report["training_ready"])
+        self.assertTrue(report["evaluation_ready"])
+        train_check = report["languages"][0]["provenance_checks"][0]
+        self.assertFalse(train_check["eligible"])
+        self.assertEqual(train_check["reason"], "human_language_review_not_approved")
+        self.assertEqual(report["blocked_count"], 1)
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
