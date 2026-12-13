@@ -34,9 +34,13 @@ model provider currently used by the app.
 ## Current status and limitations
 
 The architecture, tokenizer foundations, training script, provenance auditor, and integrated dataset readiness gate exist.
-Their static/regression checks run in GitHub Actions. No reviewed training corpus,
-versioned dataset manifest, trained model checkpoint, or standalone inference service
-has been supplied or produced yet. The scripts are not proof that Sarathi has been trained.
+Their static/regression checks and CPU smoke tests run in GitHub Actions.
+The CI smoke tests execute a tiny synthetic fixture only: one-step Word and Unicode BPE
+training, checkpoint save/resume, local next-token generation, and tokenizer checks.
+Synthetic fixtures are not a real training corpus and do not establish model quality.
+No reviewed training corpus, versioned dataset manifest, real trained model checkpoint,
+or standalone inference service has been supplied or produced yet. The scripts and
+passing CI runs are not proof that Sarathi has been trained on real-world data.
 
 This is a small research baseline, not a model comparable to large general-purpose
 assistants. Building a capable multilingual assistant requires substantial licensed
