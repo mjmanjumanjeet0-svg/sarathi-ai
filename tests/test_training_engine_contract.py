@@ -58,6 +58,8 @@ class TrainingEngineContractTests(unittest.TestCase):
         ):
             self.assertIn(required, self.source)
         self.assertIn('parser.add_argument("--resume"', self.source)
+        self.assertIn("hashlib.sha256(train_path.read_bytes()).hexdigest()", self.source)
+        self.assertIn("previous_hashes != data_hashes", self.source)
 
     def test_training_has_gradient_clipping_and_atomic_checkpoint_write(self):
         self.assertIn("torch.nn.utils.clip_grad_norm_", self.source)
