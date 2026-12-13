@@ -223,6 +223,8 @@ Create a split manifest that links every language split to its exact provenance 
 python docs/sarathi-from-scratch/validate_dataset_bundle.py \\
   --splits-manifest /path/to/splits.json \\
   --provenance-manifest /path/to/provenance.json \\
+  --contamination-review-register /path/to/contamination-review.json \\
+  --contamination-candidate-inventory /path/to/candidate-inventory.json \\
   --output /path/to/readiness-report.json \\
   --require-ready
 ```
