@@ -130,6 +130,22 @@ class DatasetBundleTests(unittest.TestCase):
         test_check = report["languages"][0]["provenance_checks"][2]
         self.assertFalse(test_check["eligible"])
 
+    def test_unused_provenance_record_blocks_readiness(self):
+        payload = json.loads(self.provenance_path.read_text(encoding="utf-8"))
+        unused = dict(payload["datasets"][0])
+        unused["dataset_id"] = "hi-unused-v1"
+        payload["datasets"].append(unused)
+        self.provenance_path.write_text(
+            json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+        )
+        report = validate_bundle(self.split_path, self.provenance_path)
+        self.assertFalse(report["ready"])
+        self.assertFalse(report["training_ready"])
+        self.assertFalse(report["evaluation_ready"])
+        self.assertEqual(report["unused_provenance_dataset_ids"], ["hi-unused-v1"])
+        self.assertIn("unused_provenance:hi-unused-v1", report["blocked_items"])
+        self.assertEqual(report["blocked_count"], 1)
+
     def test_manifest_path_mismatch_is_rejected(self):
         self.write_manifests(change_file="validation.txt")
         with self.assertRaisesRegex(ValueError, "provenance file does not match"):
