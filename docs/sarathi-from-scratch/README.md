@@ -22,8 +22,10 @@ model provider currently used by the app.
   records, dataset file hashes, and separate training/evaluation approval scopes.
   Its report includes a human rights-review checklist. The checklist is guidance,
   not an automated legal or copyright decision. `rights_review_status` distinguishes
-  a recorded approval from a pending human review; neither a URL nor a manifest
-  field independently proves that the source permits model training.
+  a recorded, unverified human assertion from a pending review. The report explicitly
+  sets `human_approval_independently_verified` and
+  `language_review_independently_verified` to `false`; neither a URL, reviewer name,
+  evidence reference, nor manifest field independently proves source rights or reviewer identity.
 - `audit_text_quality.py`: flags obvious UTF-8 replacement characters, unexpected control characters, and empty text files without pretending to classify language or judge meaning.
 - `validate_dataset_bundle.py`: joins the language split manifest to provenance
   records and blocks inconsistent files, IDs, hashes, split leakage, approval scopes, and basic text-encoding/formatting defects.
@@ -203,8 +205,9 @@ pending, rejected, or has a mismatching file hash. A human must verify the actua
 license terms and permission; a URL or an `approved` field alone does not prove rights.
 The provenance audit report prints a checklist covering source authority, exact license
 terms, intended model use, attribution/redistribution conditions, restricted information,
-and the reviewer evidence. Treat `human_approval_recorded` as a recorded assertion,
-not independent legal verification; pending entries remain blocked from training.
+and the reviewer evidence. Treat `human_approval_recorded_unverified` as a recorded assertion, not independent
+verification of reviewer identity, evidence contents, or legal rights; pending entries
+remain blocked from training.
 
 Evaluate an untouched test corpus only after training:
 
