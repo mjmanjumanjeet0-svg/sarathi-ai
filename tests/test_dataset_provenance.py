@@ -172,6 +172,22 @@ class DatasetProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "64 lowercase"):
             load_manifest(self.manifest)
 
+    def test_approval_date_cannot_precede_dataset_collection(self):
+        entry = {**self.entry, "approval": {
+            **self.entry["approval"], "reviewed_on": "2026-11-30"
+        }}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "approval.reviewed_on cannot precede collected_on"):
+            load_manifest(self.manifest)
+
+    def test_language_review_date_cannot_precede_dataset_collection(self):
+        entry = {**self.entry, "language_review": {
+            **self.entry["language_review"], "reviewed_on": "2026-11-30"
+        }}
+        self.write_manifest([entry])
+        with self.assertRaisesRegex(ValueError, "language_review.reviewed_on cannot precede collected_on"):
+            load_manifest(self.manifest)
+
     def test_duplicate_json_keys_are_rejected(self):
         self.manifest.write_text(
             '{"schema_version":1,"datasets":[{"dataset_id":"first",'
