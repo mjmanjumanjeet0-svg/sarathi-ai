@@ -130,6 +130,19 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported fields: train_datasets_id"):
             AUDIT.load_manifest(manifest)
 
+    def test_manifest_rejects_padded_language_and_dataset_ids(self) -> None:
+        payload = [self.entry("a.txt", "b.txt", "c.txt", " hi ")]
+        manifest = self.base / "manifest.json"
+        manifest.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "language_id must not contain"):
+            AUDIT.load_manifest(manifest)
+
+        payload = [self.entry("a.txt", "b.txt", "c.txt")]
+        payload[0]["train_dataset_id"] = " train-id "
+        manifest.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "train_dataset_id must be a non-empty trimmed identifier"):
+            AUDIT.load_manifest(manifest)
+
     def test_manifest_rejects_duplicate_language_ids_and_duplicate_paths(self) -> None:
         payload = [
             self.entry("a.txt", "b.txt", "c.txt", "hi"),
