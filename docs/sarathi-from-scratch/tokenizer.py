@@ -1,18 +1,35 @@
 """Deterministic Unicode-aware word/punctuation tokenizer for the tiny GPT baseline."""
 from __future__ import annotations
 
-import re
+import unicodedata
 from collections import Counter
 from typing import Iterable
 
-TOKEN_PATTERN = re.compile(r"\w+|[^\w\s]", flags=re.UNICODE)
 UNK_TOKEN = "<unk>"
 
 
 def tokenize(text: str) -> list[str]:
+    """Split on Unicode letter/mark/number boundaries without breaking Indic matras."""
     if not isinstance(text, str):
         raise TypeError("text must be a string")
-    return TOKEN_PATTERN.findall(text)
+    tokens: list[str] = []
+    current: list[str] = []
+
+    def flush() -> None:
+        if current:
+            tokens.append("".join(current))
+            current.clear()
+
+    for character in text:
+        category = unicodedata.category(character)
+        if category[0] in {"L", "M", "N"} or category == "Pc":
+            current.append(character)
+        else:
+            flush()
+            if not character.isspace():
+                tokens.append(character)
+    flush()
+    return tokens
 
 
 def build_vocab(text: str | Iterable[str], min_frequency: int = 1) -> list[str]:
@@ -42,8 +59,6 @@ def decode(token_ids: Iterable[int], vocab: list[str]) -> str:
             tokens.append(UNK_TOKEN)
         else:
             tokens.append(vocab[token_id])
-    # Word-level decoding is intentionally conservative; punctuation is attached
-    # to the preceding token where possible, while original whitespace is not kept.
     output = ""
     for token in tokens:
         if token in {".", ",", "!", "?", ":", ";", "%", ")", "]", "}"}:
