@@ -85,6 +85,23 @@ class EmbeddingCandidateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "zero"):
             DISCOVERY.augment(inventory, embeddings)
 
+    def test_comparison_limit_fails_closed(self):
+        inventory, embeddings = fixtures()
+        with self.assertRaisesRegex(ValueError, "exceeding the limit"):
+            DISCOVERY.augment(inventory, embeddings, 0.9, max_comparisons=1)
+
+    def test_same_language_is_semantic_and_existing_pair_is_not_duplicated(self):
+        inventory, embeddings = fixtures()
+        embeddings["records"][1]["language_id"] = "hi"
+        inventory["candidate_pairs"].append({
+            "review_id": "lex-existing",
+            "test_case_ref": "hi-test:line:2",
+            "candidate_source_ref": "en-train:line:5",
+        })
+        report = DISCOVERY.augment(inventory, embeddings, 0.9)
+        self.assertEqual(len(report["candidate_pairs"]), 1)
+        self.assertEqual(report["candidate_pairs"][0]["review_id"], "lex-existing")
+
     def test_rejects_unsupported_embedding_schema(self):
         inventory, embeddings = fixtures()
         embeddings["schema_version"] = 99
