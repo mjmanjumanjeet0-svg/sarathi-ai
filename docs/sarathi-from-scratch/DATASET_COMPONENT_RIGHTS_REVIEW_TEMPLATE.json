@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "record_type": "sarathi_dataset_component_rights_review",
+  "record_status": "pending",
+  "warning": "Template only. This record grants no rights and is not legal advice. Do not mark approved without retaining and reviewing the exact evidence for the exact release and component.",
+  "dataset": {
+    "dataset_id": "pending",
+    "exact_title": "pending",
+    "publisher_or_rightsholder": "pending",
+    "canonical_dataset_url": "https://example.invalid/dataset",
+    "exact_revision_or_commit": "pending",
+    "retrieved_on": "YYYY-MM-DD",
+    "component_id": "pending",
+    "language_id": "pending",
+    "exact_file_paths_or_patterns": ["pending"],
+    "file_manifest_sha256": "pending"
+  },
+  "rights_evidence": {
+    "license_name_and_version": "pending",
+    "license_text_url": "https://example.invalid/license",
+    "retained_evidence_reference": "pending",
+    "evidence_applies_to_this_exact_component": false,
+    "publisher_authority_checked": false,
+    "underlying_source_rights_reviewed": false,
+    "model_training_permission_confirmed": false,
+    "model_evaluation_permission_confirmed": false,
+    "commercial_use": "not_checked",
+    "redistribution": "not_checked",
+    "attribution_obligations": "not_checked",
+    "derivative_and_output_restrictions": "not_checked",
+    "automated_collection_or_processing_restrictions": "not_checked"
+  },
+  "source_level_review": {
+    "source_provenance_available": false,
+    "source_sample_method": "pending",
+    "source_sample_size": 0,
+    "source_review_evidence_reference": "pending",
+    "untraceable_or_restricted_material_handling": "pending"
+  },
+  "privacy_and_safety": {
+    "pii_screening_status": "not_checked",
+    "sensitive_or_confidential_data_status": "not_checked",
+    "restricted_content_screening_status": "not_checked",
+    "remediation_or_exclusion_record": "pending"
+  },
+  "human_review": {
+    "decision": "pending",
+    "permitted_scope": "neither",
+    "reviewer_role_or_id": "pending",
+    "reviewed_on": "pending",
+    "evidence_reference": "pending",
+    "independent_reviewer_required": true,
+    "independent_reviewer_decision": "pending",
+    "independent_reviewer_evidence_reference": "pending"
+  },
+  "limitations": [
+    "A dataset-level license label may not cover every underlying document or component.",
+    "A packaging or compilation license does not automatically grant rights to extracted source text.",
+    "Public accessibility or a download link is not permission for model training.",
+    "A completed checklist is a human record, not independent legal verification.",
+    "Pending, ambiguous, rejected, or untraceable material must remain excluded from training and evaluation."
+  ]
+}
