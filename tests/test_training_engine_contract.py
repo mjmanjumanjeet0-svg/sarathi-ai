@@ -60,6 +60,8 @@ class TrainingEngineContractTests(unittest.TestCase):
         self.assertIn('parser.add_argument("--resume"', self.source)
         self.assertIn("hashlib.sha256(train_path.read_bytes()).hexdigest()", self.source)
         self.assertIn("previous_hashes != data_hashes", self.source)
+        self.assertIn('checkpoint.get("training", {}).get("resume_settings") != resume_settings', self.source)
+        self.assertIn('"resume_settings": resume_settings', self.source)
         self.assertIn('--provenance-manifest", required=True', self.source)
         self.assertIn("Provenance gate blocked training", self.source)
         self.assertIn("verify_train_validation_separation(train_text, validation_text)", self.source)
