@@ -55,9 +55,21 @@ def main() -> None:
         text = raw.decode("utf-8")
         if not text.strip():
             raise ValueError("Test file is empty.")
+        checkpoint_raw = checkpoint_path.read_bytes()
+        checkpoint_sha256 = hashlib.sha256(checkpoint_raw).hexdigest()
+        if not checkpoint_raw:
+            raise ValueError("Checkpoint file is empty.")
         checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
         if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("config"), dict):
             raise ValueError("Invalid checkpoint structure.")
+        required_checkpoint_fields = ("model_state", "vocab", "step", "tokenizer_type")
+        missing_fields = [field for field in required_checkpoint_fields if field not in checkpoint]
+        if missing_fields:
+            raise ValueError("Checkpoint is missing required fields: " + ", ".join(missing_fields))
+        if not isinstance(checkpoint["model_state"], dict):
+            raise ValueError("Checkpoint model_state must be a state-dictionary.")
+        if not isinstance(checkpoint["step"], int) or checkpoint["step"] < 0:
+            raise ValueError("Checkpoint step must be a non-negative integer.")
         vocab = checkpoint.get("vocab")
         if not isinstance(vocab, list) or not vocab or vocab[0] != "<unk>":
             raise ValueError("Checkpoint vocabulary is missing or invalid.")
@@ -105,7 +117,10 @@ def main() -> None:
             "test_file": test_path.name,
             "test_sha256": hashlib.sha256(raw).hexdigest(),
             "checkpoint": checkpoint_path.name,
+            "checkpoint_sha256": checkpoint_sha256,
             "training_step": checkpoint.get("step"),
+            "provenance_manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+            "splits_manifest_sha256": hashlib.sha256(split_manifest_path.read_bytes()).hexdigest(),
             "tokenizer": kind,
             "encoded_tokens": len(ids),
             "scored_next_tokens": scored_tokens,
