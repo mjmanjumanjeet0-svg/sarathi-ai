@@ -188,6 +188,7 @@
   // Android calls this callback for permission, recognition, and speech errors.
   // Keep the message visible and close the session when listening cannot continue safely.
   window.SarathiVoice.onError = message => {
+    window.SarathiPlayback?.complete?.();
     const errorText = String(message || "आवाज़ सुविधा में समस्या हुई।").trim();
     const fatal = /(रद्द कर दी गई|विंडो बंद कर दी गई|माइक्रोफोन अनुमति नहीं मिली|माइक्रोफ़ोन अनुमति नहीं मिली|अनुमति नहीं मिली|कोई आवाज़ पहचान सेवा उपलब्ध नहीं|ऑफ़लाइन आवाज़ पहचान उपलब्ध नहीं|माइक्रोफ़ोन शुरू नहीं हो सका|आवाज़ पहचान विंडो नहीं खुल सकी)/i.test(errorText);
     if (fatal && active) {
@@ -203,7 +204,10 @@
       : errorText;
   };
 
-  window.SarathiVoice.onSpeechComplete = () => window.SarathiVoice.resumeAfterSpeech();
+  window.SarathiVoice.onSpeechComplete = () => {
+    window.SarathiPlayback?.complete?.();
+    window.SarathiVoice.resumeAfterSpeech();
+  };
   window.SarathiVoice.stop = stop;
   window.SarathiVoice.start = start;
 
