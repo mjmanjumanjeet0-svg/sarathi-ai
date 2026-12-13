@@ -214,6 +214,34 @@ def main() -> None:
         if not export_record.stdout.strip():
             raise AssertionError("Experiment record exporter returned empty output.")
 
+        for case_name, mutate, expected_error in (
+            (
+                "bad_training_hash",
+                lambda payload: payload["experiment_metadata"].update({"training_data_sha256": "not-a-hash"}),
+                "training_data_sha256 must be a 64-character SHA-256 hex digest",
+            ),
+            (
+                "boolean_step",
+                lambda payload: payload.update({"step": True}),
+                "step must be a positive integer",
+            ),
+        ):
+            invalid_checkpoint = Path(temp) / (case_name + ".pt")
+            invalid_payload = dict(saved_checkpoint)
+            invalid_payload["experiment_metadata"] = dict(saved_checkpoint["experiment_metadata"])
+            mutate(invalid_payload)
+            torch.save(invalid_payload, invalid_checkpoint)
+            invalid_export = subprocess.run(
+                [
+                    sys.executable, str(ROOT / "export_experiment_record.py"),
+                    "--checkpoint", str(invalid_checkpoint),
+                    "--output", str(Path(temp) / (case_name + ".json")),
+                ],
+                cwd=ROOT, text=True, capture_output=True,
+            )
+            if invalid_export.returncode == 0 or expected_error not in invalid_export.stderr:
+                raise AssertionError("Experiment exporter did not reject malformed metadata: " + case_name)
+
         generated = subprocess.run(
             [
                 sys.executable,
