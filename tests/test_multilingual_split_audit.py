@@ -5,6 +5,7 @@ import importlib.util
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 
@@ -122,7 +123,7 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         import sys
 
         stdout = io.StringIO()
-        with unittest.mock.patch.object(
+        with mock.patch.object(
             sys, "argv",
             ["audit_multilingual_splits.py", "--manifest", str(manifest), "--output", str(output)],
         ), contextlib.redirect_stdout(stdout):
