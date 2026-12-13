@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import time
 from pathlib import Path
 
@@ -69,29 +70,37 @@ def benchmark(path: Path, text: str, device: torch.device, repeats: int):
             windows.append((x, y))
         if device.type == "cuda":
             torch.cuda.reset_peak_memory_stats(device)
-        losses = []
+        loss_sum = 0.0
         start_time = time.perf_counter()
         token_total = 0
         for _ in range(repeats):
             for x, y in windows:
                 logits = model(x)
-                losses.append(F.cross_entropy(logits.reshape(-1, vocab_size), y.reshape(-1)).item())
+                loss_sum += F.cross_entropy(
+                    logits.reshape(-1, vocab_size), y.reshape(-1), reduction="sum"
+                ).item()
                 token_total += y.numel()
         if device.type == "cuda":
             torch.cuda.synchronize(device)
         elapsed = time.perf_counter() - start_time
         peak_memory = torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None
     params = sum(parameter.numel() for parameter in model.parameters())
+    mean_loss = loss_sum / token_total
+    unknown_count = sum(token_id == 0 for token_id in ids)
     return {
         "checkpoint": path.name,
         "step": checkpoint.get("step"),
         "tokenizer": checkpoint.get("tokenizer_type", "word"),
         "parameter_count": params,
         "vocabulary_size": vocab_size,
-        "evaluation_tokens": len(ids),
-        "unknown_token_count": sum(token_id == 0 for token_id in ids),
-        "evaluation_windows": len(windows),
-        "mean_next_token_loss": sum(losses) / len(losses),
+        "held_out_tokens": len(ids),
+        "unknown_token_count": unknown_count,
+        "unknown_token_rate": unknown_count / len(ids),
+        "evaluation_windows_per_pass": len(windows),
+        "scored_target_tokens_per_pass": sum(y.numel() for _, y in windows),
+        "total_scored_target_tokens": token_total,
+        "mean_next_token_loss": mean_loss,
+        "perplexity": math.exp(mean_loss) if mean_loss < 709 else None,
         "benchmark_repeats": repeats,
         "elapsed_seconds": elapsed,
         "evaluated_tokens_per_second": token_total / elapsed if elapsed else None,
