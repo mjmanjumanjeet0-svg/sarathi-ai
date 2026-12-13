@@ -25,8 +25,16 @@ def load_checkpoint(path: Path):
     if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("config"), dict):
         raise ValueError(f"Invalid trusted checkpoint structure: {path}")
     vocab = checkpoint.get("vocab")
-    if not isinstance(vocab, list) or not vocab:
-        raise ValueError(f"Checkpoint vocabulary is missing: {path}")
+    if (
+        not isinstance(vocab, list)
+        or not vocab
+        or vocab[0] != "<unk>"
+        or any(not isinstance(token, str) or not token for token in vocab)
+        or len(set(vocab)) != len(vocab)
+    ):
+        raise ValueError(f"Checkpoint vocabulary must contain unique non-empty strings with <unk> at ID 0: {path}")
+    if not isinstance(checkpoint.get("model_state"), dict):
+        raise ValueError(f"Checkpoint model_state must be a state dictionary: {path}")
     tokenizer = None
     if checkpoint.get("tokenizer_type", "word") == "bpe":
         data = checkpoint.get("tokenizer_data")
