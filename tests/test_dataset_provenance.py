@@ -172,6 +172,15 @@ class DatasetProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "64 lowercase"):
             load_manifest(self.manifest)
 
+    def test_duplicate_json_keys_are_rejected(self):
+        self.manifest.write_text(
+            '{"schema_version":1,"datasets":[{"dataset_id":"first",'
+            '"dataset_id":"second"}]}',
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON object key: dataset_id"):
+            load_manifest(self.manifest)
+
     def test_empty_manifest_is_rejected(self):
         self.manifest.write_text('{"schema_version":1,"datasets":[]}', encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "non-empty array"):
