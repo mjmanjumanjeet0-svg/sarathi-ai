@@ -160,5 +160,22 @@ class DatasetBundleTests(unittest.TestCase):
 
 
 
+    def test_split_leakage_blocks_both_training_and_evaluation_readiness(self):
+        (self.base / "test.txt").write_text(
+            self.files["train.txt"], encoding="utf-8"
+        )
+        self.write_manifests()
+        report = validate_bundle(self.split_path, self.provenance_path)
+        self.assertFalse(report["ready"])
+        self.assertFalse(report["training_ready"])
+        self.assertFalse(report["evaluation_ready"])
+        language = report["languages"][0]
+        self.assertEqual(language["split_audit_status"], "review_required")
+        self.assertIn("train_test_exact_lines", language["split_warnings"][0]
+                      if language["split_warnings"] else "")
+        self.assertGreater(report["blocked_count"], 0)
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
