@@ -33,8 +33,19 @@ def _normalise(line: str) -> str:
 
 
 def _tokens(line: str) -> set[str]:
-    return set(re.findall(r"[^\W_]+", _normalise(line).casefold(), flags=re.UNICODE))
-
+    # Keep Indic combining marks attached to their base letters.
+    tokens: set[str] = set()
+    current: list[str] = []
+    for char in _normalise(line).casefold():
+        category = unicodedata.category(char)
+        if category[0] in {"L", "N", "M"}:
+            current.append(char)
+        elif current:
+            tokens.add("".join(current))
+            current = []
+    if current:
+        tokens.add("".join(current))
+    return tokens
 
 def _jaccard(left: set[str], right: set[str]) -> float:
     union = left | right
