@@ -87,11 +87,16 @@ def audit_language(entry: dict, base: Path) -> dict:
     )
     results = {}
     line_sets = {}
+    normalized_line_sets = {}
     hashes = set()
     for split, field in split_specs:
-        stats, lines, normalized_lines = inspect_split(base, entry[field], entry["language_id"], split)
+        stats, lines, normalized_lines = inspect_split(
+            base, entry[field], entry["language_id"], split
+        )
         if stats["sha256"] in hashes:
-            raise ValueError(f"Identical file content reused across splits for {entry['language_id']}.")
+            raise ValueError(
+                f"Identical file content reused across splits for {entry['language_id']}."
+            )
         hashes.add(stats["sha256"])
         results[split] = stats
         line_sets[split] = lines
@@ -101,6 +106,11 @@ def audit_language(entry: dict, base: Path) -> dict:
         "train_validation_exact_lines": len(line_sets["train"] & line_sets["validation"]),
         "train_test_exact_lines": len(line_sets["train"] & line_sets["test"]),
         "validation_test_exact_lines": len(line_sets["validation"] & line_sets["test"]),
+    }
+    normalized_overlaps = {
+        "train_validation_normalized_lines": len(normalized_line_sets["train"] & normalized_line_sets["validation"]),
+        "train_test_normalized_lines": len(normalized_line_sets["train"] & normalized_line_sets["test"]),
+        "validation_test_normalized_lines": len(normalized_line_sets["validation"] & normalized_line_sets["test"]),
     }
     warnings = []
     if any(overlaps.values()):
