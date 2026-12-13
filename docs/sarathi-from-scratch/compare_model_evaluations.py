@@ -69,9 +69,13 @@ def compare(
 
     grouped: dict[tuple[str, str], list[tuple[dict[str, Any], dict[str, Any]]]] = defaultdict(list)
     by_language: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = defaultdict(list)
+    by_reviewer: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = defaultdict(list)
+    by_answer: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = defaultdict(list)
     for left, right in paired:
         by_language[left["language_id"]].append((left, right))
         grouped[(left["language_id"], left["topic"])].append((left, right))
+        by_reviewer[left["reviewer"]].append((left, right))
+        by_answer[left["answer_id"]].append((left, right))
 
     return {
         "schema_version": 1,
@@ -90,6 +94,14 @@ def compare(
         "by_language_and_topic": [
             {"language_id": language_id, "topic": topic, "paired_rating_count": len(items), **summarize_pairs(items)}
             for (language_id, topic), items in sorted(grouped.items())
+        ],
+        "by_reviewer": [
+            {"reviewer": reviewer, "paired_rating_count": len(items), **summarize_pairs(items)}
+            for reviewer, items in sorted(by_reviewer.items())
+        ],
+        "by_answer": [
+            {"answer_id": answer_id, "paired_rating_count": len(items), **summarize_pairs(items)}
+            for answer_id, items in sorted(by_answer.items())
         ],
         "interpretation": {
             "positive_mean_change": "Candidate received higher average human scores on the paired ratings.",
@@ -133,7 +145,7 @@ def main() -> int:
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(rendered + "\\n", encoding="utf-8")
+        args.output.write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
     return 0
 
