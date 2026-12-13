@@ -53,6 +53,15 @@ def main() -> None:
             raise AssertionError("Answer count is incorrect.")
         if report["overall"]["answers_with_multiple_reviewers"] != 1:
             raise AssertionError("Multiple-reviewer answer count is incorrect.")
+        language_report = report["by_language"]
+        if len(language_report) != 1 or language_report[0]["language_id"] != "hi":
+            raise AssertionError("Per-language report did not isolate Hindi.")
+        if language_report[0]["answers_reviewed"] != 1 or language_report[0]["reviewers"] != 2:
+            raise AssertionError("Per-language answer/reviewer counts are incorrect.")
+        if language_report[0]["correctness_score"] != 1.5:
+            raise AssertionError("Per-language correctness mean is incorrect.")
+        if language_report[0]["reviewer_agreement"]["correctness_score"]["exact_agreement_rate_pct"] != 0.0:
+            raise AssertionError("Per-language reviewer disagreement was not reported.")
         agreement = report["reviewer_agreement"]["by_dimension"]
         if agreement["correctness_score"]["reviewer_pairs_compared"] != 1:
             raise AssertionError("Pairwise reviewer comparison was not counted.")
@@ -81,6 +90,8 @@ def main() -> None:
         single_report = summarize(single)
         if single_report["reviewer_agreement"]["by_dimension"]["clarity_score"]["exact_agreement_rate_pct"] is not None:
             raise AssertionError("Agreement must be unavailable with only one reviewer.")
+        if single_report["by_language"][0]["reviewer_agreement"]["clarity_score"]["status"] != "insufficient_multiple_reviewers":
+            raise AssertionError("Per-language agreement must show when reviewer coverage is insufficient.")
 
     print("Sarathi human-rating tests passed.")
 
