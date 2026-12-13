@@ -33,6 +33,13 @@ class EvaluationEngineContractTests(unittest.TestCase):
         self.assertIn('config["vocab_size"] != len(vocab)', self.source)
         self.assertIn("embedding size must be divisible by attention heads", self.source)
         self.assertIn("model.load_state_dict(checkpoint[\"model_state\"])", self.source)
+    def test_report_output_cannot_overwrite_checkpoint_test_or_manifests(self):
+        self.assertIn("def validate_report_output_path(", self.source)
+        self.assertIn("Evaluation report output must not overwrite", self.source)
+        self.assertIn("validate_report_output_path(args.output", self.source)
+        self.assertIn("output_path.parent.mkdir", self.source)
+        self.assertIn("output_path.write_text", self.source)
+
     def test_metrics_are_inference_only(self):
         self.assertIn('"optimizer_updates": 0', self.source)
         self.assertIn('"test_data_used_for_training": False', self.source)
