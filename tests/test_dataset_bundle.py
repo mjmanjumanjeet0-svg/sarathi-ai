@@ -97,6 +97,14 @@ class DatasetBundleTests(unittest.TestCase):
         self.assertEqual(report["language_count"], 1)
         self.assertEqual(report["dataset_records_used"], 3)
         self.assertEqual(report["blocked_count"], 0)
+        for check in report["languages"][0]["provenance_checks"]:
+            self.assertEqual(check["rights_review_status"], "human_approval_recorded_unverified")
+            self.assertEqual(check["language_review_status"], "human_approval_recorded_unverified")
+            self.assertFalse(check["human_approval_independently_verified"])
+            self.assertFalse(check["language_review_independently_verified"])
+            self.assertTrue(check["independent_verification_required"])
+            self.assertEqual(check["eligibility_basis"], "recorded_human_attestations_and_hash_match_unverified")
+        self.assertTrue(any("independent verification remains required" in item for item in report["limitations"]))
         quality = report["languages"][0]["text_quality_summary"]
         self.assertEqual(quality["files_checked"], 3)
         self.assertEqual(quality["files_requiring_review"], 0)
