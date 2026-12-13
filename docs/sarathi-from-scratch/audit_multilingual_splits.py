@@ -56,6 +56,11 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
             if not isinstance(item.get(key), str) or not item[key].strip():
                 raise ValueError(f"Entry {index} requires non-empty {key}.")
         language_id = item["language_id"]
+        if language_id != language_id.strip():
+            raise ValueError(f"Entry {index} language_id must not contain leading or trailing whitespace.")
+        for id_key in ("train_dataset_id", "validation_dataset_id", "test_dataset_id"):
+            if id_key in item and (not isinstance(item[id_key], str) or not item[id_key].strip() or item[id_key] != item[id_key].strip()):
+                raise ValueError(f"Entry {index} {id_key} must be a non-empty trimmed identifier.")
         if language_id in seen:
             raise ValueError(f"Duplicate language_id: {language_id}")
         seen.add(language_id)
