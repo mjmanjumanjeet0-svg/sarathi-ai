@@ -11,8 +11,7 @@ model provider currently used by the app.
   and a tied input/output embedding matrix.
 - `tokenizer.py`: deterministic Unicode word/punctuation tokenizer. Unicode letters,
   combining marks, and numbers stay together so Indic matras are not split off.
-- `subword_tokenizer.py`: small Unicode-code-point BPE trainer and encoder.
-- `benchmark_checkpoints.py`: compares two locally created checkpoints on the same
+- `subword_tokenizer.py`: small Unicode-code-point BPE trainer and encoder.\n- `train.py`: reproducible PyTorch training loop with separate train/validation data, gradient clipping, atomic checkpoints, and resume support.\n- `benchmark_checkpoints.py`: compares two locally created checkpoints on the same
   held-out text. It is diagnostic only; loss and speed do not prove factuality,
   reasoning, safety, or general language ability.
 - `audit_multilingual_splits.py`: checks dataset split structure, file identity,
@@ -44,6 +43,50 @@ python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratc
 The model implementation requires PyTorch. The tokenizer tests and dataset-audit tests
 use the Python standard library.
 
+
+## Run a small local training experiment
+
+Install a compatible PyTorch build for your operating system and hardware, then provide
+two separate UTF-8 text files containing data you are authorized to use. Both files must
+contain at least `seq-len + 1` tokens after tokenization.
+
+Word-tokenizer example:
+
+```bash
+python docs/sarathi-from-scratch/train.py \
+  --train /path/to/permissioned-train.txt \
+  --validation /path/to/permissioned-validation.txt \
+  --tokenizer word \
+  --seq-len 64 --batch-size 4 --max-steps 200 \
+  --output /path/to/sarathi-tiny-checkpoint.pt
+```
+
+BPE experiment: add `--tokenizer bpe --bpe-merges 300`. The vocabulary and BPE
+merges are fitted only on the training text. Validation text is encoded with that
+fitted tokenizer and is used only for loss estimation.
+
+Resume from a checkpoint created by this script, keeping the same training data,
+tokenizer, and model dimensions:
+
+```bash
+python docs/sarathi-from-scratch/train.py \
+  --train /path/to/permissioned-train.txt \
+  --validation /path/to/permissioned-validation.txt \
+  --resume /path/to/sarathi-tiny-checkpoint.pt \
+  --max-steps 400 \
+  --output /path/to/sarathi-tiny-checkpoint.pt
+```
+
+The requested `--max-steps` must be greater than the checkpoint step. Checkpoints
+are written atomically at the configured log interval and at the final step. Resume
+files use PyTorch serialization; load only checkpoints you created or otherwise trust.
+Use a third, untouched test split for final evaluation. Do not place private, personal,
+or unlicensed data in training files.
+
+The training engine is not run by CI because PyTorch installation and hardware vary.
+CI checks its Python syntax and static training contracts; an actual training run and
+model-quality evaluation remain outstanding.
+
 ## Required next stages
 
 1. Add a reproducible `train.py` with deterministic seeds, train/validation separation,
@@ -55,9 +98,9 @@ use the Python standard library.
 4. Add evaluation that reports held-out loss/perplexity per language, unknown-token
    rates, and sample quality checks without presenting these metrics as proof of
    factual accuracy or reasoning.
-5. Add safety, privacy, memorization, and factuality evaluations before any public
+4. Add safety, privacy, memorization, and factuality evaluations before any public
    deployment or connection to the Sarathi app.
-6. Only after those gates pass, design an inference API and compare it against the
+5. Only after those gates pass, design an inference API and compare it against the
    current provider-backed app using measured quality, latency, and operating cost.
 
 ## Checkpoint compatibility
