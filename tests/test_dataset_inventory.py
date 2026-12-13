@@ -40,6 +40,19 @@ class DatasetInventoryTests(unittest.TestCase):
         self.assertEqual(hindi["status"], "pending_human_review")
         self.assertEqual(hindi["nonempty_lines"], 2)
 
+    def test_malformed_jsonl_is_flagged_for_review_without_approval(self):
+        (self.root / "broken.jsonl").write_text(
+            '{"text":"ok"}\\nnot-json\\n["array"]\\n{"text":"duplicate","text":"key"}\\n',
+            encoding="utf-8",
+        )
+        report = build_inventory(self.root)
+        broken = next(item for item in report["files"] if item["file"] == "broken.jsonl")
+        self.assertEqual(broken["status"], "review_required_jsonl_structure")
+        self.assertEqual(broken["jsonl_parse_errors"], 2)
+        self.assertEqual(broken["jsonl_non_object_rows"], 1)
+        self.assertFalse(report["training_approved"])
+        self.assertEqual(report["jsonl_structure_review_count"], 1)
+
     def test_invalid_utf8_is_blocked(self):
         (self.root / "bad.txt").write_bytes(b"\xff\xfe")
         report = build_inventory(self.root)
