@@ -23,6 +23,35 @@ import torch.nn.functional as F
 from model import SarathiTinyGPT
 from tokenizer import UNK_TOKEN, build_vocab, encode
 from subword_tokenizer import BPETokenizer, train_bpe
+from audit_dataset_provenance import audit_manifest, load_manifest as load_provenance_entries
+
+
+def verify_training_inputs(manifest_path: Path, train_path: Path, validation_path: Path,
+                           train_dataset_id: str, validation_dataset_id: str) -> dict[str, Any]:
+    """Fail closed unless both exact files are approved in the provenance manifest."""
+    report = audit_manifest(manifest_path)
+    entries = load_provenance_entries(manifest_path)
+    by_id = {entry["dataset_id"]: entry for entry in entries}
+    for dataset_id, expected_path in (
+        (train_dataset_id, train_path), (validation_dataset_id, validation_path)
+    ):
+        entry = by_id.get(dataset_id)
+        if entry is None:
+            raise ValueError(f"Dataset ID is absent from provenance manifest: {dataset_id}")
+        manifest_file = (manifest_path.resolve().parent / entry["file"]).resolve()
+        if manifest_file != expected_path.resolve():
+            raise ValueError(f"Dataset ID {dataset_id} does not point to the supplied dataset file.")
+        audited = next(item for item in report["datasets"] if item["dataset_id"] == dataset_id)
+        if not audited["eligible_for_training"]:
+            raise ValueError(f"Dataset ID {dataset_id} is blocked by provenance audit: {audited['reason']}")
+    if train_dataset_id == validation_dataset_id:
+        raise ValueError("Training and validation must use distinct approved dataset IDs.")
+    return {
+        "manifest": manifest_path.name,
+        "train_dataset_id": train_dataset_id,
+        "validation_dataset_id": validation_dataset_id,
+        "eligible_dataset_count": report["eligible_count"],
+    }
 
 
 def set_seed(seed: int, deterministic: bool = True) -> None:
@@ -108,6 +137,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--train", required=True, help="UTF-8 training text file")
     parser.add_argument("--validation", required=True, help="Separate UTF-8 validation text file")
+    parser.add_argument("--provenance-manifest", required=True, help="Human-reviewed dataset provenance JSON")
+    parser.add_argument("--train-dataset-id", required=True, help="Approved manifest ID for the training file")
+    parser.add_argument("--validation-dataset-id", required=True, help="Approved manifest ID for the validation file")
     parser.add_argument("--output", default="sarathi-tiny-checkpoint.pt")
     parser.add_argument("--tokenizer", choices=("word", "bpe"), default="word")
     parser.add_argument("--min-frequency", type=int, default=1)
@@ -151,7 +183,15 @@ def main() -> None:
     validate_args(args, parser)
     set_seed(args.seed)
 
-    train_path, validation_path = Path(args.train), Path(args.validation)
+    train_path, validation_path = Path(args.train).resolve(), Path(args.validation).resolve()
+    provenance_path = Path(args.provenance_manifest).resolve()
+    try:
+        provenance_summary = verify_training_inputs(
+            provenance_path, train_path, validation_path,
+            args.train_dataset_id, args.validation_dataset_id,
+        )
+    except ValueError as exc:
+        parser.error(f"Provenance gate blocked training: {exc}")
     if train_path.resolve() == validation_path.resolve():
         parser.error("training and validation files must be different files")
     train_text, validation_text = read_text(train_path), read_text(validation_path)
@@ -269,6 +309,7 @@ def main() -> None:
                     "train_tokens": len(train_ids),
                     "validation_tokens": len(validation_ids),
                     "data_hashes": data_hashes,
+                    "provenance": provenance_summary,
                     "device": str(device),
                     "learning_rate": args.learning_rate,
                     "grad_clip": args.grad_clip,
