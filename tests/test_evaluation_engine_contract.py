@@ -1,4 +1,4 @@
-"""Static contract tests for the final test evaluator; no PyTorch import required."""
+""""Static contract tests for the final test evaluator; no PyTorch import required."""
 from __future__ import annotations
 import ast
 import unittest
@@ -39,16 +39,13 @@ class EvaluationEngineContractTests(unittest.TestCase):
         self.assertIn("validate_report_output_path(args.output", self.source)
         self.assertIn("output_path.parent.mkdir", self.source)
         self.assertIn("output_path.write_text", self.source)
-
-
     def test_checkpoint_deserialization_uses_safe_weights_only_mode(self):
         self.assertIn('torch.load(checkpoint_path, map_location="cpu", weights_only=True)', self.source)
         self.assertNotIn("weights_only=False", self.source)
-
     def test_report_output_guard_rejects_hardlink_aliases(self):
         self.assertIn("destination.samefile(source)", self.source)
         self.assertIn("for source in protected:", self.source)
-\n    def test_metrics_are_inference_only(self):
+    def test_metrics_are_inference_only(self):
         self.assertIn('"optimizer_updates": 0', self.source)
         self.assertIn('"test_data_used_for_training": False', self.source)
 if __name__ == "__main__":
