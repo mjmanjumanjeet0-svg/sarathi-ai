@@ -94,7 +94,25 @@ Reviewer conclusion: `pending`
 Permitted review scope (only after rights review): `pending`
 Reviewer sign-off reference: `pending`
 
-## C. Versioned dataset handoff
+## C. Machine-readable provenance record
+
+For each dataset entry in `provenance.json`, record a separate `language_review` object. The review must be approved for exactly the same scope as the rights approval; a missing, pending, rejected, incomplete, or mismatched review blocks both training and evaluation. Example structure (replace every illustrative value with a real reviewed record):
+
+```json
+{
+  "language_review": {
+    "status": "approved",
+    "reviewer": "reviewer-id-or-role",
+    "reviewed_on": "YYYY-MM-DD",
+    "evidence_reference": "internal-language-review-record-id",
+    "scope": "model_training"
+  }
+}
+```
+
+Use `model_evaluation` for a test-only dataset. Never copy this example as proof of an actual review. The provenance auditor and training entry point both require the recorded review to be approved for the same scope as the rights approval.
+
+## D. Versioned dataset handoff
 
 Before creating or changing a provenance manifest, record:
 
@@ -111,7 +129,7 @@ Do not put reviewer personal contact details or sensitive source content in publ
 repository files. Store private evidence in an access-controlled location and put
 only a stable, non-sensitive evidence reference in the manifest.
 
-## D. Release gate
+## E. Release gate
 
 - [ ] Rights review is explicitly recorded as approved for the exact intended scope.
 - [ ] Fluent language review is explicitly recorded and all blocking findings are closed.
