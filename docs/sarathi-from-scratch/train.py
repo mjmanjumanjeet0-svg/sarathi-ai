@@ -155,7 +155,11 @@ def main() -> None:
     if train_path.resolve() == validation_path.resolve():
         parser.error("training and validation files must be different files")
     train_text, validation_text = read_text(train_path), read_text(validation_path)
-    data_hashes = {\n        "train_sha256": hashlib.sha256(train_path.read_bytes()).hexdigest(),\n        "validation_sha256": hashlib.sha256(validation_path.read_bytes()).hexdigest(),\n    }\n
+    data_hashes = {
+        "train_sha256": hashlib.sha256(train_path.read_bytes()).hexdigest(),
+        "validation_sha256": hashlib.sha256(validation_path.read_bytes()).hexdigest(),
+    }
+
     device = torch.device(
         "cuda" if args.device == "auto" and torch.cuda.is_available()
         else "cpu" if args.device == "auto" else args.device
