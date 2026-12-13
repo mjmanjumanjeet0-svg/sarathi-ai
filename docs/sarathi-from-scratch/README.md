@@ -43,6 +43,10 @@ assistants. Building a capable multilingual assistant requires substantial licen
 training data, compute, evaluation, safety work, and iterative training. Do not describe
 the prototype as trained, production-ready, or better than existing frontier models.
 
+## Multilingual evaluation
+
+Use the [multilingual evaluation plan](MULTILINGUAL_EVALUATION_PLAN.md) and [structured evaluation case template](EVALUATION_CASE_TEMPLATE.json) to prepare human-reviewed Hindi and English evaluations. These are blank process artifacts, not benchmark results or evidence of model capability.
+
 ## Dataset intake and review
 
 Use [the dataset intake and language-review template](DATASET_INTAKE_AND_LANGUAGE_REVIEW_TEMPLATE.md) alongside the [dataset collection plan](DATASET_COLLECTION_PLAN.md). These are blank process templates only; they do not approve or provide any training data.
