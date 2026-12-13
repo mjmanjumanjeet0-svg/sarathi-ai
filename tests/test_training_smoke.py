@@ -56,6 +56,46 @@ class TrainingExecutionSmokeTests(unittest.TestCase):
             manifest = base / "provenance.json"
             manifest.write_text(json.dumps({"schema_version": 1, "datasets": entries},
                                             ensure_ascii=False), encoding="utf-8")
+            # Simulate a file changing after the provenance audit but before
+            # the training loader reads it. The loaded-byte hash must block training.
+            race_checkpoint = base / "sarathi-race-smoke.pt"
+            race_runner = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import train
+dataset_path = Path(sys.argv[2])
+cli_args = sys.argv[3:]
+original_verify = train.verify_training_inputs
+def verify_then_mutate(*args, **kwargs):
+    result = original_verify(*args, **kwargs)
+    dataset_path.write_text("tampered after provenance audit", encoding="utf-8")
+    return result
+train.verify_training_inputs = verify_then_mutate
+sys.argv = ["train.py", *cli_args]
+train.main()
+"""
+            race_args = [
+                "--train", str(train_path), "--validation", str(validation_path),
+                "--provenance-manifest", str(manifest),
+                "--train-dataset-id", "fixture-train",
+                "--validation-dataset-id", "fixture-validation",
+                "--seq-len", "4", "--batch-size", "2", "--eval-batches", "1",
+                "--eval-interval", "1", "--log-interval", "1",
+                "--n-embd", "8", "--n-head", "2", "--n-layer", "1",
+                "--dropout", "0", "--device", "cpu", "--max-steps", "1",
+                "--output", str(race_checkpoint),
+            ]
+            race = subprocess.run(
+                [sys.executable, "-c", race_runner, str(TRAIN_SCRIPT.parent),
+                 str(train_path), *race_args],
+                capture_output=True, text=True, timeout=120,
+            )
+            self.assertNotEqual(race.returncode, 0)
+            self.assertIn("Dataset file changed after provenance validation", race.stderr)
+            self.assertFalse(race_checkpoint.exists())
+            train_path.write_text(train_text, encoding="utf-8")
+
             checkpoint = base / "sarathi-smoke.pt"
             common = [
                 sys.executable, str(TRAIN_SCRIPT),
