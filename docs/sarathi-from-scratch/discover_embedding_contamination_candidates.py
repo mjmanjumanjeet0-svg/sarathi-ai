@@ -47,6 +47,8 @@ def augment(inventory: dict[str, Any], embedding_data: dict[str, Any], threshold
         raise ValueError("threshold must be between 0.5 and 1.0")
     if inventory.get("schema_version") != 1 or inventory.get("record_type") != "sarathi_test_contamination_candidate_inventory":
         raise ValueError("Unsupported lexical candidate inventory.")
+    if embedding_data.get("schema_version") != 1:
+        raise ValueError("Unsupported embedding data schema_version.")
     if inventory.get("status") != "complete":
         raise ValueError("Lexical inventory status must be complete.")
     for field in ("test_set_revision", "source_set_revision"):
@@ -91,8 +93,10 @@ def augment(inventory: dict[str, Any], embedding_data: dict[str, Any], threshold
             raise ValueError(f"Embedding record {index} contains a non-finite or non-numeric value.")
         row = {"dataset_id": dataset_id, "split": split, "language_id": language,
                "line": line, "ref": f"{dataset_id}:line:{line}", "vector": [float(v) for v in vector]}
-        (tests if split == "test" else sources).append(row) if split == "test" else (
-            sources.append(row) if split in {"train", "validation"} else None)
+        if split == "test":
+            tests.append(row)
+        else:
+            sources.append(row)
     if not tests or not sources:
         raise ValueError("Embedding data must include test rows and train/validation rows.")
 
