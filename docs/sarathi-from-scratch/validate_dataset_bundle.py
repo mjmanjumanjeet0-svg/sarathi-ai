@@ -10,7 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from audit_dataset_provenance import audit_manifest, reject_duplicate_json_keys
-from audit_multilingual_splits import audit_language, load_manifest as load_split_manifest
+from audit_multilingual_splits import (
+    audit_language,
+    audit_test_leakage_across_languages,
+    load_manifest as load_split_manifest,
+)
 from audit_text_quality import audit_text_file
 
 
@@ -35,6 +39,14 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
     seen_dataset_ids: set[str] = set()
     language_results = []
     blocked: list[str] = []
+    cross_language_test_leakage = audit_test_leakage_across_languages(
+        languages, split_manifest_path.parent
+    )
+    cross_language_test_leakage_ok = (
+        cross_language_test_leakage["status"] == "no_line_overlap_detected"
+    )
+    if not cross_language_test_leakage_ok:
+        blocked.append("cross_language_test_leakage:review_required")
 
     for language in languages:
         language_id = language["language_id"]
@@ -118,10 +130,15 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
         checks_by_split = {check["split"]: check for check in checks}
         training_ready = (
             split_ok
+            and cross_language_test_leakage_ok
             and checks_by_split["train"]["eligible"]
             and checks_by_split["validation"]["eligible"]
         )
-        evaluation_ready = split_ok and checks_by_split["test"]["eligible"]
+        evaluation_ready = (
+            split_ok
+            and cross_language_test_leakage_ok
+            and checks_by_split["test"]["eligible"]
+        )
         language_results.append({
             "language_id": language_id,
             "language_name": language["language_name"],
@@ -155,11 +172,13 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
         "blocked_count": len(blocked),
         "blocked_items": sorted(set(blocked)),
         "unused_provenance_dataset_ids": unused_provenance_ids,
+        "cross_language_test_leakage": cross_language_test_leakage,
         "languages": language_results,
         "limitations": [
             "A passing report verifies manifest consistency, file hashes, split structure, and recorded approvals only.",
             "Eligible flags rely on recorded human attestations that are not independently verified; independent verification remains required.",
             "Basic text checks do not identify language, judge grammar, factuality, or semantic quality.",
+            "Cross-language held-out test checks detect exact and normalized line overlap only; they do not detect paraphrases, translations, semantic duplicates, or indirect contamination.",
             "It does not prove copyright ownership, license interpretation, or absence of paraphrased duplicates.",
             "A human rights-holder review and fluent language review remain mandatory.",
             "Readiness is not evidence that model training has run or that a checkpoint exists.",
