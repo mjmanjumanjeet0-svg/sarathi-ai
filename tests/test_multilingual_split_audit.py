@@ -192,7 +192,7 @@ class MultilingualSplitAuditTests(unittest.TestCase):
 
 
     def test_normalized_duplicate_lines_within_split_are_reported(self) -> None:
-        train = self.write("train.txt", "café\\n cafe\\u0301  \\n")
+        train = self.write("train.txt", "café\n cafe\u0301  \n")
         validation = self.write("validation.txt", "अलग पंक्ति\n")
         test = self.write("test.txt", "तीसरी पंक्ति\n")
         result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
