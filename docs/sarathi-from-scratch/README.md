@@ -157,7 +157,7 @@ tests verify execution plumbing only: the fixtures are not Sarathi training data
 and the resulting temporary checkpoints are discarded. No real-corpus training
 run or model-quality evaluation has been completed.
 
-## Semantic/translation candidate inventory (new gate prototype)
+## Semantic/translation candidate inventory and fail-closed gate
 
 Before human contamination review, maintain a candidate-pair inventory using
 [the candidate inventory template](TEST_CONTAMINATION_CANDIDATE_INVENTORY_TEMPLATE.json).
@@ -343,9 +343,9 @@ The line-based split audit cannot detect paraphrases, translated equivalents, or
 Run the fail-closed record validator with:
 
 ```sh
-python docs/sarathi-from-scratch/validate_test_contamination_review.py --register path/to/private-review-register.json
+python docs/sarathi-from-scratch/validate_test_contamination_review.py --candidate-inventory path/to/candidate-inventory.json --register path/to/private-review-register.json
 ```
 
 A register passes only when it is marked `completed` and every record has two distinct reviewers fluent in both languages, a review date, rationale, evidence reference, and independent adjudication reference. `pending`, `uncertain`, and `confirmed_overlap` decisions block the report. A `not_duplicate` decision is not accepted without the required reviewer and adjudication evidence. The validator checks records supplied by humans; it does not discover candidate duplicates. A passing register does not prove that no unreviewed contamination exists.
 
-This review validator is wired into the integrated dataset bundle readiness decision and the training entry gate. The dataset bundle CLI requires `--contamination-review-register`; `training_ready` and `evaluation_ready` remain blocked unless its records pass. The training CLI also requires `--contamination-review-register` and validates it before the first optimizer step. This is a record-validation gate, not candidate discovery: the project must separately maintain a complete inventory of every candidate test/source match considered, and ensure each inventory item has a corresponding review record. At present, no automated semantic/translation candidate discovery or independently verified inventory-coverage mechanism is claimed. A passing register is not dataset approval or permission to train; rights, provenance, language review, and the integrated readiness gate remain mandatory.
+The candidate inventory and human review register are both mandatory inputs to the integrated dataset bundle gate (`--contamination-review-register` and `--contamination-candidate-inventory`) and to the training entry gate. Both `training_ready` and `evaluation_ready` remain blocked unless the inventory is marked complete, every inventory item has exactly matching review metadata, and every review is cleared by the required two-reviewer/adjudication process. The training CLI performs these checks before the first optimizer step. This is inventory-to-review consistency validation, not candidate discovery: no automated semantic/translation discovery or independent verification that the inventory is exhaustive is claimed. A passing gate is not dataset approval or permission to train; rights, provenance, language review, and independent discovery review remain mandatory.
