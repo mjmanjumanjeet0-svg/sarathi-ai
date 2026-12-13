@@ -90,9 +90,15 @@ class EmbeddingCandidateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exceeding the limit"):
             DISCOVERY.augment(inventory, embeddings, 0.9, max_comparisons=1)
 
-    def test_same_language_is_semantic_and_existing_pair_is_not_duplicated(self):
+    def test_same_language_candidate_is_marked_semantic(self):
         inventory, embeddings = fixtures()
         embeddings["records"][1]["language_id"] = "hi"
+        report = DISCOVERY.augment(inventory, embeddings, 0.9)
+        self.assertEqual(len(report["candidate_pairs"]), 1)
+        self.assertEqual(report["candidate_pairs"][0]["review_type"], "semantic")
+
+    def test_existing_lexical_pair_is_not_duplicated(self):
+        inventory, embeddings = fixtures()
         inventory["candidate_pairs"].append({
             "review_id": "lex-existing",
             "test_case_ref": "hi-test:line:2",
