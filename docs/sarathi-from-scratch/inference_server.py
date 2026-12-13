@@ -111,8 +111,9 @@ def make_handler(runtime: dict):
                 self._send_json(400, {"error": "invalid_json_or_utf8"})
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc)})
-            except (RuntimeError, KeyError) as exc:
-                self._send_json(500, {"error": "generation_failed", "detail": str(exc)})
+            except (RuntimeError, KeyError):
+                # Keep internal model/runtime details out of HTTP responses.
+                self._send_json(500, {"error": "generation_failed"})
 
     return SarathiHandler
 
