@@ -590,6 +590,13 @@ def main() -> None:
         if not multilingual_run.stdout.strip():
             raise AssertionError("Multilingual tokenizer report returned empty output.")
 
+    multilingual_split_test = subprocess.run(
+        [sys.executable, str(ROOT / "test_audit_multilingual_splits.py")],
+        cwd=ROOT, text=True, capture_output=True, check=True,
+    )
+    if "Multilingual split audit tests passed." not in multilingual_split_test.stdout:
+        raise AssertionError("Multilingual split audit tests did not pass.")
+
     registry_test = subprocess.run([sys.executable, str(ROOT / "test_model_registry.py")], cwd=ROOT, text=True, capture_output=True, check=True)
     if "Model registry tests passed." not in registry_test.stdout:
         raise AssertionError("Model registry tests did not pass.")
