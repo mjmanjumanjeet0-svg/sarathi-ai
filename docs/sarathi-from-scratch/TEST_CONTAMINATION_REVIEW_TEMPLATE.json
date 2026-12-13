@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "record_type": "sarathi_test_contamination_review",
+  "status": "template_only",
+  "reviews": [
+    {
+      "review_id": "pending-review-id",
+      "test_case_ref": "private-test-case-reference",
+      "test_language_id": "hi",
+      "candidate_source_ref": "private-source-example-reference",
+      "source_language_id": "en",
+      "source_split": "train",
+      "review_type": "translation",
+      "decision": "pending",
+      "reviewed_on": "YYYY-MM-DD",
+      "rationale": "pending human review; do not infer or fill this field automatically",
+      "evidence_reference": "private-evidence-reference",
+      "reviewers": [
+        {
+          "reviewer_reference": "reviewer-1-reference",
+          "fluent_in_test_language": false,
+          "fluent_in_source_language": false
+        },
+        {
+          "reviewer_reference": "reviewer-2-reference",
+          "fluent_in_test_language": false,
+          "fluent_in_source_language": false
+        }
+      ],
+      "adjudication_reference": "pending-independent-adjudication-reference"
+    }
+  ]
+}
