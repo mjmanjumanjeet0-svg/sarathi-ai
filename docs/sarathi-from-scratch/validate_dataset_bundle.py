@@ -16,6 +16,7 @@ from audit_multilingual_splits import (
     load_manifest as load_split_manifest,
 )
 from audit_text_quality import audit_text_file
+from validate_test_contamination_review import load_register, validate_register
 
 
 SPLITS = (
@@ -25,10 +26,15 @@ SPLITS = (
 )
 
 
-def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -> dict[str, Any]:
+def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path, contamination_review_path: Path | None = None) -> dict[str, Any]:
     split_manifest_path = split_manifest_path.resolve()
     provenance_manifest_path = provenance_manifest_path.resolve()
     languages = load_split_manifest(split_manifest_path)
+    contamination_report = None
+    contamination_review_ok = False
+    if contamination_review_path is not None:
+        contamination_report = validate_register(load_register(contamination_review_path.resolve()))
+        contamination_review_ok = contamination_report["status"] == "review_complete_no_confirmed_overlap"
     provenance_report = audit_manifest(provenance_manifest_path)
     provenance_payload = json.loads(
         provenance_manifest_path.read_text(encoding="utf-8"),
@@ -47,6 +53,8 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
     )
     if not cross_language_test_leakage_ok:
         blocked.append("cross_language_test_leakage:review_required")
+    if not contamination_review_ok:
+        blocked.append("semantic_translation_contamination_review:missing_or_blocked")
 
     for language in languages:
         language_id = language["language_id"]
@@ -131,6 +139,7 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
         training_ready = (
             split_ok
             and cross_language_test_leakage_ok
+            and contamination_review_ok
             and checks_by_split["train"]["eligible"]
             and checks_by_split["validation"]["eligible"]
         )
@@ -173,6 +182,7 @@ def validate_bundle(split_manifest_path: Path, provenance_manifest_path: Path) -
         "blocked_items": sorted(set(blocked)),
         "unused_provenance_dataset_ids": unused_provenance_ids,
         "cross_language_test_leakage": cross_language_test_leakage,
+        "contamination_review": contamination_report or {"status": "blocked", "reason": "review_register_missing"},
         "languages": language_results,
         "limitations": [
             "A passing report verifies manifest consistency, file hashes, split structure, and recorded approvals only.",
@@ -210,11 +220,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--splits-manifest", required=True)
     parser.add_argument("--provenance-manifest", required=True)
+    parser.add_argument("--contamination-review-register", required=True)
     parser.add_argument("--output")
     parser.add_argument("--require-ready", action="store_true")
     args = parser.parse_args()
     try:
-        report = validate_bundle(Path(args.splits_manifest), Path(args.provenance_manifest))
+        report = validate_bundle(Path(args.splits_manifest), Path(args.provenance_manifest), Path(args.contamination_review_register))
     except (ValueError, OSError, KeyError, UnicodeError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
