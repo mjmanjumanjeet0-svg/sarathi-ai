@@ -76,13 +76,16 @@ def inspect_split(base: Path, relative: str, language_id: str, split: str) -> tu
         " ".join(unicodedata.normalize("NFC", line).split())
         for line in text.splitlines() if line.strip()
     }
+    nonempty_line_count = sum(bool(line.strip()) for line in text.splitlines())
     stats = {
         "file": relative,
         "sha256": sha256(raw),
         "characters": len(text),
-        "nonempty_lines": sum(bool(line.strip()) for line in text.splitlines()),
+        "nonempty_lines": nonempty_line_count,
         "unique_nonempty_lines": len(lines),
-        "duplicate_line_count": sum(1 for line in text.splitlines() if line.strip()) - len(lines),
+        "duplicate_line_count": nonempty_line_count - len(lines),
+        "unique_normalized_nonempty_lines": len(normalized_lines),
+        "normalized_duplicate_line_count": nonempty_line_count - len(normalized_lines),
     }
     return stats, lines, normalized_lines
 
@@ -126,7 +129,9 @@ def audit_language(entry: dict, base: Path) -> dict:
     if any(normalized_overlaps.values()):
         warnings.append("Unicode NFC/whitespace-normalized line overlap found across splits; review possible leakage.")
     if any(results[split]["duplicate_line_count"] for split in results):
-        warnings.append("Repeated lines exist within at least one split.")
+        warnings.append("Repeated exact lines exist within at least one split.")
+    if any(results[split]["normalized_duplicate_line_count"] for split in results):
+        warnings.append("Repeated Unicode NFC/whitespace-normalized lines exist within at least one split.")
     return {
         "language_id": entry["language_id"],
         "language_name": entry["language_name"],
