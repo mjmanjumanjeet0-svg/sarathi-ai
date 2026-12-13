@@ -1,0 +1,128 @@
+"""Compare two trusted local Sarathi checkpoints on the same held-out text.
+
+Metrics are diagnostic only. Losses from different tokenizers/vocabularies are not
+directly comparable, and this benchmark does not measure factuality or reasoning.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+
+from model import SarathiTinyGPT
+from tokenizer import encode
+from subword_tokenizer import BPETokenizer
+
+
+def load_checkpoint(path: Path):
+    # Checkpoints contain Python/PyTorch training state. Load only files you created.
+    checkpoint = torch.load(path, map_location="cpu", weights_only=False)
+    if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("config"), dict):
+        raise ValueError(f"Invalid trusted checkpoint structure: {path}")
+    vocab = checkpoint.get("vocab")
+    if not isinstance(vocab, list) or not vocab:
+        raise ValueError(f"Checkpoint vocabulary is missing: {path}")
+    tokenizer = None
+    if checkpoint.get("tokenizer_type", "word") == "bpe":
+        data = checkpoint.get("tokenizer_data")
+        if not isinstance(data, dict):
+            raise ValueError(f"BPE tokenizer data missing: {path}")
+        tokenizer = BPETokenizer(data["merges"], data["vocab"])
+        if tokenizer.vocab != vocab:
+            raise ValueError(f"BPE vocabulary mismatch: {path}")
+    elif checkpoint.get("tokenizer_type", "word") != "word":
+        raise ValueError(f"Unknown tokenizer type: {path}")
+    stoi = None if tokenizer else {token: i for i, token in enumerate(vocab)}
+    return checkpoint, tokenizer, stoi
+
+
+def benchmark(path: Path, text: str, device: torch.device, repeats: int):
+    checkpoint, tokenizer, stoi = load_checkpoint(path)
+    ids = tokenizer.encode(text) if tokenizer else encode(text, stoi)
+    config = checkpoint["config"]
+    seq_len = int(config["max_seq_len"])
+    if len(ids) < seq_len + 1:
+        raise ValueError(f"{path}: held-out text needs at least {seq_len + 1} tokens; got {len(ids)}")
+    vocab_size = len(checkpoint["vocab"])
+    model = SarathiTinyGPT(**config).to(device)
+    model.load_state_dict(checkpoint["model_state"])
+    model.eval()
+    encoded = torch.tensor(ids, dtype=torch.long)
+    windows = []
+    with torch.inference_mode():
+        for start in range(0, encoded.numel() - seq_len, seq_len):
+            x = encoded[start:start + seq_len].unsqueeze(0).to(device)
+            y = encoded[start + 1:start + seq_len + 1].unsqueeze(0).to(device)
+            windows.append((x, y))
+        if device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats(device)
+        losses = []
+        start_time = time.perf_counter()
+        token_total = 0
+        for _ in range(repeats):
+            for x, y in windows:
+                logits = model(x)
+                losses.append(F.cross_entropy(logits.reshape(-1, vocab_size), y.reshape(-1)).item())
+                token_total += y.numel()
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        elapsed = time.perf_counter() - start_time
+        peak_memory = torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None
+    params = sum(parameter.numel() for parameter in model.parameters())
+    return {
+        "checkpoint": path.name,
+        "step": checkpoint.get("step"),
+        "tokenizer": checkpoint.get("tokenizer_type", "word"),
+        "parameter_count": params,
+        "vocabulary_size": vocab_size,
+        "evaluation_tokens": len(ids),
+        "unknown_token_count": sum(token_id == 0 for token_id in ids),
+        "evaluation_windows": len(windows),
+        "mean_next_token_loss": sum(losses) / len(losses),
+        "benchmark_repeats": repeats,
+        "elapsed_seconds": elapsed,
+        "evaluated_tokens_per_second": token_total / elapsed if elapsed else None,
+        "peak_cuda_allocated_bytes": peak_memory,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--checkpoint-a", required=True)
+    parser.add_argument("--checkpoint-b", required=True)
+    parser.add_argument("--data", required=True, help="Same held-out UTF-8 text for both models")
+    parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--output", default=None, help="Optional JSON report path")
+    args = parser.parse_args()
+    if args.repeats < 1:
+        parser.error("--repeats must be at least 1")
+    text = Path(args.data).read_text(encoding="utf-8")
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    results = [
+        benchmark(Path(args.checkpoint_a), text, device, args.repeats),
+        benchmark(Path(args.checkpoint_b), text, device, args.repeats),
+    ]
+    report = {
+        "schema_version": 1,
+        "device": str(device),
+        "same_held_out_file": Path(args.data).name,
+        "tokenizer_warning": "Loss and token throughput are not directly comparable across different tokenizers or vocabularies.",
+        "limitations": [
+            "A single held-out text file is not a measure of general language ability.",
+            "Next-token loss does not establish factuality, reasoning, safety, or instruction following.",
+            "Timing depends on hardware, software versions, and system load.",
+        ],
+        "models": results,
+    }
+    rendered = json.dumps(report, ensure_ascii=False, indent=2)
+    print(rendered)
+    if args.output:
+        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
