@@ -108,6 +108,17 @@ python model_registry.py list --registry model_registry.json
 
 The registry is an append-only-by-command local experiment index; it does not copy model weights, host a model, select a production model, or promote entries. Back up the JSON registry and checkpoint files together. Do not edit status to imply approval: any future release process must add independent held-out evaluation, human review, safety checks, and an explicit release decision. The registry is not integrated with the existing Sarathi app or Worker.
 
+## Compare two local checkpoints
+
+Use the same held-out UTF-8 text to measure two trusted checkpoints:
+
+```bash
+python benchmark_checkpoints.py --checkpoint-a older.pt --checkpoint-b newer.pt --data heldout.txt --repeats 3 --output comparison.json
+```
+
+The report records each checkpoint's step, tokenizer, parameter count, vocabulary size, unknown-token count, next-token loss, evaluation throughput, and CUDA allocated memory when available. It also records the device and interpretation limits. Use the same machine, software environment, and held-out corpus for repeatable comparisons. Loss and tokens/second should not be directly compared across different tokenizers or vocabularies. This is a local diagnostic benchmark, not an assessment of factuality, reasoning, safety, or general intelligence. Only load checkpoints created by this trusted local training project.
+
+
 
 
 To continue training from that checkpoint, keep the same training corpus, vocabulary, and sequence length, then set a larger **total target** step count:
