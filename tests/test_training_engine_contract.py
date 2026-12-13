@@ -80,6 +80,15 @@ class TrainingEngineContractTests(unittest.TestCase):
         self.assertIn("[train_path, validation_path, provenance_path]", self.source)
         self.assertIn("Checkpoint output must not overwrite", self.source)
 
+    def test_training_hashes_the_exact_bytes_used_for_tokenization(self):
+        self.assertIn("def read_text_with_hash(path: Path)", self.source)
+        self.assertIn("raw = path.read_bytes()", self.source)
+        self.assertIn('hashlib.sha256(raw).hexdigest()', self.source)
+        self.assertIn('provenance_summary["expected_sha256"]', self.source)
+        self.assertIn("Dataset file changed after provenance validation", self.source)
+        self.assertIn('"train_sha256": train_loaded_hash', self.source)
+        self.assertIn('"validation_sha256": validation_loaded_hash', self.source)
+
     def test_training_has_gradient_clipping_and_atomic_checkpoint_write(self):
         self.assertIn("torch.nn.utils.clip_grad_norm_", self.source)
         self.assertIn("os.replace(temporary, destination)", self.source)
