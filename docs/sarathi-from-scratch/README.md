@@ -79,7 +79,7 @@ python docs/sarathi-from-scratch/train.py \
   --output /path/to/sarathi-tiny-checkpoint.pt
 ```
 
-The requested `--max-steps` must be greater than the checkpoint step. Checkpoints
+The provenance manifest must contain separately approved entries for both exact files; the trainer blocks pending/rejected entries, path mismatches, and hash mismatches. The requested `--max-steps` must be greater than the checkpoint step. Checkpoints
 are written atomically at the configured log interval and at the final step. Resume
 files use PyTorch serialization; load only checkpoints you created or otherwise trust.
 Use a third, untouched test split for final evaluation. Do not place private, personal,
