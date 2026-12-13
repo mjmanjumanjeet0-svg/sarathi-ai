@@ -44,7 +44,8 @@ on:
       - "docs/sarathi-from-scratch/aggregate_human_evaluation.py"
       - "tests/test_human_evaluation_aggregate.py"
       - "docs/sarathi-from-scratch/validate_test_contamination_review.py"
-      - "docs/sarathi-from-scratch/discover_contamination_candidates.py docs/sarathi-from-scratch/discover_embedding_contamination_candidates.py"
+      - "docs/sarathi-from-scratch/discover_contamination_candidates.py"
+      - "docs/sarathi-from-scratch/discover_embedding_contamination_candidates.py"
       - "docs/sarathi-from-scratch/discover_embedding_contamination_candidates.py"
       - "tests/test_contamination_candidate_discovery.py"
       - "tests/test_embedding_contamination_discovery.py"
@@ -159,7 +160,7 @@ jobs:
         run: |
           python tests/test_sarathi_tokenizers.py
           python tests/test_training_engine_contract.py
-          python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/train.py docs/sarathi-from-scratch/audit_dataset_provenance.py docs/sarathi-from-scratch/evaluate_test.py docs/sarathi-from-scratch/inference_chat.py docs/sarathi-from-scratch/inference_server.py docs/sarathi-from-scratch/validate_dataset_bundle.py docs/sarathi-from-scratch/audit_text_quality.py docs/sarathi-from-scratch/inventory_dataset_files.py docs/sarathi-from-scratch/aggregate_human_evaluation.py docs/sarathi-from-scratch/discover_contamination_candidates.py
+          python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/train.py docs/sarathi-from-scratch/audit_dataset_provenance.py docs/sarathi-from-scratch/evaluate_test.py docs/sarathi-from-scratch/inference_chat.py docs/sarathi-from-scratch/inference_server.py docs/sarathi-from-scratch/validate_dataset_bundle.py docs/sarathi-from-scratch/audit_text_quality.py docs/sarathi-from-scratch/inventory_dataset_files.py docs/sarathi-from-scratch/aggregate_human_evaluation.py docs/sarathi-from-scratch/discover_contamination_candidates.py docs/sarathi-from-scratch/discover_embedding_contamination_candidates.py
 
       - name: Check required web files
         run: |
