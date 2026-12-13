@@ -60,7 +60,7 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         self.assertEqual(result["exact_line_overlap_counts"]["train_validation_exact_lines"], 1)
 
     def test_unicode_normalized_overlap_is_detected(self) -> None:
-        train = self.write("train.txt", "café\n cafe\u0301  \n")
+        train = self.write("train.txt", "café\n")
         validation = self.write("validation.txt", "cafe\u0301\n")
         test = self.write("test.txt", "तीसरी पंक्ति\n")
         result = AUDIT.audit_language(self.entry(train, validation, test), self.base)
