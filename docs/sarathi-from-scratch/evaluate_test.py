@@ -11,11 +11,13 @@ from model import SarathiTinyGPT
 from tokenizer import encode
 from subword_tokenizer import BPETokenizer
 from audit_dataset_provenance import audit_manifest, load_manifest
+from validate_dataset_bundle import validate_bundle
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", required=True)
-    parser.add_argument("--manifest", required=True)
+    parser.add_argument("--manifest", required=True, help="Dataset provenance manifest")
+    parser.add_argument("--splits-manifest", required=True, help="Train/validation/test split manifest")
     parser.add_argument("--test-dataset-id", required=True)
     parser.add_argument("--test", required=True)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
@@ -30,9 +32,21 @@ def main() -> None:
         entry = by_id.get(args.test_dataset_id)
         if entry is None:
             raise ValueError("Test dataset ID is absent from the provenance manifest.")
-        declared = (manifest_path.parent / entry["file"]).resolve()
+        split_manifest_path = Path(args.splits_manifest).resolve()
+        readiness = validate_bundle(split_manifest_path, manifest_path)
+        language_rows = [row for row in readiness["languages"] if row["language_id"] == entry["language_id"]]
+        if len(language_rows) != 1:
+            raise ValueError("Test dataset language must appear exactly once in the split manifest.")
+        language_row = language_rows[0]
+        if not language_row["evaluation_ready"]:
+            raise ValueError("Dataset bundle is not evaluation-ready: check test approval, file hashes, text quality, and split leakage.")
+        split_payload = json.loads(split_manifest_path.read_text(encoding="utf-8"))
+        split_entry = next(row for row in split_payload if row["language_id"] == entry["language_id"])
+        if split_entry.get("test_dataset_id") != args.test_dataset_id:
+            raise ValueError("Requested test dataset ID is not the test split assigned to this language.")
+        declared = (split_manifest_path.parent / split_entry["test_file"]).resolve()
         if declared != test_path:
-            raise ValueError("Test dataset ID does not point to the supplied test file.")
+            raise ValueError("Test dataset ID does not point to the supplied test split file.")
         audit = audit_manifest(manifest_path)
         item = next(row for row in audit["datasets"] if row["dataset_id"] == args.test_dataset_id)
         if not item["eligible_for_evaluation"]:
