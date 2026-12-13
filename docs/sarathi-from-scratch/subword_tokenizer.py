@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Iterable
 
-from tokenizer import TOKEN_PATTERN, UNK_TOKEN
+from tokenizer import UNK_TOKEN, tokenize
 
 
 END_OF_WORD = "</w>"
@@ -35,7 +35,7 @@ def train_bpe(text: str, num_merges: int = 1000) -> tuple[list[list[str]], list[
     if num_merges < 0:
         raise ValueError("num_merges cannot be negative")
 
-    words = Counter(tuple(list(token) + [END_OF_WORD]) for token in TOKEN_PATTERN.findall(text))
+    words = Counter(tuple(list(token) + [END_OF_WORD]) for token in tokenize(text))
     merges: list[list[str]] = []
     for _ in range(num_merges):
         pair_counts: Counter[tuple[str, str]] = Counter()
@@ -89,7 +89,7 @@ class BPETokenizer:
         if not isinstance(text, str):
             raise TypeError("text must be a string")
         ids: list[int] = []
-        for word in TOKEN_PATTERN.findall(text):
+        for word in tokenize(text):
             ids.extend(self.stoi.get(symbol, 0) for symbol in self._encode_word(word))
         return ids
 
