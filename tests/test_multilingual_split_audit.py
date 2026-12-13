@@ -106,6 +106,40 @@ class MultilingualSplitAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "paths must differ"):
             AUDIT.load_manifest(manifest)
 
+
+    def test_cli_writes_machine_readable_report(self) -> None:
+        train = self.write("train.txt", "नमस्ते\\n")
+        validation = self.write("validation.txt", "विद्यालय\\n")
+        test = self.write("test.txt", "पुस्तकालय\\n")
+        manifest = self.base / "manifest.json"
+        manifest.write_text(
+            json.dumps([self.entry(train, validation, test)], ensure_ascii=False),
+            encoding="utf-8",
+        )
+        output = self.base / "audit-report.json"
+        import contextlib
+        import io
+        import sys
+
+        stdout = io.StringIO()
+        with unittest.mock.patch.object(
+            sys, "argv",
+            ["audit_multilingual_splits.py", "--manifest", str(manifest), "--output", str(output)],
+        ), contextlib.redirect_stdout(stdout):
+            AUDIT.main()
+
+        printed = json.loads(stdout.getvalue())
+        saved = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(printed, saved)
+        self.assertEqual(saved["report_type"], "per_language_dataset_split_audit")
+        self.assertEqual(saved["languages"][0]["status"], "structural_checks_passed")
+
+    def test_missing_split_file_is_rejected(self) -> None:
+        train = self.write("train.txt", "train")
+        test = self.write("test.txt", "test")
+        with self.assertRaisesRegex(ValueError, "Missing hi validation file"):
+            AUDIT.audit_language(self.entry(train, "missing.txt", test), self.base)
+
     def test_manifest_rejects_empty_or_malformed_json(self) -> None:
         manifest = self.base / "manifest.json"
         manifest.write_text("[]", encoding="utf-8")
