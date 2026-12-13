@@ -23,6 +23,8 @@ on:
       - "tests/repair-proposal-selftest.mjs"
       - ".github/workflows/manual-repair-analysis.yml"
       - "tests/manual-repair-analysis-selftest.mjs"
+      - "tests/test_multilingual_split_audit.py"
+      - "docs/sarathi-from-scratch/audit_multilingual_splits.py"
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -63,6 +65,9 @@ jobs:
           node tests/self-heal-workflow-selftest.mjs
           node tests/repair-proposal-selftest.mjs
           node tests/manual-repair-analysis-selftest.mjs
+
+      - name: Test multilingual dataset split auditor
+        run: python tests/test_multilingual_split_audit.py
 
       - name: Check required web files
         run: |
