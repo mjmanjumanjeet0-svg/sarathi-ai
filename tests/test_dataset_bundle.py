@@ -146,6 +146,24 @@ class DatasetBundleTests(unittest.TestCase):
         self.assertIn("unused_provenance:hi-unused-v1", report["blocked_items"])
         self.assertEqual(report["blocked_count"], 1)
 
+    def test_duplicate_provenance_json_keys_are_rejected(self):
+        self.provenance_path.write_text(
+            '{"schema_version":1,"datasets":[],"datasets":[]}',
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON object key: datasets"):
+            validate_bundle(self.split_path, self.provenance_path)
+
+    def test_duplicate_split_manifest_json_keys_are_rejected(self):
+        self.split_path.write_text(
+            '[{"language_id":"hi","language_id":"en","language_name":"Hindi",'
+            '"train_file":"train.txt","validation_file":"validation.txt",'
+            '"test_file":"test.txt"}]',
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON object key: language_id"):
+            validate_bundle(self.split_path, self.provenance_path)
+
     def test_manifest_path_mismatch_is_rejected(self):
         self.write_manifests(change_file="validation.txt")
         with self.assertRaisesRegex(ValueError, "provenance file does not match"):
