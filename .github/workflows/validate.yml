@@ -46,7 +46,6 @@ on:
       - "docs/sarathi-from-scratch/validate_test_contamination_review.py"
       - "docs/sarathi-from-scratch/discover_contamination_candidates.py"
       - "docs/sarathi-from-scratch/discover_embedding_contamination_candidates.py"
-      - "docs/sarathi-from-scratch/discover_embedding_contamination_candidates.py"
       - "tests/test_contamination_candidate_discovery.py"
       - "tests/test_embedding_contamination_discovery.py"
       - "docs/sarathi-from-scratch/TEST_CONTAMINATION_CANDIDATE_INVENTORY_TEMPLATE.json"
