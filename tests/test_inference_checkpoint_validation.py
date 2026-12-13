@@ -18,6 +18,12 @@ class InferenceCheckpointValidationTests(unittest.TestCase):
         with patch("inference_chat.torch.load", return_value=checkpoint):
             return load_assets(Path("unused-checkpoint.pt"), torch.device("cpu"))
 
+    def test_checkpoint_loading_uses_weights_only_mode(self):
+        with patch("inference_chat.torch.load", return_value={}) as mocked_load:
+            with self.assertRaisesRegex(ValueError, "Invalid checkpoint structure"):
+                load_assets(Path("unused-checkpoint.pt"), torch.device("cpu"))
+        self.assertIs(mocked_load.call_args.kwargs["weights_only"], True)
+
     def test_duplicate_vocabulary_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "vocabulary is invalid"):
             self.load_mock_checkpoint({
