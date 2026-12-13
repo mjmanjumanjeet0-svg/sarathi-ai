@@ -128,9 +128,12 @@ Omit `--prompt` for an interactive terminal loop; enter `/exit` to stop. A raw
 next-token model may continue text without following instructions or maintaining a
 useful conversation. Do not treat random or untrained output as a working assistant.
 
-The training engine is not run by CI because PyTorch installation and hardware vary.
-CI checks its Python syntax and static training contracts; an actual training run and
-model-quality evaluation remain outstanding.
+GitHub Actions installs CPU-only PyTorch and runs small synthetic-fixture smoke
+tests for model forward/backward behavior, one-step training, checkpoint resume,
+and local generation through both the word and Unicode BPE tokenizer paths. These
+tests verify execution plumbing only: the fixtures are not Sarathi training data,
+and the resulting temporary checkpoints are discarded. No real-corpus training
+run or model-quality evaluation has been completed.
 
 ## Dataset provenance audit
 
