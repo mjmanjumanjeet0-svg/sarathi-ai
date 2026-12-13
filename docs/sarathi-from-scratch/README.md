@@ -45,6 +45,8 @@ the prototype as trained, production-ready, or better than existing frontier mod
 
 ## Multilingual evaluation
 
+- `aggregate_human_evaluation.py`: validates completed reviewer records and summarizes score distributions by language/task, while keeping critical safety/privacy failures as a separate blocking signal. It does not verify reviewer identity or independently establish model quality.
+
 Use the [multilingual evaluation plan](MULTILINGUAL_EVALUATION_PLAN.md) and [structured evaluation case template](EVALUATION_CASE_TEMPLATE.json) to prepare human-reviewed Hindi and English evaluations. These are blank process artifacts, not benchmark results or evidence of model capability.
 
 ## Dataset intake and review
