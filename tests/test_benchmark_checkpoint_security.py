@@ -29,6 +29,25 @@ class BenchmarkCheckpointSecurityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Invalid trusted checkpoint structure"):
                 benchmark_checkpoints.load_checkpoint(Path("invalid.pt"))
 
+    def test_invalid_word_vocabulary_is_rejected(self):
+        checkpoint = {
+            "config": {"vocab_size": 2},
+            "vocab": ["नमस्ते", "<unk>"],
+            "model_state": {},
+        }
+        with patch.object(benchmark_checkpoints.torch, "load", return_value=checkpoint):
+            with self.assertRaisesRegex(ValueError, "vocabulary"):
+                benchmark_checkpoints.load_checkpoint(Path("invalid-vocab.pt"))
+
+    def test_missing_model_state_is_rejected(self):
+        checkpoint = {
+            "config": {"vocab_size": 2},
+            "vocab": ["<unk>", "नमस्ते"],
+        }
+        with patch.object(benchmark_checkpoints.torch, "load", return_value=checkpoint):
+            with self.assertRaisesRegex(ValueError, "model_state"):
+                benchmark_checkpoints.load_checkpoint(Path("missing-state.pt"))
+
 
 if __name__ == "__main__":
     unittest.main()
