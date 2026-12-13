@@ -1,0 +1,126 @@
+"""Evaluate a trusted Sarathi checkpoint on a separately approved, untouched test corpus."""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+import torch
+import torch.nn.functional as F
+from model import SarathiTinyGPT
+from tokenizer import encode
+from subword_tokenizer import BPETokenizer
+from audit_dataset_provenance import audit_manifest, load_manifest
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--manifest", required=True)
+    parser.add_argument("--test-dataset-id", required=True)
+    parser.add_argument("--test", required=True)
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--output")
+    args = parser.parse_args()
+    checkpoint_path = Path(args.checkpoint).resolve()
+    manifest_path = Path(args.manifest).resolve()
+    test_path = Path(args.test).resolve()
+    try:
+        entries = load_manifest(manifest_path)
+        by_id = {item["dataset_id"]: item for item in entries}
+        entry = by_id.get(args.test_dataset_id)
+        if entry is None:
+            raise ValueError("Test dataset ID is absent from the provenance manifest.")
+        declared = (manifest_path.parent / entry["file"]).resolve()
+        if declared != test_path:
+            raise ValueError("Test dataset ID does not point to the supplied test file.")
+        audit = audit_manifest(manifest_path)
+        item = next(row for row in audit["datasets"] if row["dataset_id"] == args.test_dataset_id)
+        if not item["eligible_for_evaluation"]:
+            raise ValueError("Test data must have approved model_evaluation scope and a matching SHA-256.")
+        raw = test_path.read_bytes()
+        text = raw.decode("utf-8")
+        if not text.strip():
+            raise ValueError("Test file is empty.")
+        checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("config"), dict):
+            raise ValueError("Invalid checkpoint structure.")
+        vocab = checkpoint.get("vocab")
+        if not isinstance(vocab, list) or not vocab or vocab[0] != "<unk>":
+            raise ValueError("Checkpoint vocabulary is missing or invalid.")
+        kind = checkpoint.get("tokenizer_type", "word")
+        if kind == "bpe":
+            metadata = checkpoint.get("tokenizer_data")
+            if not isinstance(metadata, dict):
+                raise ValueError("Checkpoint BPE metadata is missing.")
+            tokenizer = BPETokenizer(metadata["merges"], metadata["vocab"])
+            if tokenizer.vocab != vocab:
+                raise ValueError("BPE vocabulary mismatch.")
+            ids = tokenizer.encode(text)
+        elif kind == "word":
+            ids = encode(text, {token: index for index, token in enumerate(vocab)})
+        else:
+            raise ValueError("Unsupported tokenizer type.")
+        config = checkpoint["config"]
+        seq_len = int(config["max_seq_len"])
+        if len(ids) < seq_len + 1:
+            raise ValueError("Test file must contain at least max_seq_len + 1 encoded tokens.")
+        if args.device == "cuda" and not torch.cuda.is_available():
+            raise ValueError("CUDA was requested but is unavailable.")
+        device = torch.device("cuda" if args.device == "cuda" or (args.device == "auto" and torch.cuda.is_available()) else "cpu")
+        model = SarathiTinyGPT(**config).to(device)
+        model.load_state_dict(checkpoint["model_state"])
+        model.eval()
+        loss_sum = 0.0
+        scored_tokens = 0
+        windows = 0
+        with torch.inference_mode():
+            for start in range(0, len(ids) - seq_len, seq_len):
+                chunk = torch.tensor(ids[start:start + seq_len + 1], dtype=torch.long, device=device)
+                x, y = chunk[:-1].unsqueeze(0), chunk[1:].unsqueeze(0)
+                logits = model(x)
+                loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1), reduction="sum")
+                loss_sum += float(loss.item())
+                scored_tokens += y.numel()
+                windows += 1
+        mean_loss = loss_sum / scored_tokens
+        unknown = sum(token_id == 0 for token_id in ids)
+        result = {
+            "dataset_id": args.test_dataset_id,
+            "language_id": entry["language_id"],
+            "language_name": entry["language_name"],
+            "test_file": test_path.name,
+            "test_sha256": hashlib.sha256(raw).hexdigest(),
+            "checkpoint": checkpoint_path.name,
+            "training_step": checkpoint.get("step"),
+            "tokenizer": kind,
+            "encoded_tokens": len(ids),
+            "scored_next_tokens": scored_tokens,
+            "unknown_token_count": unknown,
+            "unknown_token_rate": unknown / len(ids),
+            "evaluation_windows": windows,
+            "mean_next_token_loss": mean_loss,
+            "perplexity": math.exp(min(mean_loss, 80.0)),
+            "device": str(device),
+            "optimizer_updates": 0,
+            "test_data_used_for_training": False
+        }
+        output = {
+            "schema_version": 1,
+            "report_type": "sarathi_untouched_test_evaluation",
+            "result": result,
+            "limitations": [
+                "Loss and perplexity depend on tokenizer and corpus.",
+                "These metrics do not establish factuality, reasoning, instruction following, or safety.",
+                "Keep the test set untouched until final evaluation.",
+                "Load only checkpoints created by you or another trusted source."
+            ]
+        }
+    except (ValueError, OSError, UnicodeError, KeyError, RuntimeError) as exc:
+        parser.error(str(exc))
+    rendered = json.dumps(output, ensure_ascii=False, indent=2)
+    print(rendered)
+    if args.output:
+        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+
+if __name__ == "__main__":
+    main()
