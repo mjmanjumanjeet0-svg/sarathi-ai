@@ -41,6 +41,8 @@ Every test case must record: case ID, language and variety, task category, diffi
 - Define target use and user population before sampling.
 - Sample across task categories, difficulty, scripts, dialects, and code-switching.
 - Keep development examples separate from the final hidden test set.
+- Run the multilingual split auditor across every language before freezing the test set. It compares each language's test split with every language's train and validation split using exact and Unicode NFC/whitespace-normalized line matching; any overlap requires review and split reconstruction before final evaluation.
+- Treat a clean line-overlap audit as a limited structural check only. It does not detect paraphrases, translations, semantic duplicates, or indirect contamination through preprocessing, prompts, or model development.
 - Use at least two independent reviewers for high-impact or disputed cases; adjudicate disagreements and preserve both original scores.
 - Reviewers must be fluent in the language/variety being scored and disclose conflicts.
 - Do not include personal, confidential, or unlicensed material in public artifacts.
