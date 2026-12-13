@@ -22,6 +22,7 @@ REQUIRED_FIELDS = (
 )
 RIGHTS_BASES = {"open_license", "explicit_permission", "public_domain", "other_reviewed"}
 APPROVAL_STATES = {"pending", "approved", "rejected"}
+APPROVAL_SCOPES = {"model_training", "model_evaluation"}
 
 
 def is_https_url(value: Any) -> bool:
@@ -74,8 +75,8 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
             for key in ("reviewer", "reviewed_on", "evidence_reference", "scope"):
                 if not isinstance(approval.get(key), str) or not approval[key].strip():
                     raise ValueError(f"{dataset_id}: approved entry requires approval.{key}.")
-            if approval["scope"] != "model_training":
-                raise ValueError(f"{dataset_id}: approval scope must be model_training.")
+            if approval["scope"] not in APPROVAL_SCOPES:
+                raise ValueError(f"{dataset_id}: approval.scope must be model_training or model_evaluation.")
             try:
                 date.fromisoformat(approval["reviewed_on"])
             except ValueError as exc:
@@ -102,7 +103,10 @@ def inspect_dataset(entry: dict[str, Any], base: Path) -> dict[str, Any]:
     actual_hash = hashlib.sha256(raw).hexdigest()
     hash_matches = actual_hash == entry["sha256"]
     approval_state = entry["approval"]["status"]
-    eligible = hash_matches and approval_state == "approved"
+    approved = approval_state == "approved"
+    scope = entry["approval"].get("scope") if approved else None
+    eligible_for_training = hash_matches and approved and scope == "model_training"
+    eligible_for_evaluation = hash_matches and approved and scope == "model_evaluation"
     return {
         "dataset_id": dataset_id,
         "language_id": entry["language_id"],
@@ -112,11 +116,15 @@ def inspect_dataset(entry: dict[str, Any], base: Path) -> dict[str, Any]:
         "hash_matches": hash_matches,
         "approval_status": approval_state,
         "rights_basis": entry["rights_basis"],
-        "eligible_for_training": eligible,
+        "approval_scope": scope,
+        "eligible_for_training": eligible_for_training,
+        "eligible_for_evaluation": eligible_for_evaluation,
         "reason": (
-            "approved_metadata_and_hash_match" if eligible
-            else "content_hash_mismatch" if not hash_matches
-            else "human_rights_review_not_approved"
+            "content_hash_mismatch" if not hash_matches
+            else "human_rights_review_not_approved" if not approved
+            else "approved_for_training" if eligible_for_training
+            else "approved_for_evaluation" if eligible_for_evaluation
+            else "approval_scope_not_supported"
         ),
     }
 
