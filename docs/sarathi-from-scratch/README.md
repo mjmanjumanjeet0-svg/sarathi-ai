@@ -112,9 +112,14 @@ python docs/sarathi-from-scratch/train.py \
   --output /path/to/sarathi-tiny-checkpoint.pt
 ```
 
-The provenance manifest must contain separately approved `model_training` entries for both exact files; the trainer blocks pending/rejected entries, path mismatches, and hash mismatches. The requested `--max-steps` must be greater than the checkpoint step. Checkpoints
-are written atomically at the configured log interval and at the final step. Resume
-files use PyTorch serialization. Both inference and training-resume paths use PyTorch `weights_only=True` to restrict deserialization to tensors and primitive checkpoint data; still load only checkpoints you created or otherwise trust.
+The provenance manifest must contain separately approved `model_training` entries for both exact files; the trainer blocks pending/rejected entries, path mismatches, and hash mismatches. The requested `--max-steps` must be greater than the checkpoint step. Resume also
+requires the original seed, learning rate, weight decay, gradient clipping, batch size,
+sequence length, and tokenizer settings to match; incompatible settings are rejected
+rather than silently changing the training trajectory. Checkpoints are written
+atomically at the configured log interval and at the final step. Resume files use
+PyTorch serialization. Both inference and training-resume paths use PyTorch
+`weights_only=True` to restrict deserialization to tensors and primitive checkpoint
+data; still load only checkpoints you created or otherwise trust.
 Use a third, untouched test split for final evaluation. Do not place private, personal,
 or unlicensed data in training files.
 
