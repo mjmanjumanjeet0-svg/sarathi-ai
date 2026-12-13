@@ -20,8 +20,9 @@ model provider currently used by the app.
   exact-line overlap, and Unicode-normalized line leakage before model evaluation.
 - `audit_dataset_provenance.py`: checks source/license metadata, human approval
   records, dataset file hashes, and separate training/evaluation approval scopes.
+- `audit_text_quality.py`: flags obvious UTF-8 replacement characters, unexpected control characters, and empty text files without pretending to classify language or judge meaning.
 - `validate_dataset_bundle.py`: joins the language split manifest to provenance
-  records and blocks inconsistent files, IDs, hashes, split leakage, or approval scopes.
+  records and blocks inconsistent files, IDs, hashes, split leakage, approval scopes, and basic text-encoding/formatting defects.
 - `evaluate_test.py`: evaluates a trusted checkpoint on a separately approved,
   untouched test corpus and reports loss, perplexity, and unknown-token rate.
 - `inference_chat.py`: runs a local terminal text-generation demo from a trusted checkpoint; it is raw continuation, not an instruction-tuned chat assistant.
@@ -47,6 +48,7 @@ python tests/test_multilingual_split_audit.py
 python tests/test_sarathi_tokenizers.py
 python tests/test_dataset_provenance.py
 python tests/test_dataset_bundle.py
+python tests/test_text_quality_audit.py
 python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/audit_dataset_provenance.py docs/sarathi-from-scratch/evaluate_test.py
 ```
 
