@@ -56,6 +56,19 @@ def verify_training_inputs(manifest_path: Path, train_path: Path, validation_pat
     }
 
 
+
+def validate_checkpoint_output_path(output_path: Path, protected_paths: list[Path]) -> Path:
+    """Prevent checkpoints from replacing source datasets or provenance records."""
+    destination = output_path.resolve()
+    protected = {path.resolve() for path in protected_paths}
+    if destination in protected:
+        raise ValueError(
+            "Checkpoint output must not overwrite the training file, validation file, "
+            "or provenance manifest."
+        )
+    return destination
+
+
 def set_seed(seed: int, deterministic: bool = True) -> None:
     random.seed(seed)
     torch.manual_seed(seed)
@@ -211,6 +224,12 @@ def main() -> None:
     train_path, validation_path = Path(args.train).resolve(), Path(args.validation).resolve()
     provenance_path = Path(args.provenance_manifest).resolve()
     try:
+        output_path = validate_checkpoint_output_path(
+            Path(args.output), [train_path, validation_path, provenance_path]
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+    try:
         provenance_summary = verify_training_inputs(
             provenance_path, train_path, validation_path,
             args.train_dataset_id, args.validation_dataset_id,
@@ -318,7 +337,6 @@ def main() -> None:
         {"merges": tokenizer_data["merges"], "vocab": tokenizer_data["vocab"]}
         if args.tokenizer == "bpe" else None
     )
-    output_path = Path(args.output)
     started = time.time()
     for step in range(start_step + 1, args.max_steps + 1):
         model.train()
