@@ -33,6 +33,8 @@ on:
       - "docs/sarathi-from-scratch/train.py"
       - "docs/sarathi-from-scratch/evaluate_test.py"
       - "docs/sarathi-from-scratch/inference_chat.py"
+      - "docs/sarathi-from-scratch/inference_server.py"
+      - "tests/test_inference_server.py"
       - "docs/sarathi-from-scratch/validate_dataset_bundle.py"
       - "docs/sarathi-from-scratch/audit_text_quality.py"
       - "tests/test_text_quality_audit.py"
@@ -114,6 +116,9 @@ jobs:
       - name: Test fail-closed inference checkpoint validation
         run: python tests/test_inference_checkpoint_validation.py
 
+      - name: Test loopback-only local inference API
+        run: python tests/test_inference_server.py
+
       - name: Run one-step training and checkpoint-resume smoke test
         run: python tests/test_training_smoke.py
 
@@ -121,7 +126,7 @@ jobs:
         run: |
           python tests/test_sarathi_tokenizers.py
           python tests/test_training_engine_contract.py
-          python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/train.py docs/sarathi-from-scratch/audit_dataset_provenance.py docs/sarathi-from-scratch/evaluate_test.py docs/sarathi-from-scratch/inference_chat.py docs/sarathi-from-scratch/validate_dataset_bundle.py docs/sarathi-from-scratch/audit_text_quality.py docs/sarathi-from-scratch/aggregate_human_evaluation.py
+          python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/train.py docs/sarathi-from-scratch/audit_dataset_provenance.py docs/sarathi-from-scratch/evaluate_test.py docs/sarathi-from-scratch/inference_chat.py docs/sarathi-from-scratch/inference_server.py docs/sarathi-from-scratch/validate_dataset_bundle.py docs/sarathi-from-scratch/audit_text_quality.py docs/sarathi-from-scratch/aggregate_human_evaluation.py
 
       - name: Check required web files
         run: |
