@@ -30,6 +30,24 @@ class DatasetBundleTests(unittest.TestCase):
             "validation": "hi-validation-v1",
             "test": "hi-test-v1",
         }
+        self.review_path = self.base / "contamination-review.json"
+        self.review_path.write_text(json.dumps({
+            "schema_version": 1,
+            "record_type": "sarathi_test_contamination_review",
+            "status": "completed",
+            "reviews": [{
+                "review_id": "synthetic-review-1", "test_case_ref": "synthetic-test",
+                "test_language_id": "hi", "candidate_source_ref": "synthetic-train",
+                "source_language_id": "hi", "source_split": "train", "review_type": "semantic",
+                "decision": "not_duplicate", "reviewed_on": "2026-12-02",
+                "rationale": "Synthetic fixture only; not a real human review.",
+                "evidence_reference": "synthetic-evidence",
+                "reviewers": [
+                    {"reviewer_reference": "synthetic-reviewer-a", "fluent_in_test_language": True, "fluent_in_source_language": True},
+                    {"reviewer_reference": "synthetic-reviewer-b", "fluent_in_test_language": True, "fluent_in_source_language": True}
+                ], "adjudication_reference": "synthetic-adjudication"
+            }]
+        }, ensure_ascii=False), encoding="utf-8")
         self.write_manifests()
 
     def tearDown(self):
@@ -117,7 +135,7 @@ class DatasetBundleTests(unittest.TestCase):
         self.assertEqual(destination, (self.base / "reports" / "readiness.json").resolve())
 
     def test_consistent_approved_bundle_is_ready(self):
-        report = validate_bundle(self.split_path, self.provenance_path)
+        report = validate_bundle(self.split_path, self.provenance_path, self.review_path)
         self.assertTrue(report["ready"])
         self.assertTrue(report["training_ready"])
         self.assertTrue(report["evaluation_ready"])
@@ -140,6 +158,22 @@ class DatasetBundleTests(unittest.TestCase):
         self.assertEqual(quality["nonempty_lines"], 3)
         self.assertEqual(set(quality["by_split"]), {"train", "validation", "test"})
         self.assertIn("not a measure of language fluency", quality["note"])
+
+    def test_missing_contamination_review_blocks_readiness(self):
+        report = validate_bundle(self.split_path, self.provenance_path)
+        self.assertFalse(report["ready"])
+        self.assertFalse(report["training_ready"])
+        self.assertFalse(report["evaluation_ready"])
+        self.assertEqual(report["contamination_review"]["reason"], "review_register_missing")
+        self.assertIn("semantic_translation_contamination_review:missing_or_blocked", report["blocked_items"])
+
+    def test_pending_contamination_review_blocks_readiness(self):
+        payload = json.loads(self.review_path.read_text(encoding="utf-8"))
+        payload["reviews"][0]["decision"] = "pending"
+        self.review_path.write_text(json.dumps(payload), encoding="utf-8")
+        report = validate_bundle(self.split_path, self.provenance_path, self.review_path)
+        self.assertFalse(report["ready"])
+        self.assertEqual(report["contamination_review"]["status"], "blocked")
 
     def test_missing_fluent_language_review_blocks_integrated_readiness(self):
         payload = json.loads(self.provenance_path.read_text(encoding="utf-8"))
