@@ -214,6 +214,21 @@ python evaluate_human_ratings.py --data answer_ratings.jsonl --output answer_qua
 
 The report includes rating counts, distinct answer counts, mean scores for each dimension, the percentage of ratings at least 1 in all dimensions, and pairwise exact reviewer-agreement rates for each score dimension when at least two reviewers rated the same answer. Agreement is a consistency measure, not proof that a rating is correct; the report marks agreement unavailable when there are no reviewer pairs. It does not automatically grade answers or verify truth. Use qualified fluent reviewers, a shared rubric, and enough held-out examples; never interpret a small sample as proof of broad language capability.
 
+## Compare human-rated model versions
+
+To compare a candidate model version with a baseline, collect separate human-rating JSONL files for both versions. Keep the same held-out questions, `answer_id`, reference answers, topic/language metadata, reviewer identities, and rubric. The generated answer may differ, but the shared metadata must match.
+
+```bash
+python compare_model_evaluations.py --baseline v1_ratings.jsonl --candidate v2_ratings.jsonl --baseline-name sarathi-v1 --candidate-name sarathi-v2 --output v1_vs_v2.json
+```
+
+The report compares paired ratings from the same reviewer on the same answer ID, shows baseline/candidate means and improved/unchanged/declined pair counts, and breaks results down by language and topic. Unpaired ratings and metadata mismatches are excluded and counted. A positive mean change means higher recorded human ratings for the candidate; it is not proof of statistical significance or general capability. Use qualified, preferably blinded reviewers and inspect disagreements and sample sizes before drawing conclusions.
+
+Run its focused tests with:
+
+```bash
+python test_compare_model_evaluations.py
+```
 ## Per-language answer quality report
 
 The human-rating evaluator reports aggregate scores by language and topic. Its `by_language` section also gives each language's rating count, mean correctness/language-quality/clarity scores, share of answers rated at least 1 in all dimensions, unique answers, reviewers, topic coverage, and exact reviewer agreement per dimension.
