@@ -23,6 +23,12 @@ class TextQualityAuditTests(unittest.TestCase):
     def test_unexpected_control_character_requires_review(self):
         self.path.write_bytes(b"valid\x00text\n")
         self.assertIn("unexpected_control_characters", audit_text_file(self.path)["issues"])
+    def test_duplicate_nonempty_lines_require_review(self):
+        self.path.write_text("same line\nsame line\n", encoding="utf-8")
+        report = audit_text_file(self.path)
+        self.assertEqual(report["duplicate_nonempty_lines"], 1)
+        self.assertIn("duplicate_nonempty_lines_require_review", report["issues"])
+
     def test_whitespace_only_file_requires_review(self):
         self.path.write_text(" \n\t\n", encoding="utf-8")
         self.assertIn("empty_or_whitespace_only", audit_text_file(self.path)["issues"])
