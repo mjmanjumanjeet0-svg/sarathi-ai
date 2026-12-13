@@ -88,6 +88,68 @@ class HumanContaminationReviewTests(unittest.TestCase):
         })
         self.assertEqual(report["status"], "blocked")
 
+
+    def test_inventory_requires_every_declared_pair_to_have_review(self):
+        inventory = {
+            "schema_version": 1,
+            "record_type": "sarathi_test_contamination_candidate_inventory",
+            "status": "complete",
+            "test_set_revision": "test-v1",
+            "source_set_revision": "train-validation-v1",
+            "discovery_method": "documented human plus automated candidate screening",
+            "discovery_run_reference": "private-discovery-log",
+            "candidate_pairs": [{
+                "review_id": "r-001", "test_case_ref": "private:test-01",
+                "test_language_id": "hi", "candidate_source_ref": "private:source-01",
+                "source_language_id": "en", "source_split": "train",
+                "review_type": "translation"
+            }]
+        }
+        coverage = VALIDATOR.validate_inventory_coverage(inventory, register(record()))
+        self.assertEqual(coverage["status"], "coverage_matches_inventory")
+        self.assertFalse(coverage["discovery_completeness_independently_verified"])
+
+    def test_inventory_missing_review_blocks_coverage(self):
+        inventory = {
+            "schema_version": 1,
+            "record_type": "sarathi_test_contamination_candidate_inventory",
+            "status": "complete",
+            "test_set_revision": "test-v1",
+            "source_set_revision": "train-validation-v1",
+            "discovery_method": "documented screening",
+            "discovery_run_reference": "private-discovery-log",
+            "candidate_pairs": [{
+                "review_id": "r-002", "test_case_ref": "private:test-02",
+                "test_language_id": "hi", "candidate_source_ref": "private:source-02",
+                "source_language_id": "en", "source_split": "validation",
+                "review_type": "semantic"
+            }]
+        }
+        coverage = VALIDATOR.validate_inventory_coverage(inventory, register(record()))
+        self.assertEqual(coverage["status"], "blocked")
+        self.assertEqual(coverage["missing_review_ids"], ["r-002"])
+        self.assertEqual(coverage["unexpected_review_ids"], ["r-001"])
+
+    def test_inventory_pair_mismatch_blocks_coverage(self):
+        inventory = {
+            "schema_version": 1,
+            "record_type": "sarathi_test_contamination_candidate_inventory",
+            "status": "complete",
+            "test_set_revision": "test-v1",
+            "source_set_revision": "train-validation-v1",
+            "discovery_method": "documented screening",
+            "discovery_run_reference": "private-discovery-log",
+            "candidate_pairs": [{
+                "review_id": "r-001", "test_case_ref": "private:test-01",
+                "test_language_id": "hi", "candidate_source_ref": "private:other-source",
+                "source_language_id": "en", "source_split": "train",
+                "review_type": "translation"
+            }]
+        }
+        coverage = VALIDATOR.validate_inventory_coverage(inventory, register(record()))
+        self.assertEqual(coverage["status"], "blocked")
+        self.assertEqual(coverage["pair_mismatch_review_ids"], ["r-001"])
+
     def test_template_status_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "status must be completed"):
             VALIDATOR.validate_register({"schema_version": 1, "record_type": "sarathi_test_contamination_review", "status": "template_only", "reviews": []})
