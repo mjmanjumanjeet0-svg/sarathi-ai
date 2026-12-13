@@ -35,6 +35,7 @@ def main() -> None:
     manifest_path = Path(args.manifest).resolve()
     test_path = Path(args.test).resolve()
     try:
+        output_path = validate_report_output_path(args.output, [checkpoint_path, manifest_path, Path(args.splits_manifest).resolve(), test_path]) if args.output else None
         entries = load_manifest(manifest_path)
         by_id = {item["dataset_id"]: item for item in entries}
         entry = by_id.get(args.test_dataset_id)
@@ -170,8 +171,9 @@ def main() -> None:
         parser.error(str(exc))
     rendered = json.dumps(output, ensure_ascii=False, indent=2)
     print(rendered)
-    if args.output:
-        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+    if output_path:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(rendered + "\n", encoding="utf-8")
 
 if __name__ == "__main__":
     main()
