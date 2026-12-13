@@ -219,6 +219,37 @@ It performs inference only and does not update model weights or fit a tokenizer.
 
 See [DATASET_COLLECTION_PLAN.md](DATASET_COLLECTION_PLAN.md) for the phased multilingual intake, rights/privacy review, language-quality review, readiness gates, and release policy. It is a process plan, not evidence that any corpus has been approved or collected.
 
+## Local inference HTTP API (integration prototype)
+
+A loopback-only JSON interface is available in `inference_server.py`. It loads one
+trusted checkpoint at startup and exposes `GET /health` and `POST /generate`.
+It binds only to `127.0.0.1`; the server rejects other bind addresses and is not
+designed for public-network exposure.
+
+After creating a real checkpoint, start it with:
+
+```bash
+python docs/sarathi-from-scratch/inference_server.py \
+  --checkpoint /path/to/sarathi-tiny-checkpoint.pt \
+  --host 127.0.0.1 --port 8765 --device cpu
+```
+
+Example request from the same computer:
+
+```bash
+curl -X POST http://127.0.0.1:8765/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"नमस्ते","max_new_tokens":40}'
+```
+
+The API validates request size, prompt length, generation count, temperature, and
+top-k settings. It serializes generation calls and does not log prompt text. This is
+a local integration prototype, not an authenticated multi-user service; do not expose
+it through a public interface or reverse proxy. Its output is raw next-token
+continuation, not an instruction-tuned assistant. No real trained checkpoint is
+currently included, so this interface cannot yet provide meaningful Sarathi answers.
+CI tests the HTTP contract with a fake runtime and does not claim a trained model works.
+
 ## Required next stages
 
 1. Create versioned split and provenance manifests, run the integrated readiness gate, and have a human review every source and its
