@@ -1,0 +1,29 @@
+"""Static contract tests for the final test evaluator; no PyTorch import required."""
+from __future__ import annotations
+import ast
+import unittest
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+EVALUATOR = ROOT / "docs" / "sarathi-from-scratch" / "evaluate_test.py"
+class EvaluationEngineContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = EVALUATOR.read_text(encoding="utf-8")
+        cls.tree = ast.parse(cls.source)
+    def test_evaluator_requires_split_and_provenance_manifests(self):
+        self.assertIn('parser.add_argument("--manifest", required=True', self.source)
+        self.assertIn('parser.add_argument("--splits-manifest", required=True', self.source)
+        self.assertIn('parser.add_argument("--test-dataset-id", required=True', self.source)
+    def test_integrated_bundle_gate_runs_before_checkpoint_load(self):
+        self.assertIn("readiness = validate_bundle(split_manifest_path, manifest_path)", self.source)
+        self.assertIn('if not language_row["evaluation_ready"]:', self.source)
+        self.assertLess(self.source.index("readiness = validate_bundle"), self.source.index("torch.load("))
+    def test_test_dataset_id_must_match_language_test_split_and_exact_file(self):
+        self.assertIn('split_entry.get("test_dataset_id") != args.test_dataset_id', self.source)
+        self.assertIn('split_entry["test_file"]', self.source)
+        self.assertIn("declared != test_path", self.source)
+    def test_metrics_are_inference_only(self):
+        self.assertIn('"optimizer_updates": 0', self.source)
+        self.assertIn('"test_data_used_for_training": False', self.source)
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
