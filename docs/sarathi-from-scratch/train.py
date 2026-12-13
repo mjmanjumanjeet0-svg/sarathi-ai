@@ -26,6 +26,7 @@ from model import SarathiTinyGPT
 from tokenizer import UNK_TOKEN, build_vocab, encode
 from subword_tokenizer import BPETokenizer, train_bpe
 from audit_dataset_provenance import audit_manifest, load_manifest as load_provenance_entries
+from validate_test_contamination_review import load_register, validate_register
 
 
 def verify_training_inputs(manifest_path: Path, train_path: Path, validation_path: Path,
@@ -193,6 +194,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--train", required=True, help="UTF-8 training text file")
     parser.add_argument("--validation", required=True, help="Separate UTF-8 validation text file")
     parser.add_argument("--provenance-manifest", required=True, help="Human-reviewed dataset provenance JSON")
+    parser.add_argument("--contamination-review-register", required=True, help="Completed independent human semantic/translation contamination review JSON")
     parser.add_argument("--train-dataset-id", required=True, help="Approved manifest ID for the training file")
     parser.add_argument("--validation-dataset-id", required=True, help="Approved manifest ID for the validation file")
     parser.add_argument("--output", default="sarathi-tiny-checkpoint.pt")
@@ -239,6 +241,12 @@ def main() -> None:
     set_seed(args.seed)
 
     train_path, validation_path = Path(args.train).resolve(), Path(args.validation).resolve()
+    try:
+        contamination_report = validate_register(load_register(Path(args.contamination_review_register)))
+    except (ValueError, OSError, UnicodeError, json.JSONDecodeError) as exc:
+        parser.error(f"Semantic/translation review gate blocked training: {exc}")
+    if contamination_report["status"] != "review_complete_no_confirmed_overlap":
+        parser.error("Semantic/translation review gate blocked training: unresolved or confirmed contamination remains.")
     provenance_path = Path(args.provenance_manifest).resolve()
     try:
         output_path = validate_checkpoint_output_path(
