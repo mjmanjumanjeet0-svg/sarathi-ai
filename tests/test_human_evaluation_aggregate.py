@@ -88,6 +88,16 @@ class HumanEvaluationAggregateTests(unittest.TestCase):
             resolved = validate_output_path(str(output), str(source))
             self.assertEqual(resolved, output.resolve())
 
+    def test_report_output_rejects_hardlink_to_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "reviews.json"
+            alias = Path(directory) / "reviews-alias.json"
+            source.write_text("[]", encoding="utf-8")
+            alias.hardlink_to(source)
+            with self.assertRaisesRegex(ValueError, "must differ from the input"):
+                validate_output_path(str(alias), str(source))
+            self.assertEqual(source.read_text(encoding="utf-8"), "[]")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
