@@ -39,15 +39,45 @@ def inspect_file(path: Path, root: Path) -> dict[str, Any]:
             "nonempty_lines": None,
         }
     lines = content.splitlines()
+    jsonl_parse_errors = 0
+    jsonl_non_object_rows = 0
+    if path.suffix.lower() == ".jsonl":
+        for line in lines:
+            if not line.strip():
+                continue
+            try:
+                value = json.loads(line, object_pairs_hook=reject_duplicate_json_keys)
+            except (json.JSONDecodeError, ValueError):
+                jsonl_parse_errors += 1
+                continue
+            if not isinstance(value, dict):
+                jsonl_non_object_rows += 1
+    jsonl_needs_review = bool(jsonl_parse_errors or jsonl_non_object_rows)
+    status = (
+        "blocked_empty" if not content.strip()
+        else "review_required_jsonl_structure" if jsonl_needs_review
+        else "pending_human_review"
+    )
     return {
         "file": path.relative_to(root).as_posix(),
-        "status": "pending_human_review" if content.strip() else "blocked_empty",
+        "status": status,
         "sha256": digest,
         "bytes": len(raw),
         "characters": len(content),
         "lines": len(lines),
         "nonempty_lines": sum(bool(line.strip()) for line in lines),
+        "jsonl_parse_errors": jsonl_parse_errors if path.suffix.lower() == ".jsonl" else None,
+        "jsonl_non_object_rows": jsonl_non_object_rows if path.suffix.lower() == ".jsonl" else None,
     }
+
+
+def reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
 
 
 def build_inventory(root: Path) -> dict[str, Any]:
@@ -85,12 +115,14 @@ def build_inventory(root: Path) -> dict[str, Any]:
         "human_rights_review_completed": False,
         "language_review_completed": False,
         "candidate_count": len(records),
-        "pending_review_count": sum(item["status"] == "pending_human_review" for item in records),
+        "pending_review_count": sum(item["status"] in {"pending_human_review", "review_required_jsonl_structure"} for item in records),
+        "jsonl_structure_review_count": sum(item["status"] == "review_required_jsonl_structure" for item in records),
         "blocked_count": sum(item["status"].startswith("blocked_") for item in records),
         "files": records,
         "limitations": [
             "This inventory does not establish ownership, license permission, privacy compliance, language identity, or quality.",
-            "A pending_human_review status is not approval and must not be used as training eligibility.",
+            "A pending_human_review or review_required_jsonl_structure status is not approval and must not be used as training eligibility.",
+            "JSONL checks only parse each non-empty line and require a JSON object; they do not validate dataset-specific schemas.",
             "Only UTF-8 text and JSONL files are inventoried; other formats are ignored.",
         ],
     }
