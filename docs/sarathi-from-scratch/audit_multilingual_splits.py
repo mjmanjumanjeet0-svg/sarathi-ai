@@ -26,6 +26,7 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
         raise ValueError("Manifest must be a non-empty JSON array.")
     seen: set[str] = set()
     global_paths: dict[str, str] = {}
+    base = path.resolve().parent
     for index, item in enumerate(payload):
         if not isinstance(item, dict):
             raise ValueError(f"Entry {index} must be an object.")
@@ -37,7 +38,14 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
             raise ValueError(f"Duplicate language_id: {language_id}")
         seen.add(language_id)
         names = [item[k] for k in ("train_file", "validation_file", "test_file")]
-        normalized_paths = [Path(name).as_posix() for name in names]
+        normalized_paths = []
+        for name in names:
+            resolved = (base / name).resolve()
+            try:
+                resolved.relative_to(base)
+            except ValueError as exc:
+                raise ValueError(f"{language_id}: split path escapes manifest directory: {name}") from exc
+            normalized_paths.append(resolved.as_posix())
         if len(set(normalized_paths)) != 3:
             raise ValueError(f"Train/validation/test paths must differ for {language_id}.")
         for split_name, relative in zip(("train", "validation", "test"), normalized_paths):
@@ -48,7 +56,7 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
     return payload
 
 
-def inspect_split(base: Path, relative: str, language_id: str, split: str) -> tuple[dict, set[str]]:
+def inspect_split(base: Path, relative: str, language_id: str, split: str) -> tuple[dict, set[str], set[str]]:
     path = (base / relative).resolve()
     try:
         path.relative_to(base.resolve())
