@@ -44,8 +44,10 @@ on:
       - "docs/sarathi-from-scratch/aggregate_human_evaluation.py"
       - "tests/test_human_evaluation_aggregate.py"
       - "docs/sarathi-from-scratch/validate_test_contamination_review.py"
-      - "docs/sarathi-from-scratch/discover_contamination_candidates.py"
+      - "docs/sarathi-from-scratch/discover_contamination_candidates.py docs/sarathi-from-scratch/discover_embedding_contamination_candidates.py"
+      - "docs/sarathi-from-scratch/discover_embedding_contamination_candidates.py"
       - "tests/test_contamination_candidate_discovery.py"
+      - "tests/test_embedding_contamination_discovery.py"
       - "docs/sarathi-from-scratch/TEST_CONTAMINATION_CANDIDATE_INVENTORY_TEMPLATE.json"
       - "docs/sarathi-from-scratch/TEST_CONTAMINATION_REVIEW_TEMPLATE.json"
       - "tests/test_human_contamination_review.py"
@@ -125,6 +127,9 @@ jobs:
 
       - name: Test deterministic contamination candidate discovery
         run: python tests/test_contamination_candidate_discovery.py
+
+      - name: Test external embedding contamination candidate discovery
+        run: python tests/test_embedding_contamination_discovery.py
 
       - name: Test human semantic and translation contamination review
         run: python tests/test_human_contamination_review.py
