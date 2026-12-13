@@ -58,6 +58,12 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
     for index, entry in enumerate(entries):
         if not isinstance(entry, dict):
             raise ValueError(f"Dataset entry {index} must be an object.")
+        allowed_fields = set(REQUIRED_FIELDS) | {"language_review"}
+        unexpected = sorted(set(entry) - allowed_fields)
+        if unexpected:
+            raise ValueError(
+                f"Dataset entry {index} has unsupported fields: {', '.join(unexpected)}"
+            )
         missing = [field for field in REQUIRED_FIELDS if field not in entry]
         if missing:
             raise ValueError(f"Dataset entry {index} missing fields: {', '.join(missing)}")
@@ -88,6 +94,13 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
             raise ValueError(f"{dataset_id}: collected_on must be YYYY-MM-DD.")
         collected_date = date.fromisoformat(entry["collected_on"])
         approval = entry["approval"]
+        approval_allowed = {"status", "reviewer", "reviewed_on", "evidence_reference", "scope"}
+        if isinstance(approval, dict):
+            unexpected_approval = sorted(set(approval) - approval_allowed)
+            if unexpected_approval:
+                raise ValueError(
+                    f"{dataset_id}: unsupported approval fields: {', '.join(unexpected_approval)}"
+                )
         if not isinstance(approval, dict) or approval.get("status") not in APPROVAL_STATES:
             raise ValueError(f"{dataset_id}: approval.status must be pending, approved, or rejected.")
         for key in ("reviewer", "evidence_reference"):
@@ -106,6 +119,16 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
                 raise ValueError(f"{dataset_id}: approval.reviewed_on cannot precede collected_on.")
         language_review = entry.get("language_review")
         if language_review is not None:
+            language_review_allowed = {
+                "status", "reviewer", "reviewed_on", "evidence_reference", "scope"
+            }
+            if isinstance(language_review, dict):
+                unexpected_review = sorted(set(language_review) - language_review_allowed)
+                if unexpected_review:
+                    raise ValueError(
+                        f"{dataset_id}: unsupported language_review fields: "
+                        f"{', '.join(unexpected_review)}"
+                    )
             if not isinstance(language_review, dict) or language_review.get("status") not in APPROVAL_STATES:
                 raise ValueError(f"{dataset_id}: language_review.status must be pending, approved, or rejected.")
             for key in ("reviewer", "evidence_reference"):
