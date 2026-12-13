@@ -253,6 +253,20 @@ def audit_manifest(manifest_path: Path) -> dict[str, Any]:
     }
 
 
+
+def validate_report_output_path(output_path: Path, manifest_path: Path,
+                                entries: list[dict[str, Any]]) -> Path:
+    """Prevent an audit report from overwriting its manifest or source datasets."""
+    destination = output_path.resolve()
+    protected = {manifest_path.resolve()}
+    base = manifest_path.resolve().parent
+    for entry in entries:
+        protected.add((base / entry["file"]).resolve())
+    if destination in protected:
+        raise ValueError("Report output must not overwrite the provenance manifest or any dataset file.")
+    return destination
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, help="Versioned JSON provenance manifest")
