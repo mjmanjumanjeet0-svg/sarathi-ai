@@ -186,6 +186,18 @@ class DatasetBundleTests(unittest.TestCase):
         self.assertEqual(set(quality["by_split"]), {"train", "validation", "test"})
         self.assertIn("not a measure of language fluency", quality["note"])
 
+    def test_missing_candidate_inventory_blocks_readiness(self):
+        report = validate_bundle(
+            self.split_path, self.provenance_path, self.review_path
+        )
+        self.assertFalse(report["ready"])
+        self.assertFalse(report["training_ready"])
+        self.assertFalse(report["evaluation_ready"])
+        self.assertIn(
+            "semantic_translation_contamination_review:missing_or_blocked",
+            report["blocked_items"],
+        )
+
     def test_missing_contamination_review_blocks_readiness(self):
         report = validate_bundle(self.split_path, self.provenance_path)
         self.assertFalse(report["ready"])
