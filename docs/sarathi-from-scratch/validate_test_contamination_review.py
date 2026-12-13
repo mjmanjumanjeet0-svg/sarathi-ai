@@ -212,6 +212,18 @@ def main() -> None:
     report["candidate_inventory_coverage"] = coverage
     if coverage["status"] != "coverage_matches_inventory":
         report["status"] = "blocked"
+        coverage_blockers = (
+            len(coverage["missing_review_ids"])
+            + len(coverage["unexpected_review_ids"])
+            + len(coverage["pair_mismatch_review_ids"])
+        )
+        report["blocked_count"] += coverage_blockers
+        for review_id in coverage["missing_review_ids"]:
+            report["findings"].append({"review_id": review_id, "status": "blocked", "reason": "inventory_review_record_missing"})
+        for review_id in coverage["unexpected_review_ids"]:
+            report["findings"].append({"review_id": review_id, "status": "blocked", "reason": "review_not_in_candidate_inventory"})
+        for review_id in coverage["pair_mismatch_review_ids"]:
+            report["findings"].append({"review_id": review_id, "status": "blocked", "reason": "review_pair_does_not_match_inventory"})
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     if args.output:
         Path(args.output).write_text(rendered + "\n", encoding="utf-8")
