@@ -567,6 +567,10 @@ def main() -> None:
         if not multilingual_run.stdout.strip():
             raise AssertionError("Multilingual tokenizer report returned empty output.")
 
+    registry_test = subprocess.run([sys.executable, str(ROOT / "test_model_registry.py")], cwd=ROOT, text=True, capture_output=True, check=True)
+    if "Model registry tests passed." not in registry_test.stdout:
+        raise AssertionError("Model registry tests did not pass.")
+
     print("Sarathi from-scratch smoke test passed.")
 
 
