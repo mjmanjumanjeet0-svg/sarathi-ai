@@ -45,10 +45,10 @@ def train_bpe(text: str, num_merges: int = 1000) -> tuple[list[list[str]], list[
         if not pair_counts:
             break
         best_pair = min(pair_counts, key=lambda pair: (-pair_counts[pair], pair))
-        words = Counter({
-            _merge_sequence(sequence, best_pair): frequency
-            for sequence, frequency in words.items()
-        })
+        merged_words: Counter[tuple[str, ...]] = Counter()
+        for sequence, frequency in words.items():
+            merged_words[_merge_sequence(sequence, best_pair)] += frequency
+        words = merged_words
         merges.append([best_pair[0], best_pair[1]])
 
     learned_symbols = {symbol for sequence in words for symbol in sequence}
