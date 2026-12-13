@@ -28,7 +28,10 @@ on:
       - "docs/sarathi-from-scratch/model.py"
       - "docs/sarathi-from-scratch/tokenizer.py"
       - "docs/sarathi-from-scratch/subword_tokenizer.py"
+      - "docs/sarathi-from-scratch/train.py"
+      - "docs/sarathi-from-scratch/README.md"
       - "tests/test_sarathi_tokenizers.py"
+      - "tests/test_training_engine_contract.py"
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -76,7 +79,8 @@ jobs:
       - name: Test Sarathi tokenizers and compile model modules
         run: |
           python tests/test_sarathi_tokenizers.py
-          python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py
+          python tests/test_training_engine_contract.py
+          python -m py_compile docs/sarathi-from-scratch/model.py docs/sarathi-from-scratch/tokenizer.py docs/sarathi-from-scratch/subword_tokenizer.py docs/sarathi-from-scratch/train.py
 
       - name: Check required web files
         run: |
