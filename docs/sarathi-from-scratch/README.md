@@ -194,6 +194,10 @@ python docs/sarathi-from-scratch/evaluate_test.py \\
 The test manifest entry must be approved with `model_evaluation` scope. This
 script performs inference only and does not update model weights or fit a tokenizer.
 
+## Dataset collection plan
+
+See [DATASET_COLLECTION_PLAN.md](DATASET_COLLECTION_PLAN.md) for the phased multilingual intake, rights/privacy review, language-quality review, readiness gates, and release policy. It is a process plan, not evidence that any corpus has been approved or collected.
+
 ## Required next stages
 
 1. Create versioned split and provenance manifests, run the integrated readiness gate, and have a human review every source and its
