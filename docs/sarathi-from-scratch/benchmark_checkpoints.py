@@ -111,6 +111,23 @@ def benchmark(path: Path, text: str, device: torch.device, repeats: int):
     }
 
 
+def validate_report_output_path(output_path: Path, data_path: Path,
+                                checkpoint_paths: list[Path]) -> Path:
+    """Prevent a benchmark report from overwriting its inputs, including hardlinks."""
+    destination = output_path.resolve()
+    protected = [data_path.resolve(), *(path.resolve() for path in checkpoint_paths)]
+    for source in protected:
+        same_file = destination == source
+        if not same_file and destination.exists() and source.exists():
+            try:
+                same_file = destination.samefile(source)
+            except OSError:
+                same_file = False
+        if same_file:
+            raise ValueError("Benchmark report output must differ from all input files.")
+    return destination
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint-a", required=True)
@@ -121,11 +138,18 @@ def main() -> None:
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be at least 1")
-    text = Path(args.data).read_text(encoding="utf-8")
+    data_path = Path(args.data)
+    checkpoint_paths = [Path(args.checkpoint_a), Path(args.checkpoint_b)]
+    if args.output:
+        try:
+            output_path = validate_report_output_path(Path(args.output), data_path, checkpoint_paths)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+    text = data_path.read_text(encoding="utf-8")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     results = [
-        benchmark(Path(args.checkpoint_a), text, device, args.repeats),
-        benchmark(Path(args.checkpoint_b), text, device, args.repeats),
+        benchmark(checkpoint_paths[0], text, device, args.repeats),
+        benchmark(checkpoint_paths[1], text, device, args.repeats),
     ]
     report = {
         "schema_version": 1,
@@ -142,7 +166,8 @@ def main() -> None:
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     print(rendered)
     if args.output:
-        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(rendered + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
