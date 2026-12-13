@@ -25,7 +25,7 @@ class TrainingEngineContractTests(unittest.TestCase):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         }
         self.assertTrue({
-            "set_seed", "read_text", "make_tokenizer", "encode_text",
+            "verify_training_inputs", "set_seed", "read_text", "make_tokenizer", "encode_text",
             "make_batch", "estimate_loss", "atomic_save", "build_parser",
             "validate_args", "main",
         }.issubset(names))
@@ -60,6 +60,9 @@ class TrainingEngineContractTests(unittest.TestCase):
         self.assertIn('parser.add_argument("--resume"', self.source)
         self.assertIn("hashlib.sha256(train_path.read_bytes()).hexdigest()", self.source)
         self.assertIn("previous_hashes != data_hashes", self.source)
+        self.assertIn('--provenance-manifest", required=True', self.source)
+        self.assertIn("Provenance gate blocked training", self.source)
+        self.assertIn('audited["eligible_for_training"]', self.source)
 
     def test_training_has_gradient_clipping_and_atomic_checkpoint_write(self):
         self.assertIn("torch.nn.utils.clip_grad_norm_", self.source)
