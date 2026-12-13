@@ -86,6 +86,7 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
 
         if not valid_iso_date(entry["collected_on"]):
             raise ValueError(f"{dataset_id}: collected_on must be YYYY-MM-DD.")
+        collected_date = date.fromisoformat(entry["collected_on"])
         approval = entry["approval"]
         if not isinstance(approval, dict) or approval.get("status") not in APPROVAL_STATES:
             raise ValueError(f"{dataset_id}: approval.status must be pending, approved, or rejected.")
@@ -100,6 +101,9 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
             for key in ("reviewer", "reviewed_on", "evidence_reference", "scope"):
                 if not isinstance(approval.get(key), str) or not approval[key].strip():
                     raise ValueError(f"{dataset_id}: approved entry requires approval.{key}.")
+        if approval.get("reviewed_on") and valid_iso_date(approval["reviewed_on"]):
+            if date.fromisoformat(approval["reviewed_on"]) < collected_date:
+                raise ValueError(f"{dataset_id}: approval.reviewed_on cannot precede collected_on.")
         language_review = entry.get("language_review")
         if language_review is not None:
             if not isinstance(language_review, dict) or language_review.get("status") not in APPROVAL_STATES:
@@ -115,6 +119,9 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
                 for key in ("reviewer", "reviewed_on", "evidence_reference", "scope"):
                     if not isinstance(language_review.get(key), str) or not language_review[key].strip():
                         raise ValueError(f"{dataset_id}: approved language review requires language_review.{key}.")
+            if language_review.get("reviewed_on") and valid_iso_date(language_review["reviewed_on"]):
+                if date.fromisoformat(language_review["reviewed_on"]) < collected_date:
+                    raise ValueError(f"{dataset_id}: language_review.reviewed_on cannot precede collected_on.")
     return entries
 
 
