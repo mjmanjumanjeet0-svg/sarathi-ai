@@ -2618,3 +2618,80 @@ assert.ok(repairRateLimitPosition >= 0 &&
   "repair rate limiting must run before reading the request body or checking the token");
 assert.ok(repairTokenPosition >= 0 && repairTokenPosition < repairBodyParsePosition,
   "repair token must be checked before parsing attacker-controlled JSON");
+
+
+// Runtime HTTP regression tests: execute the actual Worker handler with mocked
+// Cloudflare bindings. These tests do not contact or modify the production Worker.
+const { default: sarathiWorker } = await import("../worker.js");
+async function callWorker(path, env, { authorization, body = "{}" } = {}) {
+  const headers = new Headers({
+    "Content-Type": "application/json",
+    "CF-Connecting-IP": "198.51.100.25"
+  });
+  if (authorization) headers.set("Authorization", authorization);
+  return sarathiWorker.fetch(new Request("https://unit.test" + path, {
+    method: "POST",
+    headers,
+    body
+  }), env);
+}
+
+const missingLimiterResponse = await callWorker("/api/login", {}, { body: "{}" });
+assert.equal(missingLimiterResponse.status, 503,
+  "login must fail closed with HTTP 503 when the rate-limit binding is missing");
+
+const throwingLimiterResponse = await callWorker("/api/login", {
+  SARATHI_RATE_LIMITER: { limit: async () => { throw new Error("mock limiter unavailable"); } }
+}, { body: "{}" });
+assert.equal(throwingLimiterResponse.status, 503,
+  "login must fail closed with HTTP 503 when the rate limiter throws");
+
+const repairSecret = "r".repeat(40);
+const repairEnv = {
+  SARATHI_REPAIR_ENABLED: "true",
+  SARATHI_REPAIR_TOKEN: repairSecret,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: true }) }
+};
+const invalidTokenResponse = await callWorker("/api/repair/proposal", repairEnv, {
+  authorization: "Bearer " + "x".repeat(repairSecret.length),
+  body: "this is deliberately not JSON"
+});
+assert.equal(invalidTokenResponse.status, 401,
+  "invalid repair credentials must be rejected before malformed JSON is parsed");
+
+let repairAttempts = 0;
+const countedRepairEnv = {
+  ...repairEnv,
+  SARATHI_RATE_LIMITER: {
+    limit: async () => ({ success: ++repairAttempts <= 10 })
+  }
+};
+for (let attempt = 1; attempt <= 10; attempt++) {
+  const response = await callWorker("/api/repair/proposal", countedRepairEnv, {
+    authorization: "Bearer " + "x".repeat(repairSecret.length),
+    body: "not JSON"
+  });
+  assert.equal(response.status, 401, "invalid-token attempt " + attempt + " should return 401");
+}
+const limitedRepairResponse = await callWorker("/api/repair/proposal", countedRepairEnv, {
+  authorization: "Bearer " + "x".repeat(repairSecret.length),
+  body: "not JSON"
+});
+assert.equal(limitedRepairResponse.status, 429,
+  "the request after ten allowed repair attempts must return HTTP 429");
+assert.equal(repairAttempts, 11, "every invalid-token attempt must consume one limiter check");
+
+const oversizedRepairResponse = await callWorker("/api/repair/proposal", repairEnv, {
+  authorization: "Bearer " + repairSecret,
+  body: JSON.stringify({ details: "x".repeat(12050) })
+});
+assert.equal(oversizedRepairResponse.status, 413,
+  "authenticated repair requests larger than 12 KB must return HTTP 413");
+
+const disabledRepairResponse = await callWorker("/api/repair/proposal", {
+  SARATHI_REPAIR_ENABLED: "false"
+});
+assert.equal(disabledRepairResponse.status, 503,
+  "repair proposals must remain unavailable while the feature flag is disabled");
+
+console.log("WORKER SECURITY HTTP TESTS: PASS");
