@@ -106,17 +106,18 @@ async function verifyToken(token, password) {
 }
 
 async function isRateLimited(request, env, action) {
-  if (!env.SARATHI_RATE_LIMITER) return false;
+  // Fail closed: missing or unavailable rate limiting must never bypass
+  // protection on login, chat, or repair-proposal endpoints.
+  if (!env.SARATHI_RATE_LIMITER) return "unavailable";
 
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const key = `${action}:${ip}`;
 
   try {
     const result = await env.SARATHI_RATE_LIMITER.limit({ key });
-    return !result.success;
+    return result.success ? false : true;
   } catch {
-    // If the limiter fails, do not accidentally lock out the user.
-    return false;
+    return "unavailable";
   }
 }
 
@@ -4541,7 +4542,11 @@ export default {
       if (secretDifference !== 0) {
         return jsonResponse({ success: false, error: "अनुमति नहीं है।" }, 401);
       }
-      if (await isRateLimited(request, env, "repair-proposal")) {
+      const repairRateLimit = await isRateLimited(request, env, "repair-proposal");
+      if (repairRateLimit === "unavailable") {
+        return jsonResponse({ success: false, error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।" }, 503);
+      }
+      if (repairRateLimit) {
         return jsonResponse({ success: false, error: "सुधार प्रस्ताव की सीमा पूरी हुई। बाद में प्रयास करें।" }, 429);
       }
       if (!env.GROQ_API_KEY) {
@@ -4627,7 +4632,11 @@ export default {
     }
 
     if (url.pathname === "/api/login") {
-      if (await isRateLimited(request, env, "login")) {
+      const loginRateLimit = await isRateLimited(request, env, "login");
+      if (loginRateLimit === "unavailable") {
+        return jsonResponse({ success: false, error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।" }, 503);
+      }
+      if (loginRateLimit) {
         return jsonResponse({ success: false, error: "बहुत बार कोशिश हुई। थोड़ी देर बाद प्रयास करो।" }, 429);
       }
 
@@ -4925,7 +4934,15 @@ export default {
     }
 
     // Apply the per-minute chat limit only to requests that actually need AI.
-    if (await isRateLimited(request, env, "chat")) {
+    const chatRateLimit = await isRateLimited(request, env, "chat");
+    if (chatRateLimit === "unavailable") {
+      return jsonResponse({
+        success: false,
+        zeroCostMode: true,
+        error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।"
+      }, 503);
+    }
+    if (chatRateLimit) {
       return jsonResponse({
         success: false,
         zeroCostMode: true,
