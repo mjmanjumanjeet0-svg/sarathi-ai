@@ -4580,6 +4580,43 @@ export default {
       } finally {
         reader.releaseLock();
       }
+    } else if (url.pathname === "/api/login" || url.pathname === "/api/chat") {
+      // Bound untrusted JSON bodies before buffering/parsing them.
+      // Login payloads need only a password; chat history gets a larger bounded allowance.
+      const MAX_JSON_BODY_BYTES = url.pathname === "/api/login" ? 4096 : 131072;
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > MAX_JSON_BODY_BYTES) {
+        return jsonResponse({ success: false, error: "अनुरोध बहुत बड़ा है।" }, 413);
+      }
+      if (!request.body) {
+        return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
+      }
+      const reader = request.body.getReader();
+      const chunks = [];
+      let totalBytes = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_JSON_BODY_BYTES) {
+            await reader.cancel("JSON request body too large");
+            return jsonResponse({ success: false, error: "अनुरोध बहुत बड़ा है।" }, 413);
+          }
+          chunks.push(value);
+        }
+        const bytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      } catch {
+        return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
+      } finally {
+        reader.releaseLock();
+      }
     } else {
       try {
         body = await request.json();
