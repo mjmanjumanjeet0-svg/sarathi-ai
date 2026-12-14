@@ -5461,7 +5461,7 @@ export default {
         // A requested independent-source check always gets a second pass,
         // including in zero-cost mode. Use GDELT's public index directly so this
         // pass never consumes Exa credits and never repeats the full RSS fan-out.
-        if (isCurrentNewsQuestion && requestsIndependentNewsConfirmation(userText) && searchResults.length) {
+        if (isCurrentNewsQuestion && requestsIndependentNewsConfirmation(userText)) {
           // Open each primary article too; otherwise a syndicated primary story
           // could be paired with a different outlet's copy and mislabeled independent.
           requestStage = "news-primary-evidence";
