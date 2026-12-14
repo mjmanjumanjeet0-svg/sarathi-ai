@@ -1649,6 +1649,10 @@ const strictPrimaryDiscoveryEnd = source.indexOf(";", strictPrimaryDiscoveryStar
 assert.ok(strictPrimaryDiscoveryStart >= 0 && strictPrimaryDiscoveryEnd > strictPrimaryDiscoveryStart);
 assert.ok(source.slice(strictPrimaryDiscoveryStart, strictPrimaryDiscoveryEnd).includes('          false,\n          requestedNewsScope'),
   "strict India primary discovery must enforce the requested geography instead of admitting global headlines");
+// Strict primary discovery must run even when the first search/enrichment pool is empty.
+assert.match(source, /if \(isCurrentNewsQuestion && requestsIndependentNewsConfirmation\(userText\)\) \{[\s\S]{0,500}const rssPrimaryDiscovery = await searchPublisherRssFallback\(\)/,
+  "RSS primary discovery must not be gated by non-empty initial search results");
+
 assert.match(source, /const rssPrimaryDiscovery = await searchPublisherRssFallback\(\)/,
   "independent-news cross-check must use publisher-operated RSS");
 assert.match(source, /for \(const primary of crossCheckTargets\)[\s\S]*?rankNewsCrossCheckCandidates\(\s*crossCandidates, \[primary\], 8, localRankingDiagnostics\s*\)/,
