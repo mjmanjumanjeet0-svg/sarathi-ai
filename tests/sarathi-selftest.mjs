@@ -2777,3 +2777,27 @@ const authenticatedMalformedChatResponse = await callWorker("/api/chat", {
 }, { authorization: "Bearer " + loginDataForChatTest.token, body: "{malformed" });
 assert.equal(authenticatedMalformedChatResponse.status, 400,
   "chat must parse JSON only after a valid session has been verified");
+
+
+// Login and chat JSON bodies are streamed with strict byte ceilings.
+let oversizedLoginLimiterCalls = 0;
+const oversizedLoginResponse = await callWorker("/api/login", {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  SARATHI_RATE_LIMITER: {
+    limit: async () => { oversizedLoginLimiterCalls++; return { success: true }; }
+  }
+}, { body: JSON.stringify({ password: "x".repeat(4100) }) });
+assert.equal(oversizedLoginResponse.status, 413,
+  "login JSON larger than 4 KB must return HTTP 413");
+assert.equal(oversizedLoginLimiterCalls, 1,
+  "oversized login attempts must be rate-limited before body rejection");
+
+const oversizedChatResponse = await callWorker("/api/chat", {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  GROQ_API_KEY: "test-key-not-used"
+}, {
+  authorization: "Bearer " + loginDataForChatTest.token,
+  body: JSON.stringify({ messages: [{ role: "user", content: "x".repeat(132000) }] })
+});
+assert.equal(oversizedChatResponse.status, 413,
+  "authenticated chat JSON larger than 128 KB must return HTTP 413");
