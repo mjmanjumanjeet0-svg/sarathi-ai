@@ -2761,3 +2761,19 @@ const blockedMalformedLoginResponse = await callWorker("/api/login", {
 }, { body: "{malformed" });
 assert.equal(blockedMalformedLoginResponse.status, 429,
   "rate-limited malformed login requests must be rejected before JSON parsing");
+
+
+// Chat authentication must reject unauthenticated requests before JSON parsing.
+const unauthenticatedMalformedChatResponse = await callWorker("/api/chat", {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  GROQ_API_KEY: "test-key-not-used"
+}, { body: "{malformed" });
+assert.equal(unauthenticatedMalformedChatResponse.status, 401,
+  "chat must reject unauthenticated requests before parsing malformed JSON");
+
+const authenticatedMalformedChatResponse = await callWorker("/api/chat", {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  GROQ_API_KEY: "test-key-not-used"
+}, { authorization: "Bearer " + loginDataForChatTest.token, body: "{malformed" });
+assert.equal(authenticatedMalformedChatResponse.status, 400,
+  "chat must parse JSON only after a valid session has been verified");
