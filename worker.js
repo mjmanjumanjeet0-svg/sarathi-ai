@@ -4675,8 +4675,7 @@ export default {
     }
 
     // ZERO-COST MODE: media generation/understanding are deliberately disabled.
-    // Return the true feature status before authentication so the UI never
-    // mislabels this as an expired login session.
+    // Return before parsing a request body; these endpoints do not consume it.
     if (url.pathname === "/api/media/image" || url.pathname === "/api/media/understand") {
       return jsonResponse({
         success: false,
@@ -4685,20 +4684,21 @@ export default {
       }, 503);
     }
 
-    requestStage = "authentication";
-    // Protect chat requests with the signed 12-hour login token.
-    // The media endpoints above intentionally return their disabled status before auth.
-    if (!env.SARATHI_LOGIN_PASSWORD) {
-      return jsonResponse({ success: false, error: "लॉगिन Secret सेट नहीं है।" }, 500);
-    }
-
-    const authorization = request.headers.get("Authorization") || "";
-    const bearer = authorization.match(/^Bearer\s+(.+)$/i);
-    if (!bearer || !(await verifyToken(bearer[1], env.SARATHI_LOGIN_PASSWORD))) {
-      return jsonResponse({
-        success: false,
-        error: "लॉगिन सत्र समाप्त या अमान्य है। कृपया दोबारा लॉगिन करें।"
-      }, 401);
+    // Authenticate chat requests before parsing attacker-controlled JSON.
+    // This prevents unauthenticated callers from forcing JSON parsing work.
+    if (url.pathname === "/api/chat") {
+      requestStage = "authentication";
+      if (!env.SARATHI_LOGIN_PASSWORD) {
+        return jsonResponse({ success: false, error: "लॉगिन Secret सेट नहीं है।" }, 500);
+      }
+      const authorization = request.headers.get("Authorization") || "";
+      const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
+      if (!bearer || !(await verifyToken(bearer[1], env.SARATHI_LOGIN_PASSWORD))) {
+        return jsonResponse({
+          success: false,
+          error: "लॉगिन सत्र समाप्त या अमान्य है। कृपया दोबारा लॉगिन करें।"
+        }, 401);
+      }
     }
 
     requestStage = "chat-input";
