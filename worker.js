@@ -4476,61 +4476,21 @@ export default {
       return jsonResponse({ success: false, error: "API रास्ता उपलब्ध नहीं है।" }, 404);
     }
 
-    let body;
     if (url.pathname === "/api/repair/proposal") {
-      // Content-Length is only an early rejection hint. Enforce the actual byte
-      // limit while streaming so chunked/length-less requests cannot bypass it.
-      const MAX_REPAIR_BODY_BYTES = 12000;
-      const declaredLength = Number(request.headers.get("Content-Length") || 0);
-      if (declaredLength > MAX_REPAIR_BODY_BYTES) {
-        return jsonResponse({ success: false, error: "विफलता विवरण बहुत बड़ा है।" }, 413);
-      }
-      if (!request.body) {
-        return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
-      }
-      const reader = request.body.getReader();
-      const chunks = [];
-      let totalBytes = 0;
-      try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          totalBytes += value.byteLength;
-          if (totalBytes > MAX_REPAIR_BODY_BYTES) {
-            await reader.cancel("repair request body too large");
-            return jsonResponse({ success: false, error: "विफलता विवरण बहुत बड़ा है।" }, 413);
-          }
-          chunks.push(value);
-        }
-        const bytes = new Uint8Array(totalBytes);
-        let offset = 0;
-        for (const chunk of chunks) {
-          bytes.set(chunk, offset);
-          offset += chunk.byteLength;
-        }
-        body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-        if (!body || typeof body !== "object" || Array.isArray(body)) {
-          return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
-        }
-      } catch {
-        return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
-      } finally {
-        reader.releaseLock();
-      }
-    } else {
-      try {
-        body = await request.json();
-      } catch {
-        return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
-      }
-    }
-
-    if (url.pathname === "/api/repair/proposal") {
-      // Proposal-only repair endpoint: disabled until explicitly enabled and separately
-      // authenticated. It never writes files, opens PRs, merges, or deploys code.
+      // Reject disabled or abusive requests before reading attacker-controlled data.
       if (env.SARATHI_REPAIR_ENABLED !== "true") {
         return jsonResponse({ success: false, error: "AI सुधार प्रस्ताव सुविधा अभी बंद है।" }, 503);
       }
+      const repairRateLimit = await isRateLimited(request, env, "repair-proposal");
+      if (repairRateLimit === "unavailable") {
+        return jsonResponse({ success: false, error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।" }, 503);
+      }
+      if (repairRateLimit) {
+        return jsonResponse({ success: false, error: "सुधार प्रस्ताव की सीमा पूरी हुई। बाद में प्रयास करें।" }, 429);
+      }
+
+      // Count every attempt, including invalid-token and malformed-body requests,
+      // before parsing the body or checking credentials.
       const expected = typeof env.SARATHI_REPAIR_TOKEN === "string" ? env.SARATHI_REPAIR_TOKEN : "";
       const supplied = request.headers.get("Authorization") || "";
       const provided = supplied.match(/^Bearer\s+(.+)$/i)?.[1] || "";
@@ -4542,13 +4502,12 @@ export default {
       if (secretDifference !== 0) {
         return jsonResponse({ success: false, error: "अनुमति नहीं है।" }, 401);
       }
-      const repairRateLimit = await isRateLimited(request, env, "repair-proposal");
-      if (repairRateLimit === "unavailable") {
-        return jsonResponse({ success: false, error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।" }, 503);
-      }
-      if (repairRateLimit) {
-        return jsonResponse({ success: false, error: "सुधार प्रस्ताव की सीमा पूरी हुई। बाद में प्रयास करें।" }, 429);
-      }
+    }
+
+    let body;
+    if (url.pathname === "/api/repair/proposal") {
+      // Proposal-only endpoint: authenticated and rate-limited before body parsing.
+      // It never writes files, opens PRs, merges, or deploys code.
       if (!env.GROQ_API_KEY) {
         return jsonResponse({ success: false, error: "AI सेवा का Secret उपलब्ध नहीं है।" }, 503);
       }
