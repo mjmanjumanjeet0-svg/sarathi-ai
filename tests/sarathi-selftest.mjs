@@ -2737,3 +2737,27 @@ const chatLimitedResponse = await callWorker("/api/chat", {
 }, chatRequestOptions);
 assert.equal(chatLimitedResponse.status, 429,
   "AI-bound chat must return HTTP 429 when the rate limiter denies the request");
+
+
+// Login rate limiting must happen before attacker-controlled JSON parsing.
+let loginLimiterCalls = 0;
+const loginPreparseEnv = {
+  SARATHI_LOGIN_PASSWORD: "test-login-password-with-sufficient-length",
+  SARATHI_RATE_LIMITER: {
+    limit: async () => { loginLimiterCalls++; return { success: true }; }
+  }
+};
+const malformedLoginResponse = await callWorker("/api/login", loginPreparseEnv, {
+  body: "{malformed"
+});
+assert.equal(malformedLoginResponse.status, 400,
+  "malformed login JSON should be rejected after rate-limit accounting");
+assert.equal(loginLimiterCalls, 1,
+  "malformed login requests must consume a rate-limit check before body parsing");
+
+const blockedMalformedLoginResponse = await callWorker("/api/login", {
+  SARATHI_LOGIN_PASSWORD: loginPreparseEnv.SARATHI_LOGIN_PASSWORD,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: false }) }
+}, { body: "{malformed" });
+assert.equal(blockedMalformedLoginResponse.status, 429,
+  "rate-limited malformed login requests must be rejected before JSON parsing");
