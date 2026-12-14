@@ -4514,6 +4514,31 @@ export default {
       }
     }
 
+    // Media endpoints are disabled in zero-cost mode and do not need body parsing.
+    if (url.pathname === "/api/media/image" || url.pathname === "/api/media/understand") {
+      return jsonResponse({
+        success: false,
+        zeroCostMode: true,
+        error: "AI फोटो बनाना और फोटो/वीडियो समझना फिलहाल बंद है। यह लॉगिन की समस्या नहीं है।"
+      }, 503);
+    }
+
+    // Verify the signed chat session before reading attacker-controlled JSON.
+    if (url.pathname === "/api/chat") {
+      requestStage = "authentication";
+      if (!env.SARATHI_LOGIN_PASSWORD) {
+        return jsonResponse({ success: false, error: "लॉगिन Secret सेट नहीं है।" }, 500);
+      }
+      const authorization = request.headers.get("Authorization") || "";
+      const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
+      if (!bearer || !(await verifyToken(bearer[1], env.SARATHI_LOGIN_PASSWORD))) {
+        return jsonResponse({
+          success: false,
+          error: "लॉगिन सत्र समाप्त या अमान्य है। कृपया दोबारा लॉगिन करें।"
+        }, 401);
+      }
+    }
+
     let body;
     if (url.pathname === "/api/repair/proposal") {
       // Content-Length is only an early rejection hint. Enforce the actual byte
@@ -4672,33 +4697,6 @@ export default {
         token,
         expiresIn: SESSION_SECONDS,
       });
-    }
-
-    // ZERO-COST MODE: media generation/understanding are deliberately disabled.
-    // Return before parsing a request body; these endpoints do not consume it.
-    if (url.pathname === "/api/media/image" || url.pathname === "/api/media/understand") {
-      return jsonResponse({
-        success: false,
-        zeroCostMode: true,
-        error: "AI फोटो बनाना और फोटो/वीडियो समझना फिलहाल बंद है। यह लॉगिन की समस्या नहीं है।"
-      }, 503);
-    }
-
-    // Authenticate chat requests before parsing attacker-controlled JSON.
-    // This prevents unauthenticated callers from forcing JSON parsing work.
-    if (url.pathname === "/api/chat") {
-      requestStage = "authentication";
-      if (!env.SARATHI_LOGIN_PASSWORD) {
-        return jsonResponse({ success: false, error: "लॉगिन Secret सेट नहीं है।" }, 500);
-      }
-      const authorization = request.headers.get("Authorization") || "";
-      const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
-      if (!bearer || !(await verifyToken(bearer[1], env.SARATHI_LOGIN_PASSWORD))) {
-        return jsonResponse({
-          success: false,
-          error: "लॉगिन सत्र समाप्त या अमान्य है। कृपया दोबारा लॉगिन करें।"
-        }, 401);
-      }
     }
 
     requestStage = "chat-input";
