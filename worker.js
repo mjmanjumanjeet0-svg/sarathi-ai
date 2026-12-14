@@ -4504,6 +4504,16 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/login") {
+      const loginRateLimit = await isRateLimited(request, env, "login");
+      if (loginRateLimit === "unavailable") {
+        return jsonResponse({ success: false, error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।" }, 503);
+      }
+      if (loginRateLimit) {
+        return jsonResponse({ success: false, error: "बहुत बार कोशिश हुई। थोड़ी देर बाद प्रयास करो।" }, 429);
+      }
+    }
+
     let body;
     if (url.pathname === "/api/repair/proposal") {
       // Content-Length is only an early rejection hint. Enforce the actual byte
@@ -4639,14 +4649,6 @@ export default {
     }
 
     if (url.pathname === "/api/login") {
-      const loginRateLimit = await isRateLimited(request, env, "login");
-      if (loginRateLimit === "unavailable") {
-        return jsonResponse({ success: false, error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।" }, 503);
-      }
-      if (loginRateLimit) {
-        return jsonResponse({ success: false, error: "बहुत बार कोशिश हुई। थोड़ी देर बाद प्रयास करो।" }, 429);
-      }
-
       if (!env.SARATHI_LOGIN_PASSWORD) {
         return jsonResponse({ success: false, error: "लॉगिन Secret सेट नहीं है।" }, 500);
       }
