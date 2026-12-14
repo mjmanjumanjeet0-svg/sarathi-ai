@@ -2583,3 +2583,16 @@ assert.ok(source.includes("हर एक का अलग और उसी क�
   "system instructions must require complete ordered answers and prohibit unsupported PASS claims");
 assert.match(source, /m\.content\.trim\(\)\.slice\(0, Math\.min\(1800, historyBudget\)\)/,
   "Worker history must preserve the beginning of earlier messages");
+
+
+// Strict empty-result responses must retain the RSS/GDELT cross-check audit.
+// A zero-primary-result path must not hide feed statuses, candidate counts,
+// or secondary-page decisions behind UI em-dashes.
+assert.match(source, /crossCheckDiagnostics: newsCrossCheckDiagnostics \\|\\| null/,
+  "empty-news diagnostics must preserve the strict RSS/GDELT cross-check object");
+assert.match(source, /newsSummaryUnverified: Boolean\\(newsCrossCheckDiagnostics\\)/,
+  "empty strict-news responses must remain in fail-closed UI mode");
+assert.match(source, /newsCrossCheckDiagnostics: newsCrossCheckDiagnostics \\|\\| null/,
+  "empty strict-news responses must expose cross-check diagnostics at the top level");
+assert.match(appSource, /data\\.newsExecutionDiagnostics\\.crossCheckDiagnostics/,
+  "UI must flatten preserved cross-check diagnostics from empty-result responses");
