@@ -2695,3 +2695,45 @@ assert.equal(disabledRepairResponse.status, 503,
   "repair proposals must remain unavailable while the feature flag is disabled");
 
 console.log("WORKER SECURITY HTTP TESTS: PASS");
+
+
+// Chat endpoint runtime checks use a session issued by the actual login handler.
+// A normal AI-bound prompt is used so deterministic local-answer shortcuts do not apply.
+const loginPasswordForTest = "test-login-password-with-sufficient-length";
+const loginEnvForChatTest = {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: true }) }
+};
+const loginResponseForChatTest = await callWorker("/api/login", loginEnvForChatTest, {
+  body: JSON.stringify({ password: loginPasswordForTest })
+});
+assert.equal(loginResponseForChatTest.status, 200, "test login should issue a session");
+const loginDataForChatTest = await loginResponseForChatTest.json();
+assert.equal(loginDataForChatTest.success, true, "test login response should be successful");
+assert.ok(loginDataForChatTest.token, "test login should return a signed session token");
+
+const chatRequestOptions = {
+  authorization: "Bearer " + loginDataForChatTest.token,
+  body: JSON.stringify({ messages: [{ role: "user", content: "Explain photosynthesis in simple terms." }] })
+};
+const chatBaseEnv = {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  GROQ_API_KEY: "test-key-not-used-because-limiter-blocks-first"
+};
+const chatMissingLimiterResponse = await callWorker("/api/chat", chatBaseEnv, chatRequestOptions);
+assert.equal(chatMissingLimiterResponse.status, 503,
+  "AI-bound chat must fail closed when the rate-limit binding is missing");
+
+const chatUnavailableLimiterResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => { throw new Error("mock limiter unavailable"); } }
+}, chatRequestOptions);
+assert.equal(chatUnavailableLimiterResponse.status, 503,
+  "AI-bound chat must fail closed when the rate limiter throws");
+
+const chatLimitedResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: false }) }
+}, chatRequestOptions);
+assert.equal(chatLimitedResponse.status, 429,
+  "AI-bound chat must return HTTP 429 when the rate limiter denies the request");
