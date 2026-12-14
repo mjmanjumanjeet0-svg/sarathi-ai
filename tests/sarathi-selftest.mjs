@@ -2600,9 +2600,9 @@ assert.ok(appSource.includes("data.newsExecutionDiagnostics.crossCheckDiagnostic
 
 // Security regression: rate limiting must fail closed when the binding is
 // missing or unavailable, and each protected endpoint must return HTTP 503.
-assert.match(worker, /if \(!env\.SARATHI_RATE_LIMITER\) return "unavailable";/);
-assert.match(worker, /catch \{\s*return "unavailable";\s*\}/);
-assert.match(worker, /loginRateLimit === "unavailable"/);
-assert.match(worker, /chatRateLimit === "unavailable"/);
-assert.match(worker, /repairRateLimit === "unavailable"/);
-assert.match(worker, /सुरक्षा जाँच अभी उपलब्ध नहीं है/);
+assert.match(source, /if \(!env\.SARATHI_RATE_LIMITER\) return "unavailable";/);
+assert.match(source, /catch \{\s*return "unavailable";\s*\}/);
+assert.match(source, /loginRateLimit === "unavailable"/);
+assert.match(source, /chatRateLimit === "unavailable"/);
+assert.match(source, /repairRateLimit === "unavailable"/);
+assert.match(source, /सुरक्षा जाँच अभी उपलब्ध नहीं है/);
