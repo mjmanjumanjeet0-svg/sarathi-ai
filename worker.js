@@ -6214,6 +6214,9 @@ export default {
               pageFetchStatus: "NOT_FETCHED_IN_EMPTY_RESULT_PATH",
               verified: false
             })),
+            // Preserve strict RSS/GDELT discovery and per-candidate cross-check data
+            // even when freshness/relevance filters leave no primary story to display.
+            crossCheckDiagnostics: newsCrossCheckDiagnostics || null,
             articlePageLogsAvailable: false,
             articlePageLogNote: "नीचे खोज प्रदाता के उम्मीदवार URL दिए हैं। खाली-परिणाम पथ में इनके मूल पेज नहीं खोले गए; इन्हें सत्यापित लेख न मानें।"
           };
@@ -6261,6 +6264,8 @@ export default {
             searchAttempted: search.attempted === true,
             searchWarning: "आज की तारीख के अनुरूप कोई सत्यापित खोज परिणाम नहीं मिला।",
             searchUnavailable: true,
+            newsSummaryUnverified: Boolean(newsCrossCheckDiagnostics),
+            newsCrossCheckDiagnostics: newsCrossCheckDiagnostics || null,
             newsExecutionDiagnostics: emptyNewsDiagnostics,
             providerStatus: search.httpStatus ?? null,
             searchErrorCode: search.errorCode ?? null,
