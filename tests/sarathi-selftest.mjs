@@ -2606,3 +2606,15 @@ assert.match(source, /loginRateLimit === "unavailable"/);
 assert.match(source, /chatRateLimit === "unavailable"/);
 assert.match(source, /repairRateLimit === "unavailable"/);
 assert.match(source, /सुरक्षा जाँच अभी उपलब्ध नहीं है/);
+
+// Repair requests must consume the limiter before body parsing and token checks,
+// so malformed requests and invalid credentials cannot bypass the attempt limit.
+const repairRateLimitPosition = source.indexOf('const repairRateLimit = await isRateLimited(request, env, "repair-proposal");');
+const repairBodyParsePosition = source.indexOf("const MAX_REPAIR_BODY_BYTES = 12000;");
+const repairTokenPosition = source.indexOf('const supplied = request.headers.get("Authorization") || "";');
+assert.ok(repairRateLimitPosition >= 0 &&
+  repairRateLimitPosition < repairBodyParsePosition &&
+  repairRateLimitPosition < repairTokenPosition,
+  "repair rate limiting must run before reading the request body or checking the token");
+assert.ok(repairTokenPosition >= 0 && repairTokenPosition < repairBodyParsePosition,
+  "repair token must be checked before parsing attacker-controlled JSON");
