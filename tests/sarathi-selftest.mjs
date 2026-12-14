@@ -2801,3 +2801,58 @@ const oversizedChatResponse = await callWorker("/api/chat", {
 });
 assert.equal(oversizedChatResponse.status, 413,
   "authenticated chat JSON larger than 128 KB must return HTTP 413");
+
+
+// Session-token regression tests: expired and modified signatures must never
+// reach chat processing, even when the request body is otherwise valid.
+const validTokenParts = loginDataForChatTest.token.split(".");
+assert.equal(validTokenParts.length, 2, "issued session token must contain payload and signature");
+const tamperedSessionToken = validTokenParts[0] + "." + validTokenParts[1] + "A";
+const tamperedSessionResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: true }) }
+}, {
+  authorization: "Bearer " + tamperedSessionToken,
+  body: chatRequestOptions.body
+});
+assert.equal(tamperedSessionResponse.status, 401,
+  "chat must reject a session token whose signature has been modified");
+
+// Sign an already-expired payload with the test password so this exercises
+// expiry validation rather than merely testing an invalid signature.
+function testBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+async function createTestSignedToken(payload, password) {
+  const encodedPayload = testBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(encodedPayload)
+  );
+  return encodedPayload + "." + testBase64Url(new Uint8Array(signature));
+}
+const expiredSessionToken = await createTestSignedToken({
+  iat: Math.floor(Date.now() / 1000) - 7200,
+  exp: Math.floor(Date.now() / 1000) - 3600
+}, loginPasswordForTest);
+const expiredSessionResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: true }) }
+}, {
+  authorization: "Bearer " + expiredSessionToken,
+  body: chatRequestOptions.body
+});
+assert.equal(expiredSessionResponse.status, 401,
+  "chat must reject a correctly signed but expired session token");
+
+console.log("SESSION TOKEN SECURITY TESTS: PASS");
