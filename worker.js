@@ -4506,6 +4506,54 @@ export default {
 
     let body;
     if (url.pathname === "/api/repair/proposal") {
+      // Content-Length is only an early rejection hint. Enforce the actual byte
+      // limit while streaming so chunked/length-less requests cannot bypass it.
+      const MAX_REPAIR_BODY_BYTES = 12000;
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > MAX_REPAIR_BODY_BYTES) {
+        return jsonResponse({ success: false, error: "विफलता विवरण बहुत बड़ा है।" }, 413);
+      }
+      if (!request.body) {
+        return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
+      }
+      const reader = request.body.getReader();
+      const chunks = [];
+      let totalBytes = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_REPAIR_BODY_BYTES) {
+            await reader.cancel("repair request body too large");
+            return jsonResponse({ success: false, error: "विफलता विवरण बहुत बड़ा है।" }, 413);
+          }
+          chunks.push(value);
+        }
+        const bytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
+        }
+      } catch {
+        return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
+      } finally {
+        reader.releaseLock();
+      }
+    } else {
+      try {
+        body = await request.json();
+      } catch {
+        return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
+      }
+    }
+
+    if (url.pathname === "/api/repair/proposal") {
       // Proposal-only endpoint: authenticated and rate-limited before body parsing.
       // It never writes files, opens PRs, merges, or deploys code.
       if (!env.GROQ_API_KEY) {
