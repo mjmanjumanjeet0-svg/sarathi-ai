@@ -2596,3 +2596,13 @@ assert.ok(source.includes("newsCrossCheckDiagnostics: newsCrossCheckDiagnostics 
   "empty strict-news responses must expose cross-check diagnostics at the top level");
 assert.ok(appSource.includes("data.newsExecutionDiagnostics.crossCheckDiagnostics"),
   "UI must flatten preserved cross-check diagnostics from empty-result responses");
+
+
+// Security regression: rate limiting must fail closed when the binding is
+// missing or unavailable, and each protected endpoint must return HTTP 503.
+assert.match(worker, /if \(!env\.SARATHI_RATE_LIMITER\) return "unavailable";/);
+assert.match(worker, /catch \{\s*return "unavailable";\s*\}/);
+assert.match(worker, /loginRateLimit === "unavailable"/);
+assert.match(worker, /chatRateLimit === "unavailable"/);
+assert.match(worker, /repairRateLimit === "unavailable"/);
+assert.match(worker, /सुरक्षा जाँच अभी उपलब्ध नहीं है/);
