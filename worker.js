@@ -4530,12 +4530,30 @@ export default {
         return jsonResponse({ success: false, error: "लॉगिन Secret सेट नहीं है।" }, 500);
       }
       const authorization = request.headers.get("Authorization") || "";
-      const bearer = authorization.match(/^Bearer\s+(.+)$/i);
+      const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
       if (!bearer || !(await verifyToken(bearer[1], env.SARATHI_LOGIN_PASSWORD))) {
         return jsonResponse({
           success: false,
           error: "लॉगिन सत्र समाप्त या अमान्य है। कृपया दोबारा लॉगिन करें।"
         }, 401);
+      }
+
+      // Apply the chat limit to every authenticated chat request, including
+      // deterministic local replies, before parsing the request body.
+      const chatRateLimit = await isRateLimited(request, env, "chat");
+      if (chatRateLimit === "unavailable") {
+        return jsonResponse({
+          success: false,
+          zeroCostMode: true,
+          error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।"
+        }, 503);
+      }
+      if (chatRateLimit) {
+        return jsonResponse({
+          success: false,
+          zeroCostMode: true,
+          error: "सारथी की उपयोग सीमा अभी पूरी हुई है। लगभग एक मिनट बाद फिर प्रयास करें।"
+        }, 429);
       }
     }
 
@@ -4977,22 +4995,7 @@ export default {
       return jsonResponse({ success: false, error: "AI सेवा का Secret उपलब्ध नहीं है।" }, 500);
     }
 
-    // Apply the per-minute chat limit only to requests that actually need AI.
-    const chatRateLimit = await isRateLimited(request, env, "chat");
-    if (chatRateLimit === "unavailable") {
-      return jsonResponse({
-        success: false,
-        zeroCostMode: true,
-        error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।"
-      }, 503);
-    }
-    if (chatRateLimit) {
-      return jsonResponse({
-        success: false,
-        zeroCostMode: true,
-        error: "सारथी की उपयोग सीमा अभी पूरी हुई है। लगभग एक मिनट बाद फिर प्रयास करें।"
-      }, 429);
-    }
+    // Chat rate limiting already ran immediately after session authentication.
 
     // General news-audit requests must not fall through to a generic model answer.
     // Extract only URLs actually present in prior assistant messages and clearly
