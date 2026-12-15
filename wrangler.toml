@@ -7,5 +7,12 @@ name = "SARATHI_RATE_LIMITER"
 namespace_id = "726104"
 simple = { limit = 10, period = 60 }
 
+[previews]
+
+[[previews.ratelimits]]
+name = "SARATHI_RATE_LIMITER"
+namespace_id = "9261215121501"
+simple = { limit = 10, period = 60 }
+
 [previews.ai]
 binding = "AI"
