@@ -1,5 +1,7 @@
 # Sarathi from-scratch model track
 
+For the overall application architecture and project-wide status, see the [repository overview](../../README.md).
+
 This directory contains an early, small decoder-only Transformer research baseline.
 It is separate from the production Sarathi web app and does not replace the external
 model provider currently used by the app.
