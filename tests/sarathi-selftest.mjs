@@ -2738,6 +2738,32 @@ const chatLimitedResponse = await callWorker("/api/chat", {
 assert.equal(chatLimitedResponse.status, 429,
   "AI-bound chat must return HTTP 429 when the rate limiter denies the request");
 
+// Deterministic local replies must be rate-limited too, not only AI-bound prompts.
+let localChatLimiterCalls = 0;
+const localShortcutResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: {
+    limit: async () => { localChatLimiterCalls++; return { success: true }; }
+  }
+}, {
+  authorization: chatRequestOptions.authorization,
+  body: JSON.stringify({ messages: [{ role: "user", content: "तुम कौन हो?" }] })
+});
+assert.equal(localShortcutResponse.status, 200,
+  "authenticated local identity shortcut should still return its local answer");
+assert.equal(localChatLimiterCalls, 1,
+  "local identity shortcuts must consume exactly one chat rate-limit check");
+
+const blockedLocalShortcutResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: false }) }
+}, {
+  authorization: chatRequestOptions.authorization,
+  body: JSON.stringify({ messages: [{ role: "user", content: "तुम कौन हो?" }] })
+});
+assert.equal(blockedLocalShortcutResponse.status, 429,
+  "local identity shortcuts must be rejected when the chat rate limit is exceeded");
+
 
 // Login rate limiting must happen before attacker-controlled JSON parsing.
 let loginLimiterCalls = 0;
