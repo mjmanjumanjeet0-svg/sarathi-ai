@@ -2797,12 +2797,18 @@ const unauthenticatedMalformedChatResponse = await callWorker("/api/chat", {
 assert.equal(unauthenticatedMalformedChatResponse.status, 401,
   "chat must reject unauthenticated requests before parsing malformed JSON");
 
+let authenticatedMalformedChatLimiterCalls = 0;
 const authenticatedMalformedChatResponse = await callWorker("/api/chat", {
   SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
-  GROQ_API_KEY: "test-key-not-used"
+  GROQ_API_KEY: "test-key-not-used",
+  SARATHI_RATE_LIMITER: {
+    limit: async () => { authenticatedMalformedChatLimiterCalls++; return { success: true }; }
+  }
 }, { authorization: "Bearer " + loginDataForChatTest.token, body: "{malformed" });
 assert.equal(authenticatedMalformedChatResponse.status, 400,
-  "chat must parse JSON only after a valid session has been verified");
+  "authenticated chat must parse malformed JSON only after session verification and rate-limit accounting");
+assert.equal(authenticatedMalformedChatLimiterCalls, 1,
+  "authenticated malformed chat requests must consume exactly one rate-limit check before parsing");
 
 
 // Login and chat JSON bodies are streamed with strict byte ceilings.
