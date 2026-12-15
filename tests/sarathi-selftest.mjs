@@ -2826,7 +2826,8 @@ assert.equal(oversizedLoginLimiterCalls, 1,
 
 const oversizedChatResponse = await callWorker("/api/chat", {
   SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
-  GROQ_API_KEY: "test-key-not-used"
+  GROQ_API_KEY: "test-key-not-used",
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: true }) }
 }, {
   authorization: "Bearer " + loginDataForChatTest.token,
   body: JSON.stringify({ messages: [{ role: "user", content: "x".repeat(132000) }] })
