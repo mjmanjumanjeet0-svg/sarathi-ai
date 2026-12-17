@@ -2652,6 +2652,20 @@ const repairEnv = {
   SARATHI_REPAIR_TOKEN: repairSecret,
   SARATHI_RATE_LIMITER: { limit: async () => ({ success: true }) }
 };
+
+const repairMissingLimiterResponse = await callWorker("/api/repair/proposal", {
+  SARATHI_REPAIR_ENABLED: "true",
+  SARATHI_REPAIR_TOKEN: repairSecret
+});
+assert.equal(repairMissingLimiterResponse.status, 503,
+  "repair proposals must fail closed with HTTP 503 when the rate-limit binding is missing");
+
+const repairUnavailableLimiterResponse = await callWorker("/api/repair/proposal", {
+  ...repairEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => { throw new Error("mock limiter unavailable"); } }
+});
+assert.equal(repairUnavailableLimiterResponse.status, 503,
+  "repair proposals must fail closed with HTTP 503 when the rate limiter throws");
 const invalidTokenResponse = await callWorker("/api/repair/proposal", repairEnv, {
   authorization: "Bearer " + "x".repeat(repairSecret.length),
   body: "this is deliberately not JSON"
