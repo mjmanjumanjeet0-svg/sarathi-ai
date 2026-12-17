@@ -260,3 +260,49 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Changes made: progress register only. No test execution, branch update/rebase, merge, Cloudflare setting change, production deployment, release, or deletion.
 - Next exact action: ask for explicit authorization to update/rebase PR #266 branch with current main. After authorization, perform the update only after confirming the exact intended operation; then rerun fresh checks. Merge and deployment require separate approval.
 - Owner approval required: branch update/rebase, merge, production deployment, release, or deletion.
+
+
+
+### Session: 2026-12-17 (PR #266 branch synchronized with main)
+- Owner gave affirmative approval (“हां”) to update the PR #266 branch with latest main.
+- Important operation detail: a true interactive rebase operation was not exposed by the connected GitHub actions. To avoid rewriting the existing branch history, a non-force, fast-forward ref update was made to a newly created two-parent merge commit. This is a merge-based branch synchronization, not a rebase.
+- Before update, confirmed main-only changes since merge base were limited to README.md, SARATHI_PROGRESS.md, and docs/sarathi-from-scratch/README.md; PR branch-only code changes were tests/sarathi-selftest.mjs, worker.js, and wrangler.toml. No same-file overlap was found.
+- Merge commit: 5171ad67b4f668f52b6a4ba02c2705e886ed200e. Parents: prior PR head e2ce2093553d6989349918192c54cb81f165a547 and main d32e8b75d216f8a2101c4af8ec7a72375c5289be.
+- Branch update succeeded with expected-old-head protection; new PR head verified as 5171ad67b4f668f52b6a4ba02c2705e886ed200e.
+- Post-update comparison: branch is 28 commits ahead and 0 behind main; only PR code files remain changed relative to main (tests/sarathi-selftest.mjs, worker.js, wrangler.toml).
+- PR #266 remains open and Draft, unmerged; GitHub reports mergeable=true. This is not merge approval and not production readiness.
+- Fresh checks triggered for the new merge commit and were in progress at inspection: worker-self-test, build (Workers Builds), JavaScript and Android manifest checks. No completed result yet. Combined legacy commit statuses list was empty; do not call checks green until check-runs finish.
+- No merge, production deployment, Worker settings/secrets change, release, or file deletion occurred.
+- Next: monitor these three new check-runs; inspect any failures and fix only with appropriate authorization. Then independently verify runtime/production rate-limit binding and live endpoint behavior. Merge and deployment each require separate explicit approval.
+
+
+
+### Follow-up: 2026-12-17 (first fresh check result)
+- Rechecked PR #266 merge commit 5171ad67b4f668f52b6a4ba02c2705e886ed200e after CI started.
+- worker-self-test completed successfully at 2026-12-17T14:13:50Z.
+- Workers Builds: sarathi-ai, build, and JavaScript and Android manifest checks were still in progress at the latest poll; no conclusion recorded yet.
+- PR remains open, Draft, and unmerged. GitHub's mergeable field returned false on the latest poll, despite the prior post-update poll returning true; treat mergeability as unresolved until checks settle and GitHub recalculates.
+- No merge or production deployment was performed.
+
+
+### Session: 2026-12-17 (PR #266 CI results and branch drift review)
+- Fetched this progress register from main before continuing; current pre-update blob SHA: f5f8d3263480b2c375338cd3c769a62540260f1f.
+- Refreshed PR #266 metadata: open, Draft, unmerged; GitHub currently reports mergeable=true. Current PR head: 5171ad67b4f668f52b6a4ba02c2705e886ed200e.
+- Refreshed compare against main: branch is 28 commits ahead and 2 behind; status diverged. The two newer main commits are documentation-only progress-register commits (78dc0750ad6abf2098de5a47b6f84ce5ae93ab8c and 7bf6006ba9ee23df135d6dc42dc51d4ca3686dd6). Compare reports only three PR code files changed relative to merge base: tests/sarathi-selftest.mjs, worker.js, wrangler.toml; no direct same-file overlap with the two docs-only main commits.
+- Verified three completed successful PR workflow runs on merge commit 5171ad67b4f668f52b6a4ba02c2705e886ed200e:
+  - Android APK build run 50072895052: success; debug APK build and upload steps succeeded.
+  - Worker self-test run 50072895212: success; Worker conversation tests and the separate deployed live Worker health-check step succeeded. This live health step checks the currently deployed endpoint; it does not deploy or prove that PR code is live.
+  - Validation run 50072895107: success; JavaScript syntax, dataset/evaluation checks, PyTorch smoke tests, one-step train/resume smoke test, tokenizer/module compilation, web-file checks, and Android manifest validation all succeeded.
+- These are GitHub Actions results for the PR merge commit, not local tests run in this chat. No manual device test, fresh end-to-end login/chat/news verification, or production rate-limiter binding verification was performed.
+- No branch update, code edit, merge, deployment, release, secret/configuration change, or deletion was performed in this session. Main advanced by two docs-only commits after the prior branch sync; do not silently update branch again without renewed explicit approval.
+- Next: inspect the exact two docs-only commits and PR diff for any latent merge/review concerns; then request separate explicit approval if another branch sync is necessary. Keep PR #266 Draft and unmerged; PR #262 own-model prototype remains preserved.
+
+
+### Session: 2026-12-17 (PR #266 static security-test coverage review)
+- Refetched the progress register from main before work; pre-update blob SHA 2b24eb1e0a3ae0a4362d9d3395228b202c5b5ff7.
+- Reviewed PR #266 patch and current branch files read-only. The two main-only commits inspected earlier each modify only SARATHI_PROGRESS.md; the latest compare now shows PR branch 28 commits ahead and 3 behind because main has accumulated the two earlier documentation commits plus this session's progress-register commit. No PR code-file overlap with those docs commits was reported.
+- Reviewed runtime tests around lines 2601-2703 of tests/sarathi-selftest.mjs: checks cover missing limiter, throwing limiter, malformed limiter response (repair path), repair pre-body/pre-token ordering, ten allowed repair attempts followed by HTTP 429, and repair invalid-token rejection before malformed JSON parsing. Login runtime tests cover missing/throwing limiter; chat tests cover authenticated request rate accounting and unauthenticated rejection. Static assertions also check all three endpoints map unavailable limiter state to HTTP 503.
+- Reviewed worker.js and wrangler.toml on security/fail-closed-rate-limit. Rate limiter returns unavailable for missing binding, thrown call, or non-boolean success; login/chat/repair respond 503, exceeded limit responds 429. Preview config declares a separate preview namespace ID (9261215121501); production config declares namespace ID 726104.
+- Important limitation: repository configuration and mocked tests do not prove that Cloudflare production currently supplies the binding or that the production namespace is active. No Cloudflare account/production binding inspection capability was available in this session. Do not claim production security is verified.
+- PR #266 remains open, Draft, unmerged; latest GitHub metadata reports mergeable=false. No code, branch, production setting, secret, deployment, release, or deletion was changed in this session. PR #262 remains preserved.
+- Next: because main advanced by docs-only commits after the last sync, ask for renewed explicit permission before another branch synchronization; after sync, rerun CI. Separately, owner must verify the production Worker binding in Cloudflare dashboard before merge/deployment.
