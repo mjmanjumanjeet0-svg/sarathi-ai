@@ -243,3 +243,20 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Tests run: GitHub check-run/status inspection and workflow-definition inspection only; no new tests or runtime checks.
 - Next exact action: Keep PR #266 Draft/unmerged. Continue non-mutating review if possible; before any branch update/rebase, ask for explicit approval in clear terms. After approved reconciliation, run fresh CI, verify live Worker health and production rate-limit binding, then request separate merge/deploy approval.
 - Owner approval required: branch update/rebase, merge, production deployment, release, or deletion.
+
+
+
+### Session: 2026-12-17 (continued — deeper read-only review of PR #266)
+- Goal: Perform additional non-mutating review because the owner said “सारथी आगे बढ़ाओ” but did not explicitly authorize the previously requested branch update/rebase.
+- Register fetched first from main; pre-update blob SHA: 3a76d7b4c8dfe851c42043c0e293e1ab85f4198d.
+- PR #266 fail-closed implementation review:
+  - isRateLimited() returns "unavailable" when the binding is missing, the limiter throws, or the result lacks a boolean success field.
+  - Login maps unavailable to HTTP 503 and exhausted limit to HTTP 429.
+  - Chat verifies signed session first, then checks the limiter before parsing request JSON; unavailable maps to 503, exceeded limit to 429. Deterministic local shortcut replies are also covered by rate limiting.
+  - Repair-proposal endpoint checks feature flag, then limiter, then authorization, before reading/parsing request body; unavailable maps to 503 and exhausted limit to 429.
+- PR tests inspection: tests include actual Worker-handler HTTP tests with mocked bindings for missing/throwing/malformed limiter results, repair attempts and 429 threshold, chat missing/throwing/denied limiter, local shortcut throttling, and login limiter-before-body-parse. These are source-reviewed tests; they were not executed in this session.
+- Main branch still contains the fail-open helper (missing binding -> false; thrown error -> false). PR remains the only inspected location with the fail-closed helper.
+- No source code or branch update was made. The request “सारथी आगे बढ़ाओ” does not explicitly authorize rewriting/updating PR branch history. PR #266 remains Draft and unmerged.
+- Changes made: progress register only. No test execution, branch update/rebase, merge, Cloudflare setting change, production deployment, release, or deletion.
+- Next exact action: ask for explicit authorization to update/rebase PR #266 branch with current main. After authorization, perform the update only after confirming the exact intended operation; then rerun fresh checks. Merge and deployment require separate approval.
+- Owner approval required: branch update/rebase, merge, production deployment, release, or deletion.
