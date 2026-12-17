@@ -328,3 +328,14 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - No production Worker setting, secret, production deployment, merge, release, or deletion changed. Production rate-limiter binding remains independently unverified and must be checked in Cloudflare before any merge/deployment.
 - PR #262 remains preserved.
 - Next: poll the three fresh runs on final head, inspect all jobs and conclusions, then record results. Keep PR #266 Draft/unmerged until checks pass, production binding is verified, and separate merge approval is obtained.
+
+
+### Session: 2026-12-17 (PR #266 CI completion verified)
+- Fetched this register from main before continuing; starting blob SHA: 7f9e4b26479e602c75b70ab082910dfa1fa22dbf.
+- Final PR branch head checked: 942f90506244e5c6af2bae03b37967a1d38f110b; PR #266 remains open, Draft, unmerged; GitHub reports mergeable=true and mergeable_state=clean.
+- Compare main...security/fail-closed-rate-limit at time of check: branch 31 commits ahead, 0 behind; PR diff remains exactly tests/sarathi-selftest.mjs, worker.js, wrangler.toml.
+- All four checks on final head completed successfully: Android build run 50075193108 (success; APK artifact uploaded, artifact ID 17125434997); JavaScript and Android manifest validation run 50075193063 (success; all 26 steps completed, including PyTorch model smoke tests, loopback-only local inference API, one-step train/resume smoke test, tokenizer/module compilation, web files, Android manifest); Worker self-test run 50075193166 (success; session token security tests PASS and live deployed Worker health check PASS); Cloudflare Workers preview build check (success, preview build only; not production deployment).
+- Worker self-test log explicitly confirms the live endpoint https://sarathi-ai.mjmanjeet0.workers.dev/ returned service Sarathi AI Worker, status running. This checks the currently deployed live Worker health only; it does not prove PR code is deployed or prove real end-to-end login/chat/news correctness.
+- No production deployment, merge, release, Cloudflare production binding edit, secret change, or deletion performed. Production SARATHI_RATE_LIMITER binding/namespace still not independently verified from Cloudflare account settings.
+- Own from-scratch model is still prototype work; smoke tests prove execution/training-path sanity only, not a trained useful model or completed product.
+- PR #262 preserved. Next: inspect required production binding in Cloudflare Dashboard and do manual app login/chat/news verification. Keep PR #266 Draft/unmerged until production binding is confirmed and separate merge approval is given.
