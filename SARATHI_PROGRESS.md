@@ -274,3 +274,12 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Fresh checks triggered for the new merge commit and were in progress at inspection: worker-self-test, build (Workers Builds), JavaScript and Android manifest checks. No completed result yet. Combined legacy commit statuses list was empty; do not call checks green until check-runs finish.
 - No merge, production deployment, Worker settings/secrets change, release, or file deletion occurred.
 - Next: monitor these three new check-runs; inspect any failures and fix only with appropriate authorization. Then independently verify runtime/production rate-limit binding and live endpoint behavior. Merge and deployment each require separate explicit approval.
+
+
+
+### Follow-up: 2026-12-17 (first fresh check result)
+- Rechecked PR #266 merge commit 5171ad67b4f668f52b6a4ba02c2705e886ed200e after CI started.
+- worker-self-test completed successfully at 2026-12-17T14:13:50Z.
+- Workers Builds: sarathi-ai, build, and JavaScript and Android manifest checks were still in progress at the latest poll; no conclusion recorded yet.
+- PR remains open, Draft, and unmerged. GitHub's mergeable field returned false on the latest poll, despite the prior post-update poll returning true; treat mergeability as unresolved until checks settle and GitHub recalculates.
+- No merge or production deployment was performed.
