@@ -181,3 +181,19 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Tests run: No new CI/runtime tests. Comparison and patch inspection only.
 - Next exact action: Keep PR #266 unmerged while Draft and owner approval is absent. If owner explicitly approves, refresh PR head/base and required checks immediately before merge; do not manually update/rebase the feature branch without approval.
 - Owner approval required: Merge, branch rewrite/update, production deployment, release, or deletion.
+
+
+
+### Session: 2026-12-17 (continued — latest baseline and CI refresh)
+- Goal: Resume from the persistent register, refresh main/PR #266 state, and confirm the next safe work item.
+- Files/branches/PRs inspected: SARATHI_PROGRESS.md; main; PR #266; security/fail-closed-rate-limit; workflow job details.
+- Current main tip: 2bee2222133b102d04d71ae75974b68a30f7898d. This commit changes only SARATHI_PROGRESS.md. The register fetched from main had blob SHA 1c087a69161c82292b2f49f8fe5cac0e50494a1c.
+- Current main CI: No push or pull_request workflow runs were returned for this documentation-only main tip. Therefore current-main CI is NOT VERIFIED; do not infer green checks from prior source commits.
+- PR #266 current state: Open, Draft, not merged. Head remains e2ce2093553d6989349918192c54cb81f165a547; PR base SHA remains 86cba33f7299b0bccd08cce6107086d9b38b44a0. Compare main...PR reports diverged, 27 commits ahead and 13 behind; the main tip is 13 commits beyond the common merge base. PR changed files remain tests/sarathi-selftest.mjs, worker.js, and wrangler.toml.
+- Mergeability: fetch_pr helper reports mergeable=false, while raw REST PR metadata currently reports mergeable=null and mergeable_state=unknown. This is not a confirmed merge-ready state. PR remains Draft and must not be merged.
+- Existing PR-head CI: The three recorded runs for head e2ce2093553d6989349918192c54cb81f165a547 remain completed/success: self-test run 50062068738 (worker-self-test job success), Android APK run 50062069536 (build job success), Validate run 50062069185 (JavaScript and Android manifest checks job success). These are existing runs, not newly triggered checks.
+- Live Worker check: A direct health URL read was attempted through the available web reader but the endpoint was inaccessible to that reader. No fresh live health/login/chat result was established in this session.
+- Changes made: Progress register only. No application source, PR, branch, production Worker, Android release, or deployment changed.
+- Tests run: No new CI, runtime, news, or Android-device tests. Existing PR workflow job results were refreshed and inspected.
+- Next exact action: Establish current main source CI and a safe live Worker smoke-test path; separately prepare a user-assisted test for login/chat without sharing credentials. Then proceed to news dual-source verification. Keep PR #266 Draft/unmerged until the owner explicitly approves and fresh required checks are confirmed.
+- Owner approval required: Merge, branch update/rebase, production deployment, release, or deletion.
