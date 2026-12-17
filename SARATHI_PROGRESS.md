@@ -306,3 +306,15 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Important limitation: repository configuration and mocked tests do not prove that Cloudflare production currently supplies the binding or that the production namespace is active. No Cloudflare account/production binding inspection capability was available in this session. Do not claim production security is verified.
 - PR #266 remains open, Draft, unmerged; latest GitHub metadata reports mergeable=false. No code, branch, production setting, secret, deployment, release, or deletion was changed in this session. PR #262 remains preserved.
 - Next: because main advanced by docs-only commits after the last sync, ask for renewed explicit permission before another branch synchronization; after sync, rerun CI. Separately, owner must verify the production Worker binding in Cloudflare dashboard before merge/deployment.
+
+
+### Session: 2026-12-17 (PR #266 branch synchronization approved)
+- Goal: Synchronize the fail-closed rate-limit PR branch with the latest main after explicit owner approval.
+- Register fetched first from main; starting blob SHA: c63f57d2722f102b37ab1170cebf31917fc94cca.
+- Main tip synchronized: cdc8d5d6190265b6d9ff1597c5458e7dd23d4a9c.
+- Branch update: created merge commit 0dc68b516218dfee160c0aebfc7c124f44f96a06 with parents PR head 5171ad67b4f668f52b6a4ba02c2705e886ed200e and main tip cdc8d5d6190265b6d9ff1597c5458e7dd23d4a9c. Updated security/fail-closed-rate-limit by non-force, expected-head-checked ref update. This is a merge-based sync, not a rebase.
+- Verification: GitHub compare main...security/fail-closed-rate-limit reports status ahead, 29 commits ahead and 0 behind. PR code diff remains tests/sarathi-selftest.mjs, worker.js, wrangler.toml only.
+- PR #266 remains open/Draft/unmerged. No merge, production setting change, Worker deployment, release, or deletion performed.
+- CI: no workflow runs were returned for the synchronized head at the immediate post-update check. Await/refresh GitHub Actions; do not claim fresh checks passed until actual runs complete.
+- Production rate-limiter binding remains unverified; owner must independently confirm it in Cloudflare before merge/deployment.
+- Next: refresh workflow runs for synchronized head, inspect all jobs, and update this register with exact results. PR #262 remains preserved.
