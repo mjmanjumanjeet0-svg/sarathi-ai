@@ -120,7 +120,7 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Goal: Inspect security PR #266 test evidence and implementation.
 - Files/branches/PRs inspected: PR #266 head e2ce2093553d6989349918192c54cb81f165a547; worker.js and wrangler.toml on security/fail-closed-rate-limit; workflow jobs and logs.
 - Changes made: Updated this progress register only; no application code or deployment changed.
-- Commit SHA: 6b67d3bf65e080a5c98e165653277f6d5ebc60a2.
+- Commit SHA: 4054212aa3a316ccbf5ac79df6ca399f06398295.
 - Tests run and exact results: Existing PR checks all completed successfully: Sarathi AI self-test (run 50062068738; worker-security HTTP tests PASS, session-token security tests PASS, live Worker health PASS), Android debug APK build (run 50062069536), and Validate Sarathi AI (run 50062069185). Main baseline Validate run 49528079802 also succeeded.
 - Deployment check: CI performed live Worker health GET; no deployment performed by this session.
 - Issues found: PR branch diverges from current main (27 ahead, 5 behind). Tests are green on PR head but branch needs reconciliation and fresh checks before merge. Rate limit config in PR branch specifies 10 requests per 60 seconds with a separate preview namespace; production binding not independently verified.
