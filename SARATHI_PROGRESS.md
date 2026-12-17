@@ -168,3 +168,16 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Deployment: Main commit's GitHub Pages deployment check succeeded; Cloudflare Workers build check succeeded. No manual production Worker deployment performed.
 - Next exact action: Investigate why PR #266 reports mergeable=false using refreshed compare/base/head metadata and latest checks; then prepare a non-production integration path only if safe. Do not push/merge or deploy without explicit owner approval.
 - Owner approval required: Merge, production deployment, release, or deletion.
+
+
+### Session: 2026-12-17 (continued — PR #266 mergeability discrepancy resolved)
+- Goal: Investigate the inconsistent mergeability readings and the current-main divergence.
+- Files/branches/PRs inspected: SARATHI_PROGRESS.md; PR #266 raw GitHub REST metadata; PR #266 diff/comments; compare merge-base 86cba33f7299b0bccd08cce6107086d9b38b44a0 against main and security/fail-closed-rate-limit.
+- Findings: The PR's common merge-base is 86cba33f7299b0bccd08cce6107086d9b38b44a0. Current main is 12 commits ahead of that base and the PR branch is 27 commits ahead / 12 behind main. The 12 main-side commits touch only README.md, SARATHI_PROGRESS.md, and docs/sarathi-from-scratch/README.md. The PR changes only tests/sarathi-selftest.mjs, worker.js, and wrangler.toml; no changed-file overlap is present.
+- Mergeability discrepancy: The raw GitHub REST GET /pulls/266 returned mergeable=true and mergeable_state=clean at the time of this check. The connector metadata helper simultaneously returned mergeable=false. Treat the raw PR response as the more direct current observation, but do not assume all checks are satisfied. This likely reflects stale/inconsistent metadata from the helper rather than a confirmed source conflict. The PR is still Draft.
+- PR CI: Three recorded PR-head workflows remain completed/success (self-test, Android debug APK, Validate Sarathi AI), but no new PR-head runs were started in this session. Cloudflare PR preview comment says deployment was skipped / not deployed for commit 65630ad; no preview deployment confirmation for current head.
+- Code review observations: PR implements fail-closed rate limiting for missing/throwing/malformed limiter, preserves 429 for exceeded limits, moves checks earlier, and adds streamed body size ceilings and runtime tests. Patch reviewed; no source code changed.
+- Changes made: Progress register only. No merge, branch update/rebase, source edits, or production deployment.
+- Tests run: No new CI/runtime tests. Comparison and patch inspection only.
+- Next exact action: Keep PR #266 unmerged while Draft and owner approval is absent. If owner explicitly approves, refresh PR head/base and required checks immediately before merge; do not manually update/rebase the feature branch without approval.
+- Owner approval required: Merge, branch rewrite/update, production deployment, release, or deletion.
