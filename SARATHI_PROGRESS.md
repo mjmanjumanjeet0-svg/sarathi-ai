@@ -142,3 +142,16 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Items not changed: No merge, branch update, production Worker, Android release, files or branch deletion.
 - Next exact action: Review GitHub's mergeable_state for PR #266. The eight commits on main since the merge base are documentation-only (README.md, SARATHI_PROGRESS.md, docs/sarathi-from-scratch/README.md); they do not overlap the PR's three changed source/test/config files. However GitHub still reports mergeable=false, so do not merge until the reported state is resolved and fresh checks run. Separately run a safe live login/chat test only with user-provided execution context; never log credentials.
 - Owner approval required: Merge, production deployment, release, or deletion.
+
+
+### Session: 2026-12-17 (continued — PR mergeability recheck)
+- Goal: Re-read the register and re-check PR #266 after the earlier GitHub mergeability=unknown state.
+- Files/branches/PRs inspected: SARATHI_PROGRESS.md on main; PR #266 metadata; latest main commits.
+- Changes made: Progress register only. No application source or branch/PR state changed.
+- Register update commit: pending this update.
+- Tests run and exact results: No new CI or runtime tests run. Previously reported PR-head checks remain successful, but were not rerun in this sub-session.
+- PR status: PR #266 remains open and Draft. Fresh PR metadata now reports mergeable=true and mergeable_state=clean (previous fetch had unknown/null). This resolves the earlier mergeability warning at the metadata level. However PR metadata reports base ref main with base SHA 86cba33f7299b0bccd08cce6107086d9b38b44a0, while the current main history includes subsequent documentation-only commits through 1bfda4e214ddd59357c4222a9d7c687faa5be5ec. Verify PR base SHA and current branch tip before treating this as final release readiness.
+- Current main tip: 1bfda4e214ddd59357c4222a9d7c687faa5be5ec (register/documentation commits only since the recorded source baseline).
+- Safety decision: Do not merge or mark ready. PR is still Draft and owner approval is required. Before merge, refresh branch/PR checks and verify current main tip/base relationship; then ask owner to explicitly approve merge.
+- Next exact action: Confirm PR #266 latest required checks against current head and determine why API base SHA appears behind current main; no production changes.
+- Owner approval required: Merge, deployment, release, or deletion.
