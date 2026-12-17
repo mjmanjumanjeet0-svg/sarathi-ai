@@ -49,7 +49,8 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - [ ] Record current known failures with exact logs and reproduction steps.
 
 ### P1 — Security and release readiness
-- [x] Review PR #266 latest workflow runs and code path (review only): self-test, Android debug APK build, and validation all passed on head e2ce2093553d6989349918192c54cb81f165a547. Self-test log confirms worker security HTTP tests, session token security tests, and live Worker health check passed. PR remains open/Draft, not merged/deployed.\n- [ ] Reconcile PR #266 branch with current main (branch is 27 commits ahead and 5 behind) and rerun CI before any merge decision; no merge without owner approval.
+- [x] Review PR #266 latest workflow runs and code path (review only): self-test, Android debug APK build, and validation all passed on head e2ce2093553d6989349918192c54cb81f165a547. Self-test log confirms worker security HTTP tests, session token security tests, and live Worker health check passed. PR remains open/Draft, not merged/deployed.
+- [ ] Reconcile PR #266 branch with current main (branch is 27 commits ahead and 5 behind) and rerun CI before any merge decision; no merge without owner approval.
 - [ ] Verify rate-limiter binding/configuration in intended environments. PR branch defines 10 requests/60 seconds and a separate preview namespace; production binding has not been independently verified here.
 - [ ] Review authentication, session handling, input validation, abuse controls, and error handling.
 - [ ] Check for committed secrets without printing secret values into this register.
@@ -119,7 +120,7 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Goal: Inspect security PR #266 test evidence and implementation.
 - Files/branches/PRs inspected: PR #266 head e2ce2093553d6989349918192c54cb81f165a547; worker.js and wrangler.toml on security/fail-closed-rate-limit; workflow jobs and logs.
 - Changes made: Updated this progress register only; no application code or deployment changed.
-- Commit SHA: pending this register update.
+- Commit SHA: 6b67d3bf65e080a5c98e165653277f6d5ebc60a2.
 - Tests run and exact results: Existing PR checks all completed successfully: Sarathi AI self-test (run 50062068738; worker-security HTTP tests PASS, session-token security tests PASS, live Worker health PASS), Android debug APK build (run 50062069536), and Validate Sarathi AI (run 50062069185). Main baseline Validate run 49528079802 also succeeded.
 - Deployment check: CI performed live Worker health GET; no deployment performed by this session.
 - Issues found: PR branch diverges from current main (27 ahead, 5 behind). Tests are green on PR head but branch needs reconciliation and fresh checks before merge. Rate limit config in PR branch specifies 10 requests per 60 seconds with a separate preview namespace; production binding not independently verified.
