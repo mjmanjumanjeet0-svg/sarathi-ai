@@ -212,3 +212,19 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Tests run: Static source inspection only. No new runtime or end-to-end tests.
 - Next exact action: Treat main's fail-open rate limiter as a release-blocking security gap. Keep PR #266 Draft/unmerged until its branch is reconciled by an approved process, fresh required checks pass, production rate-limiter binding/config is independently confirmed, and the owner explicitly approves. Then establish a supported live Worker smoke-test route and test login/chat without exposing credentials.
 - Owner approval required: PR merge, branch update/rebase, production deployment, release, or deletion.
+
+
+
+### Session: 2026-12-17 (continued — refreshed security PR and current-main CI)
+- Goal: Resume from the register, verify latest main/PR #266 state, and inspect the proposed fail-closed fix and limiter configuration.
+- Register fetched first from main; fetched blob SHA before update: 42ca1cc695549af6186f0d7a01b9f99c46f3ca74. Main tip at time of check: 6201cd33be5903098322ff072189ee16925a8b30.
+- Current main source finding reconfirmed in worker.js: isRateLimited() returns false when SARATHI_RATE_LIMITER is missing and also returns false when limit() throws. This remains a release-blocking fail-open gap.
+- Current main wrangler.toml does declare [[ratelimits]] SARATHI_RATE_LIMITER with namespace_id 726104 and limit 10 per 60 seconds. This declaration does not remove the fail-open behavior if the binding is unavailable at runtime.
+- PR #266 remains open, Draft, and unmerged; head e2ce2093553d6989349918192c54cb81f165a547; base main. PR compare against current main: diverged, 27 commits ahead and 15 behind, merge base 86cba33f7299b0bccd08cce6107086d9b38b44a0; changed files remain tests/sarathi-selftest.mjs, worker.js, wrangler.toml.
+- Mergeability metadata remains inconsistent: connector fetch_pr reports mergeable=false; raw GitHub REST reports mergeable=true and mergeable_state=clean, while raw PR base SHA is still the old merge-base 86cba33f7299b0bccd08cce6107086d9b38b44a0 rather than current main. Do not treat this as safe/ready to merge; branch is behind current main and PR is Draft.
+- PR patch review: fail-closed function returns "unavailable" for missing, throwing, or malformed limiter results; endpoint handlers map unavailable to HTTP 503 and actual limit exhaustion to HTTP 429. PR adds runtime Worker-handler tests and a separate preview rate-limit namespace. Patch is not merged or deployed.
+- CI refresh: no push workflow runs found for current main tip 6201cd33be5903098322ff072189ee16925a8b30. Three existing PR-head workflow runs for e2ce209... remain completed/success (self-test, Android APK, Validate), but are historical and do not establish current-main CI or fresh PR checks.
+- Changes made: progress register only. No source code, branch, PR, Worker settings, secrets, deployment, or release changed.
+- Tests run: static inspection of main worker.js, main and PR wrangler.toml, PR patch, current main workflow-run list, and PR-head workflow-run list. No new tests or live login/chat/news/device test run.
+- Next exact action: keep PR #266 Draft/unmerged. A safe integration plan must first reconcile the 15-commit branch lag, refresh/re-run required CI on the reconciled head, confirm the production rate-limiter binding independently, and obtain explicit owner approval before merge/deploy. Do not rewrite/update the PR branch without approval.
+- Owner approval required: branch update/rebase, merge, production deployment, release, or deletion.
