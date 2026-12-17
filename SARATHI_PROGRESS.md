@@ -260,3 +260,17 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Changes made: progress register only. No test execution, branch update/rebase, merge, Cloudflare setting change, production deployment, release, or deletion.
 - Next exact action: ask for explicit authorization to update/rebase PR #266 branch with current main. After authorization, perform the update only after confirming the exact intended operation; then rerun fresh checks. Merge and deployment require separate approval.
 - Owner approval required: branch update/rebase, merge, production deployment, release, or deletion.
+
+
+
+### Session: 2026-12-17 (PR #266 branch synchronized with main)
+- Owner gave affirmative approval (“हां”) to update the PR #266 branch with latest main.
+- Important operation detail: a true interactive rebase operation was not exposed by the connected GitHub actions. To avoid rewriting the existing branch history, a non-force, fast-forward ref update was made to a newly created two-parent merge commit. This is a merge-based branch synchronization, not a rebase.
+- Before update, confirmed main-only changes since merge base were limited to README.md, SARATHI_PROGRESS.md, and docs/sarathi-from-scratch/README.md; PR branch-only code changes were tests/sarathi-selftest.mjs, worker.js, and wrangler.toml. No same-file overlap was found.
+- Merge commit: 5171ad67b4f668f52b6a4ba02c2705e886ed200e. Parents: prior PR head e2ce2093553d6989349918192c54cb81f165a547 and main d32e8b75d216f8a2101c4af8ec7a72375c5289be.
+- Branch update succeeded with expected-old-head protection; new PR head verified as 5171ad67b4f668f52b6a4ba02c2705e886ed200e.
+- Post-update comparison: branch is 28 commits ahead and 0 behind main; only PR code files remain changed relative to main (tests/sarathi-selftest.mjs, worker.js, wrangler.toml).
+- PR #266 remains open and Draft, unmerged; GitHub reports mergeable=true. This is not merge approval and not production readiness.
+- Fresh checks triggered for the new merge commit and were in progress at inspection: worker-self-test, build (Workers Builds), JavaScript and Android manifest checks. No completed result yet. Combined legacy commit statuses list was empty; do not call checks green until check-runs finish.
+- No merge, production deployment, Worker settings/secrets change, release, or file deletion occurred.
+- Next: monitor these three new check-runs; inspect any failures and fix only with appropriate authorization. Then independently verify runtime/production rate-limit binding and live endpoint behavior. Merge and deployment each require separate explicit approval.
