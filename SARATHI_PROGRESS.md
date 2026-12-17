@@ -42,7 +42,7 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 ## Open work — priority order
 
 ### P0 — Establish a reliable baseline
-- [x] Read current main commit and confirm repository state: source baseline c0038a25e5836aca63f9727aed65e5e3511de356; register commit a0e2b32bfafc553172cd6c1a76cd0ed39f3954d3.
+- [x] Read current main commit and confirm repository state: latest main commit d57e9c1715871f72a9f573a25fd0e8721a1e6b46 (documentation/register updates); previous source baseline c0038a25e5836aca63f9727aed65e5e3511de356.
 - [x] Inspect recorded CI for main: Validate Sarathi AI run #2673 (ID 49528079802), completed/success on c0038a25e5836aca63f9727aed65e5e3511de356. This is one workflow, not proof all app paths pass.
 - [ ] Confirm Worker health and separately test permitted login/chat paths without exposing secrets.
 - [ ] Confirm Android build and app login/chat behavior on a test device.
@@ -127,3 +127,18 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Items not changed: PR status, main app code, production config, deployments, files/branches deletion.
 - Next exact action: Reconcile PR branch against latest main safely; inspect current main/PR diffs and ensure only intended source changes remain, then rerun all PR checks.
 - Owner approval required: Merge, deployment, release, or deletion.
+
+
+### Session: 2026-12-17 (continued — latest main and PR reconciliation review)
+- Goal: Resume from the register, refresh the main/PR state, and decide whether PR #266 is safe to reconcile.
+- Files/branches/PRs inspected: SARATHI_PROGRESS.md on main; latest main commit d57e9c1715871f72a9f573a25fd0e8721a1e6b46; PR #266 and its three-file patch.
+- Changes made: Progress register only. No application source, branch, PR state, or deployment changed.
+- Commit SHA: pending this register update.
+- Tests run and exact results: PR #266 head e2ce2093553d6989349918192c54cb81f165a547 has three completed successful runs: Sarathi AI self-test #1624 (run 50062068738), Android debug APK build #1904 (run 50062069536), and Validate Sarathi AI #2680 (run 50062069185). Their jobs all report completed/success. Main latest commit d57e9c1715871f72a9f573a25fd0e8721a1e6b46 has no push workflow runs returned and its commit status is pending with zero statuses; therefore current-main CI is NOT VERIFIED.
+- PR review: PR #266 remains open and Draft. GitHub compare main...security/fail-closed-rate-limit reports diverged, 27 commits ahead and 8 behind, mergeable=false, with the same three intended changed files (tests/sarathi-selftest.mjs, worker.js, wrangler.toml). Do not merge or assume a clean merge. Reconciliation is blocked pending investigation of the mergeability result and current-main checks.
+- Code review note: Reviewed patch adds fail-closed behavior for absent/throwing/malformed rate-limit bindings, moves checks before parsing/auth-sensitive work, adds body-size bounds and runtime tests. No production behavior has been deployed from this PR.
+- Deployment check: None in this session. CI self-test includes a live Worker health GET, but it is not a live login/chat end-to-end test.
+- Issues found: The earlier register statement of 27 ahead/5 behind is stale; refreshed comparison is 27 ahead/8 behind. Latest main has no returned push workflow run; do not state its CI is green.
+- Items not changed: No merge, branch update, production Worker, Android release, files or branch deletion.
+- Next exact action: Inspect why GitHub reports PR #266 mergeable=false, inspect the eight commits now on main and compare overlapping changes in worker.js/wrangler.toml/tests, then create a non-production integration branch only if a safe conflict-free plan is clear. Run CI on that integration branch. Separately run a safe live login/chat test only with user-provided execution context; never log credentials.
+- Owner approval required: Merge, production deployment, release, or deletion.
