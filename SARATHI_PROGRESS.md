@@ -318,3 +318,13 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - CI: no workflow runs were returned for the synchronized head at the immediate post-update check. Await/refresh GitHub Actions; do not claim fresh checks passed until actual runs complete.
 - Production rate-limiter binding remains unverified; owner must independently confirm it in Cloudflare before merge/deployment.
 - Next: refresh workflow runs for synchronized head, inspect all jobs, and update this register with exact results. PR #262 remains preserved.
+
+
+### Session: 2026-12-17 (PR #266 final branch sync and fresh CI started)
+- Follow-up after the approved sync: recorded the register update on main (commit 123f2f70d71db59a1edc6592f960e030409f66f9), then synchronized that docs-only update into the PR branch using a second non-force, expected-head-checked merge commit.
+- Final PR branch head: 83ee7a76b1b777f8f557c5e1854e040cbaf15b17. The branch has current main as a parent; compare main...security/fail-closed-rate-limit reports 30 ahead, 0 behind. The PR's three code/test/config changed files remain tests/sarathi-selftest.mjs, worker.js, wrangler.toml.
+- PR #266 remains open and Draft, unmerged. Raw GitHub PR endpoint currently reports mergeable=true, mergeable_state=unstable while required checks are running. Do not merge yet.
+- Fresh PR checks were triggered on final head 83ee7a76b1b777f8f557c5e1854e040cbaf15b17: Android build run 50075043376, validation run 50075043216, worker self-test run 50075043049. At the latest check, all three were in_progress; no conclusions yet. Cloudflare preview comment for the earlier intermediate head 0dc68b5 said Building / Not deployed yet; no production deployment was made.
+- No production Worker setting, secret, production deployment, merge, release, or deletion changed. Production rate-limiter binding remains independently unverified and must be checked in Cloudflare before any merge/deployment.
+- PR #262 remains preserved.
+- Next: poll the three fresh runs on final head, inspect all jobs and conclusions, then record results. Keep PR #266 Draft/unmerged until checks pass, production binding is verified, and separate merge approval is obtained.
