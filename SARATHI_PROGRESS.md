@@ -9,8 +9,9 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 
 ## Current checkpoint
 
-- Register is being added on 2026-12-17.
-- No application source files are intended to be changed by this documentation task.
+- Register created and verified on 2026-12-17.
+- Register commit: a0e2b32bfafc553172cd6c1a76cd0ed39f3954d3.
+- No application source files were changed by the register creation.
 - No cleanup deletion has been performed.
 - A Worker health response previously shared by the project owner reported success=true, status=running, and zeroCostMode=true. This is only a health check; it does not prove end-to-end chat, news, Android, or model functionality.
 - A prior main-branch cleanup audit reported 85 tracked files and no clearly safe obsolete file. No files were deleted.
@@ -30,17 +31,17 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 
 | Date (IST) | Task | Status | Evidence / notes |
 |---|---|---|---|
-| 2026-12-17 | Create persistent progress register | IN PROGRESS until commit is confirmed | Record resulting commit SHA after creation. |
+| 2026-12-17 | Create and verify persistent progress register | DONE | Commit a0e2b32bfafc553172cd6c1a76cd0ed39f3954d3; file re-fetched from main successfully. |
 | Prior session | Inspect main-branch tree for obvious junk/build artifacts | DONE (audit only) | 85 tracked files reported; no safe deletion candidate identified; nothing deleted. |
 | Prior session | Review branches and open PRs | PARTIAL | 21 branches and 12 open PRs were reported; PR-linked branches must not be deleted blindly. |
 | Prior check | Worker health endpoint | LIMITED CHECK | Owner shared response reporting running and zeroCostMode=true; not an end-to-end test. |
 | Prior review | PR #266 fail-closed rate-limit changes | REVIEWED, NOT MERGED | Draft PR; latest commit CI was not confirmed; no production deployment claimed. |
 
-## Open work — priority order
+| 2026-12-17 | Re-read register and verify main baseline CI | DONE (limited baseline) | Latest previously recorded main source commit c0038a25e5836aca63f9727aed65e5e3511de356 has Validate Sarathi AI run #2673 (ID 49528079802) completed with conclusion success. Register-only commit has no push workflow run returned. PR #266 remains open and Draft; not merged or deployed. |\n\n## Open work — priority order
 
 ### P0 — Establish a reliable baseline
-- [ ] Read current main commit and confirm repository state.
-- [ ] Inspect latest CI for main; record exact run IDs and outcomes.
+- [x] Read current main commit and confirm repository state: source baseline c0038a25e5836aca63f9727aed65e5e3511de356; register commit a0e2b32bfafc553172cd6c1a76cd0ed39f3954d3.
+- [x] Inspect recorded CI for main: Validate Sarathi AI run #2673 (ID 49528079802), completed/success on c0038a25e5836aca63f9727aed65e5e3511de356. This is one workflow, not proof all app paths pass.
 - [ ] Confirm Worker health and separately test permitted login/chat paths without exposing secrets.
 - [ ] Confirm Android build and app login/chat behavior on a test device.
 - [ ] Record current known failures with exact logs and reproduction steps.
@@ -98,3 +99,4 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 ## Change history
 
 - 2026-12-17: Initial register drafted. Historical checkpoint notes are from prior sessions; re-verify live state before code, cleanup, merge, or deployment decisions.
+\n### Session: 2026-12-17\n- Goal: Resume from the persistent register and establish current baseline.\n- Files/branches/PRs inspected: SARATHI_PROGRESS.md, main commit history, PR #266.\n- Changes made: Updated this register only; no application code changed.\n- Commit SHA: pending this register update.\n- Tests run and exact results: Retrieved existing main Validate Sarathi AI workflow run #2673 (ID 49528079802): completed, success. No new test was triggered.\n- Deployment check: None.\n- Issues found: PR #266 is still open and Draft; not merged/deployed. Other runtime/news/Android end-to-end checks remain unverified.\n- Items not changed: main application code, PR state, deployment, files/branches.\n- Next exact action: Inspect latest main CI jobs and establish current Worker/login/chat/Android test evidence; then continue security review.\n- Owner approval required: Any merge, deployment, release, or deletion.\n
