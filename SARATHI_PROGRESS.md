@@ -155,3 +155,16 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Safety decision: Do not merge or mark ready. PR is still Draft and owner approval is required. Before merge, refresh branch/PR checks and verify current main tip/base relationship; then ask owner to explicitly approve merge.
 - Next exact action: Confirm PR #266 latest required checks against current head and determine why API base SHA appears behind current main; no production changes.
 - Owner approval required: Merge, deployment, release, or deletion.
+
+
+### Session: 2026-12-17 (continued — current main CI and PR head status)
+- Goal: Continue from the register; refresh current-main CI and PR #266 status before any merge decision.
+- Files/branches/PRs inspected: SARATHI_PROGRESS.md on main; current main commit 02684426cd47d01263c85a5ba03cb1cfc269063f; PR #266 head e2ce2093553d6989349918192c54cb81f165a547.
+- Changes made: Progress register only. No application source code, PR, branch, or Worker configuration changed.
+- Register update commit: pending this update.
+- Current main CI: 4/4 check runs completed successfully on commit 02684426cd47d01263c85a5ba03cb1cfc269063f: build, report-build-status, deploy (GitHub Pages), and Workers Builds: sarathi-ai. Cloudflare Workers Builds reported successful build and a version ID; this check alone is not independent proof of live Worker end-to-end behavior. GitHub Pages deploy check also succeeded.
+- PR #266: still open and Draft. Latest PR metadata fetch reports mergeable=false. PR head commit status endpoint reports pending with zero legacy statuses. Previously observed three GitHub Actions workflow runs on this head (self-test, Android debug APK, Validate Sarathi AI) were completed/success, but current PR status is not a green aggregate and mergeability remains false. Do not merge.
+- Test limitations: No fresh PR-head workflow runs were initiated. No real login/chat end-to-end test, no news corroboration test, and no phone-side Android test run in this session.
+- Deployment: Main commit's GitHub Pages deployment check succeeded; Cloudflare Workers build check succeeded. No manual production Worker deployment performed.
+- Next exact action: Investigate why PR #266 reports mergeable=false using refreshed compare/base/head metadata and latest checks; then prepare a non-production integration path only if safe. Do not push/merge or deploy without explicit owner approval.
+- Owner approval required: Merge, production deployment, release, or deletion.
