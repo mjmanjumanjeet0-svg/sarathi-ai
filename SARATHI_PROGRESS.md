@@ -197,3 +197,18 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Tests run: No new CI, runtime, news, or Android-device tests. Existing PR workflow job results were refreshed and inspected.
 - Next exact action: Establish current main source CI and a safe live Worker smoke-test path; separately prepare a user-assisted test for login/chat without sharing credentials. Then proceed to news dual-source verification. Keep PR #266 Draft/unmerged until the owner explicitly approves and fresh required checks are confirmed.
 - Owner approval required: Merge, branch update/rebase, production deployment, release, or deletion.
+
+
+
+### Session: 2026-12-17 (continued — main Worker security gap identified)
+- Goal: Continue the next baseline task by inspecting the current main self-test workflow, Worker entry point, rate-limit behavior, and PR #266 patch.
+- Files inspected on main: .github/workflows/sarathi-selftest.yml (blob c42b3e25c2d8547d61cf33bdc6ab35fae76f58f4), tests/sarathi-selftest.mjs (blob ca9a1c0a7e7dcdcf2f7bbd0ed140fb5d3d1104d4), wrangler.toml (blob fc0a62e62b9cdd87de4b3d42b28a38e86b644432), worker.js (blob 987101ac5cd838a56c7f0f3a6550386e00adeb90); PR #266 refreshed.
+- Critical finding on current main: worker.js isRateLimited() returns false if SARATHI_RATE_LIMITER is missing and also returns false if the binding throws. This is fail-open behavior. The current main code therefore does not have the fail-closed protection proposed by PR #266. Do not describe main as having that protection.
+- PR #266 patch specifically changes missing, throwing, or malformed limiter results to an "unavailable" outcome and returns HTTP 503 for login/chat/repair; actual rate-limit exhaustion remains 429. PR remains open and Draft, head e2ce2093553d6989349918192c54cb81f165a547, mergeable=false per latest fetch_pr response. Patch is not deployed.
+- Main self-test workflow is configured for push changes to worker.js/tests/workflow, pull requests on those paths, and workflow_dispatch. Its live health step performs GET on Worker root and validates service/status. The available GitHub connection exposes no workflow-dispatch action, and no relevant source file was changed to trigger a push run.
+- Live Worker URL read via web reader was inaccessible; no fresh live health result, login/chat result, or production configuration proof established.
+- Current main CI remains NOT VERIFIED for latest main tip. Existing PR-head workflows are historical checks and do not prove current main.
+- Changes made: Progress register only. No Worker/app source code, PR, branch, secrets, Cloudflare settings, or deployment changed.
+- Tests run: Static source inspection only. No new runtime or end-to-end tests.
+- Next exact action: Treat main's fail-open rate limiter as a release-blocking security gap. Keep PR #266 Draft/unmerged until its branch is reconciled by an approved process, fresh required checks pass, production rate-limiter binding/config is independently confirmed, and the owner explicitly approves. Then establish a supported live Worker smoke-test route and test login/chat without exposing credentials.
+- Owner approval required: PR merge, branch update/rebase, production deployment, release, or deletion.
