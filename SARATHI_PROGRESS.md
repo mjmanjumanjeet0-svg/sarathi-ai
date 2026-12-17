@@ -339,3 +339,13 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - No production deployment, merge, release, Cloudflare production binding edit, secret change, or deletion performed. Production SARATHI_RATE_LIMITER binding/namespace still not independently verified from Cloudflare account settings.
 - Own from-scratch model is still prototype work; smoke tests prove execution/training-path sanity only, not a trained useful model or completed product.
 - PR #262 preserved. Next: inspect required production binding in Cloudflare Dashboard and do manual app login/chat/news verification. Keep PR #266 Draft/unmerged until production binding is confirmed and separate merge approval is given.
+
+
+### Session: 2026-12-17 (Cloudflare preview deployment clarified)
+- Re-read the progress register first; current blob SHA before this entry: 79d824d8cd81cd38135d8a0bae5a44134b4cbb67.
+- Rechecked PR #266 and its Cloudflare bot comment. Cloudflare explicitly reports commit 942f90506244e5c6af2bae03b37967a1d38f110b as **Deployed to a PR Preview**, with preview hostname c31a7fc9-sarathi-ai.mjmanjeet0.workers.dev. This is a preview deployment only, not the production Worker deployment.
+- Cloudflare preview build check is successful. GitHub Actions Android build, worker self-test, and JavaScript/Android validation all passed on that same PR head.
+- PR #266 remains open/Draft/unmerged. No production deployment, merge, release, binding change, secret change, or deletion performed.
+- Main advanced to 32c9718a54d3f6d2405dad4a6309731bffefc010 from the progress-register commit; PR branch remains at 942f90506244e5c6af2bae03b37967a1d38f110b, therefore 31 ahead / 1 behind. The only known main-side commit is the documentation-only progress-register update; do not sync it automatically unless needed and approved.
+- A direct external fetch of the preview URL was not available through the current web reader, so preview endpoint behavior has not been independently smoke-tested. Production rate-limit binding is still not independently verified. Manual app login/chat/news test also remains pending.
+- Next: do not merge/deploy without explicit separate approval. If the owner wishes to proceed, first verify Cloudflare production binding and inspect the deployed preview endpoint/app behavior; preserve PR #262.
