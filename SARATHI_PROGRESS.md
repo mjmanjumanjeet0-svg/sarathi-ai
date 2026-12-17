@@ -37,7 +37,9 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 | Prior check | Worker health endpoint | LIMITED CHECK | Owner shared response reporting running and zeroCostMode=true; not an end-to-end test. |
 | Prior review | PR #266 fail-closed rate-limit changes | REVIEWED, NOT MERGED | Draft PR; latest commit CI was not confirmed; no production deployment claimed. |
 
-| 2026-12-17 | Re-read register and verify main baseline CI | DONE (limited baseline) | Latest previously recorded main source commit c0038a25e5836aca63f9727aed65e5e3511de356 has Validate Sarathi AI run #2673 (ID 49528079802) completed with conclusion success. Register-only commit has no push workflow run returned. PR #266 remains open and Draft; not merged or deployed. |\n\n## Open work — priority order
+| 2026-12-17 | Re-read register and verify main baseline CI | DONE (limited baseline) | Latest previously recorded main source commit c0038a25e5836aca63f9727aed65e5e3511de356 has Validate Sarathi AI run #2673 (ID 49528079802) completed with conclusion success. Register-only commit has no push workflow run returned. PR #266 remains open and Draft; not merged or deployed. |
+
+## Open work — priority order
 
 ### P0 — Establish a reliable baseline
 - [x] Read current main commit and confirm repository state: source baseline c0038a25e5836aca63f9727aed65e5e3511de356; register commit a0e2b32bfafc553172cd6c1a76cd0ed39f3954d3.
@@ -99,4 +101,15 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 ## Change history
 
 - 2026-12-17: Initial register drafted. Historical checkpoint notes are from prior sessions; re-verify live state before code, cleanup, merge, or deployment decisions.
-\n### Session: 2026-12-17\n- Goal: Resume from the persistent register and establish current baseline.\n- Files/branches/PRs inspected: SARATHI_PROGRESS.md, main commit history, PR #266.\n- Changes made: Updated this register only; no application code changed.\n- Commit SHA: pending this register update.\n- Tests run and exact results: Retrieved existing main Validate Sarathi AI workflow run #2673 (ID 49528079802): completed, success. No new test was triggered.\n- Deployment check: None.\n- Issues found: PR #266 is still open and Draft; not merged/deployed. Other runtime/news/Android end-to-end checks remain unverified.\n- Items not changed: main application code, PR state, deployment, files/branches.\n- Next exact action: Inspect latest main CI jobs and establish current Worker/login/chat/Android test evidence; then continue security review.\n- Owner approval required: Any merge, deployment, release, or deletion.\n
+
+### Session: 2026-12-17
+- Goal: Resume from the persistent register and establish current baseline.
+- Files/branches/PRs inspected: SARATHI_PROGRESS.md, main commit history, PR #266.
+- Changes made: Updated this register only; no application code changed.
+- Commit SHA: 4b1177500145063136c1b9814ce83cc8b6ce4337.
+- Tests run and exact results: Retrieved existing main Validate Sarathi AI workflow run #2673 (ID 49528079802): completed, success. No new test was triggered.
+- Deployment check: None.
+- Issues found: PR #266 is still open and Draft; not merged/deployed. Other runtime/news/Android end-to-end checks remain unverified.
+- Items not changed: main application code, PR state, deployment, files/branches.
+- Next exact action: Inspect latest main CI jobs and establish current Worker/login/chat/Android test evidence; then continue security review.
+- Owner approval required: Any merge, deployment, release, or deletion.
