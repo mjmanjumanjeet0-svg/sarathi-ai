@@ -115,6 +115,7 @@ async function isRateLimited(request, env, action) {
 
   try {
     const result = await env.SARATHI_RATE_LIMITER.limit({ key });
+    if (!result || typeof result.success !== "boolean") return "unavailable";
     return result.success ? false : true;
   } catch {
     return "unavailable";
