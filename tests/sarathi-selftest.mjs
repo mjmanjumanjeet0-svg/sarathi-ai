@@ -2666,6 +2666,13 @@ const repairUnavailableLimiterResponse = await callWorker("/api/repair/proposal"
 });
 assert.equal(repairUnavailableLimiterResponse.status, 503,
   "repair proposals must fail closed with HTTP 503 when the rate limiter throws");
+
+const repairMalformedLimiterResponse = await callWorker("/api/repair/proposal", {
+  ...repairEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => ({}) }
+});
+assert.equal(repairMalformedLimiterResponse.status, 503,
+  "repair proposals must fail closed with HTTP 503 when the rate limiter returns an invalid result");
 const invalidTokenResponse = await callWorker("/api/repair/proposal", repairEnv, {
   authorization: "Bearer " + "x".repeat(repairSecret.length),
   body: "this is deliberately not JSON"
