@@ -283,3 +283,16 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Workers Builds: sarathi-ai, build, and JavaScript and Android manifest checks were still in progress at the latest poll; no conclusion recorded yet.
 - PR remains open, Draft, and unmerged. GitHub's mergeable field returned false on the latest poll, despite the prior post-update poll returning true; treat mergeability as unresolved until checks settle and GitHub recalculates.
 - No merge or production deployment was performed.
+
+
+### Session: 2026-12-17 (PR #266 CI results and branch drift review)
+- Fetched this progress register from main before continuing; current pre-update blob SHA: f5f8d3263480b2c375338cd3c769a62540260f1f.
+- Refreshed PR #266 metadata: open, Draft, unmerged; GitHub currently reports mergeable=true. Current PR head: 5171ad67b4f668f52b6a4ba02c2705e886ed200e.
+- Refreshed compare against main: branch is 28 commits ahead and 2 behind; status diverged. The two newer main commits are documentation-only progress-register commits (78dc0750ad6abf2098de5a47b6f84ce5ae93ab8c and 7bf6006ba9ee23df135d6dc42dc51d4ca3686dd6). Compare reports only three PR code files changed relative to merge base: tests/sarathi-selftest.mjs, worker.js, wrangler.toml; no direct same-file overlap with the two docs-only main commits.
+- Verified three completed successful PR workflow runs on merge commit 5171ad67b4f668f52b6a4ba02c2705e886ed200e:
+  - Android APK build run 50072895052: success; debug APK build and upload steps succeeded.
+  - Worker self-test run 50072895212: success; Worker conversation tests and the separate deployed live Worker health-check step succeeded. This live health step checks the currently deployed endpoint; it does not deploy or prove that PR code is live.
+  - Validation run 50072895107: success; JavaScript syntax, dataset/evaluation checks, PyTorch smoke tests, one-step train/resume smoke test, tokenizer/module compilation, web-file checks, and Android manifest validation all succeeded.
+- These are GitHub Actions results for the PR merge commit, not local tests run in this chat. No manual device test, fresh end-to-end login/chat/news verification, or production rate-limiter binding verification was performed.
+- No branch update, code edit, merge, deployment, release, secret/configuration change, or deletion was performed in this session. Main advanced by two docs-only commits after the prior branch sync; do not silently update branch again without renewed explicit approval.
+- Next: inspect the exact two docs-only commits and PR diff for any latent merge/review concerns; then request separate explicit approval if another branch sync is necessary. Keep PR #266 Draft and unmerged; PR #262 own-model prototype remains preserved.
