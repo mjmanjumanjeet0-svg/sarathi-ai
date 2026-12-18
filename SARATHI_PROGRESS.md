@@ -468,3 +468,17 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Tests: existing GitHub Actions run #386 inspected; SUCCESS. No real-corpus training, independent model evaluation, live production login/chat/news test, or Android device test was run.
 - Next exact action: continue reviewing the training gate's edge cases and prepare a rights-cleared pilot corpus plus a separate human-reviewed held-out evaluation set. Keep PR #267 Draft/unmerged pending review; PR #262 and #266 also remain unmerged. No merge/deployment without explicit owner approval.
 - Owner approval required: merge, production deployment, release, deletion, or branch synchronization/rewrite.
+
+### Session: 2026-12-18 (resume provenance continuity hardening)
+- Re-read this register from main before work; starting blob SHA: 7c29c8c0661899e3b7a6e3b2987e27c2b0cf7f7b.
+- Reviewed the latest Draft PR #267 (fix/enforce-training-provenance-gate) after its prior CI run #386 passed. PR remains open, Draft, unmerged; base is feat/sarathi-from-scratch-model; current head is ab22370add3df8bb01650c1bb155afa2335acb24; GitHub reports mergeable=true / clean.
+- Found a reproducibility gap in normal training resume: the trainer checked the training corpus hash, but did not require the training manifest, validation corpus, and validation manifest to match the checkpoint. A changed approval/source declaration or changed held-out validation input could therefore be substituted during resume without being detected.
+- Implemented on the same isolated PR #267 branch:
+  - train.py: normal resume now checks SHA-256 fingerprints for the training manifest, validation corpus, and validation manifest in addition to the existing training-corpus and smoke-mode checks. Any mismatch stops resume before further training.
+  - test_smoke.py: added three negative resume tests for changed training manifest, changed validation corpus, and changed validation manifest.
+  - README.md: documents that normal resume must use the exact approved training and validation inputs recorded by the checkpoint.
+- Commits created on the isolated branch: 01886226d513285f5893cf6b19dae193410d6cf3 (trainer guard), 602963ddc72d556e574999d72d54f020015afdb1 (negative tests), ab22370add3df8bb01650c1bb155afa2335acb24 (documentation).
+- Re-fetched all three changed files from the branch and verified the guard, all three tests, and README wording are present. GitHub Actions check run 155285916013 / run 50338913140 was queued at the last check; the new tests are NOT YET VERIFIED. Do not claim this hardening passes until that run completes and logs are inspected.
+- No local test run was available in this session. No main application, Worker, Android, production settings, secrets, deployment, release, PR merge, branch synchronization, or deletion was performed.
+- Next exact action: poll check run 155285916013 / workflow run 50338913140, inspect full smoke-test log, fix any failure only on this isolated branch, then review the complete PR diff. Keep PR #267 Draft/unmerged. Real rights-cleared data, model quality evaluation, production login/chat/news, and Android device checks remain outstanding.
+- Owner approval required: merge, production deployment, release, deletion, or branch synchronization/rewrite.
