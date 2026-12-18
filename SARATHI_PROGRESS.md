@@ -373,3 +373,17 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Tests: no new tests executed; this was a source audit only.
 - Next exact action: implement and test an enforced manifest/provenance gate for non-smoke training, while retaining an explicit clearly-labeled synthetic smoke-test mode for CI. Then run the full model test suite and fresh CI on a suitably reconciled branch. Keep PR #262 Draft/unmerged.
 - Owner approval required: branch synchronization/rewrite, merge, production deployment, release, or deletion.
+
+
+### Session: 2026-12-18 (training-path and branch-state follow-up)
+- Goal: Continue the model-data gate audit by checking the smoke-test workflow and all direct training invocations, then refresh PR safety state.
+- Register fetched first from main; starting blob SHA: 7cbeb28b01087afbdf6a76cd91198110a8c342cf.
+- Additional files inspected on feat/sarathi-from-scratch-model: .github/workflows/sarathi-from-scratch.yml, test_smoke.py, train.py, validate_corpus.py, validate_source_ledger.py, README.md.
+- Confirmed nuance: validate_corpus.py does enforce review_status='approved', named reviewer, and a non-placeholder permission reference when it is explicitly run. The CI smoke test runs this validator as a separate check, but its earlier tiny model training/resume invocations call train.py directly with sample_data.txt and no manifest. This is a synthetic smoke fixture, not a real corpus. More importantly, ordinary train.py also accepts arbitrary --data without requiring the validator, so the documented check is not enforced by the trainer itself.
+- The model workflow only invokes test_smoke.py; the smoke suite checks validators, training/generation, resume, BPE, and data/evaluation utilities. This is useful automated engineering coverage, not real corpus review or language-quality evidence.
+- Refreshed GitHub state: PR #262 remains open, Draft, unmerged; head f58ade51c2a5494c447ee6083f7a425a1ab6d057; raw REST reports mergeable=false / dirty. Compare main...feat/sarathi-from-scratch-model is diverged, 213 ahead / 382 behind, merge base 17de97d14ec5f64abfe5f86179b73d1ca2040061. Do not sync or merge casually.
+- PR #266 remains open, Draft, unmerged; head 942f90506244e5c6af2bae03b37967a1d38f110b; raw REST reports mergeable=true / clean. This does not grant merge/deployment approval; production rate-limiter binding and real app login/chat/news tests remain outstanding.
+- Changes made: progress register only. No model/app source, feature branch, PR state, Worker settings, secrets, deployment, release, or file deletion changed.
+- Tests: no new CI or local tests run; this was source/workflow/metadata inspection only.
+- Next exact action: design a backward-compatible explicit smoke-fixture mode plus mandatory provenance-manifest validation for normal training, add negative tests proving unapproved/missing manifests block training, and adjust smoke-test invocations/docs. Implement only in an isolated review branch after confirming the branch strategy; keep PR #262 Draft/unmerged.
+- Owner approval required: branch synchronization/rewrite, merge, production deployment, release, or deletion.
