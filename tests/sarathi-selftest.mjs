@@ -2596,3 +2596,317 @@ assert.ok(source.includes("newsCrossCheckDiagnostics: newsCrossCheckDiagnostics 
   "empty strict-news responses must expose cross-check diagnostics at the top level");
 assert.ok(appSource.includes("data.newsExecutionDiagnostics.crossCheckDiagnostics"),
   "UI must flatten preserved cross-check diagnostics from empty-result responses");
+
+
+// Security regression: rate limiting must fail closed when the binding is
+// missing or unavailable, and each protected endpoint must return HTTP 503.
+assert.match(source, /if \(!env\.SARATHI_RATE_LIMITER\) return "unavailable";/);
+assert.match(source, /catch \{\s*return "unavailable";\s*\}/);
+assert.match(source, /loginRateLimit === "unavailable"/);
+assert.match(source, /chatRateLimit === "unavailable"/);
+assert.match(source, /repairRateLimit === "unavailable"/);
+assert.match(source, /सुरक्षा जाँच अभी उपलब्ध नहीं है/);
+
+// Repair requests must consume the limiter before body parsing and token checks,
+// so malformed requests and invalid credentials cannot bypass the attempt limit.
+const repairRateLimitPosition = source.indexOf('const repairRateLimit = await isRateLimited(request, env, "repair-proposal");');
+const repairBodyParsePosition = source.indexOf("const MAX_REPAIR_BODY_BYTES = 12000;");
+const repairTokenPosition = source.indexOf('const supplied = request.headers.get("Authorization") || "";');
+assert.ok(repairRateLimitPosition >= 0 &&
+  repairRateLimitPosition < repairBodyParsePosition &&
+  repairRateLimitPosition < repairTokenPosition,
+  "repair rate limiting must run before reading the request body or checking the token");
+assert.ok(repairTokenPosition >= 0 && repairTokenPosition < repairBodyParsePosition,
+  "repair token must be checked before parsing attacker-controlled JSON");
+
+
+// Runtime HTTP regression tests: execute the actual Worker handler with mocked
+// Cloudflare bindings. These tests do not contact or modify the production Worker.
+const { default: sarathiWorker } = await import("../worker.js");
+async function callWorker(path, env, { authorization, body = "{}" } = {}) {
+  const headers = new Headers({
+    "Content-Type": "application/json",
+    "CF-Connecting-IP": "198.51.100.25"
+  });
+  if (authorization) headers.set("Authorization", authorization);
+  return sarathiWorker.fetch(new Request("https://unit.test" + path, {
+    method: "POST",
+    headers,
+    body
+  }), env);
+}
+
+const missingLimiterResponse = await callWorker("/api/login", {}, { body: "{}" });
+assert.equal(missingLimiterResponse.status, 503,
+  "login must fail closed with HTTP 503 when the rate-limit binding is missing");
+
+const throwingLimiterResponse = await callWorker("/api/login", {
+  SARATHI_RATE_LIMITER: { limit: async () => { throw new Error("mock limiter unavailable"); } }
+}, { body: "{}" });
+assert.equal(throwingLimiterResponse.status, 503,
+  "login must fail closed with HTTP 503 when the rate limiter throws");
+
+const repairSecret = "r".repeat(40);
+const repairEnv = {
+  SARATHI_REPAIR_ENABLED: "true",
+  SARATHI_REPAIR_TOKEN: repairSecret,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: true }) }
+};
+
+const repairMissingLimiterResponse = await callWorker("/api/repair/proposal", {
+  SARATHI_REPAIR_ENABLED: "true",
+  SARATHI_REPAIR_TOKEN: repairSecret
+});
+assert.equal(repairMissingLimiterResponse.status, 503,
+  "repair proposals must fail closed with HTTP 503 when the rate-limit binding is missing");
+
+const repairUnavailableLimiterResponse = await callWorker("/api/repair/proposal", {
+  ...repairEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => { throw new Error("mock limiter unavailable"); } }
+});
+assert.equal(repairUnavailableLimiterResponse.status, 503,
+  "repair proposals must fail closed with HTTP 503 when the rate limiter throws");
+
+const repairMalformedLimiterResponse = await callWorker("/api/repair/proposal", {
+  ...repairEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => ({}) }
+});
+assert.equal(repairMalformedLimiterResponse.status, 503,
+  "repair proposals must fail closed with HTTP 503 when the rate limiter returns an invalid result");
+const invalidTokenResponse = await callWorker("/api/repair/proposal", repairEnv, {
+  authorization: "Bearer " + "x".repeat(repairSecret.length),
+  body: "this is deliberately not JSON"
+});
+assert.equal(invalidTokenResponse.status, 401,
+  "invalid repair credentials must be rejected before malformed JSON is parsed");
+
+let repairAttempts = 0;
+const countedRepairEnv = {
+  ...repairEnv,
+  SARATHI_RATE_LIMITER: {
+    limit: async () => ({ success: ++repairAttempts <= 10 })
+  }
+};
+for (let attempt = 1; attempt <= 10; attempt++) {
+  const response = await callWorker("/api/repair/proposal", countedRepairEnv, {
+    authorization: "Bearer " + "x".repeat(repairSecret.length),
+    body: "not JSON"
+  });
+  assert.equal(response.status, 401, "invalid-token attempt " + attempt + " should return 401");
+}
+const limitedRepairResponse = await callWorker("/api/repair/proposal", countedRepairEnv, {
+  authorization: "Bearer " + "x".repeat(repairSecret.length),
+  body: "not JSON"
+});
+assert.equal(limitedRepairResponse.status, 429,
+  "the request after ten allowed repair attempts must return HTTP 429");
+assert.equal(repairAttempts, 11, "every invalid-token attempt must consume one limiter check");
+
+const oversizedRepairResponse = await callWorker("/api/repair/proposal", repairEnv, {
+  authorization: "Bearer " + repairSecret,
+  body: JSON.stringify({ details: "x".repeat(12050) })
+});
+assert.equal(oversizedRepairResponse.status, 413,
+  "authenticated repair requests larger than 12 KB must return HTTP 413");
+
+const disabledRepairResponse = await callWorker("/api/repair/proposal", {
+  SARATHI_REPAIR_ENABLED: "false"
+});
+assert.equal(disabledRepairResponse.status, 503,
+  "repair proposals must remain unavailable while the feature flag is disabled");
+
+console.log("WORKER SECURITY HTTP TESTS: PASS");
+
+
+// Chat endpoint runtime checks use a session issued by the actual login handler.
+// A normal AI-bound prompt is used so deterministic local-answer shortcuts do not apply.
+const loginPasswordForTest = "test-login-password-with-sufficient-length";
+const loginEnvForChatTest = {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: true }) }
+};
+const loginResponseForChatTest = await callWorker("/api/login", loginEnvForChatTest, {
+  body: JSON.stringify({ password: loginPasswordForTest })
+});
+assert.equal(loginResponseForChatTest.status, 200, "test login should issue a session");
+const loginDataForChatTest = await loginResponseForChatTest.json();
+assert.equal(loginDataForChatTest.success, true, "test login response should be successful");
+assert.ok(loginDataForChatTest.token, "test login should return a signed session token");
+
+const chatRequestOptions = {
+  authorization: "Bearer " + loginDataForChatTest.token,
+  body: JSON.stringify({ messages: [{ role: "user", content: "Explain photosynthesis in simple terms." }] })
+};
+const chatBaseEnv = {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  GROQ_API_KEY: "test-key-not-used-because-limiter-blocks-first"
+};
+const chatMissingLimiterResponse = await callWorker("/api/chat", chatBaseEnv, chatRequestOptions);
+assert.equal(chatMissingLimiterResponse.status, 503,
+  "AI-bound chat must fail closed when the rate-limit binding is missing");
+
+const chatUnavailableLimiterResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => { throw new Error("mock limiter unavailable"); } }
+}, chatRequestOptions);
+assert.equal(chatUnavailableLimiterResponse.status, 503,
+  "AI-bound chat must fail closed when the rate limiter throws");
+
+const chatLimitedResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: false }) }
+}, chatRequestOptions);
+assert.equal(chatLimitedResponse.status, 429,
+  "AI-bound chat must return HTTP 429 when the rate limiter denies the request");
+
+// Deterministic local replies must be rate-limited too, not only AI-bound prompts.
+let localChatLimiterCalls = 0;
+const localShortcutResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: {
+    limit: async () => { localChatLimiterCalls++; return { success: true }; }
+  }
+}, {
+  authorization: chatRequestOptions.authorization,
+  body: JSON.stringify({ messages: [{ role: "user", content: "तुम कौन हो?" }] })
+});
+assert.equal(localShortcutResponse.status, 200,
+  "authenticated local identity shortcut should still return its local answer");
+assert.equal(localChatLimiterCalls, 1,
+  "local identity shortcuts must consume exactly one chat rate-limit check");
+
+const blockedLocalShortcutResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: false }) }
+}, {
+  authorization: chatRequestOptions.authorization,
+  body: JSON.stringify({ messages: [{ role: "user", content: "तुम कौन हो?" }] })
+});
+assert.equal(blockedLocalShortcutResponse.status, 429,
+  "local identity shortcuts must be rejected when the chat rate limit is exceeded");
+
+
+// Login rate limiting must happen before attacker-controlled JSON parsing.
+let loginLimiterCalls = 0;
+const loginPreparseEnv = {
+  SARATHI_LOGIN_PASSWORD: "test-login-password-with-sufficient-length",
+  SARATHI_RATE_LIMITER: {
+    limit: async () => { loginLimiterCalls++; return { success: true }; }
+  }
+};
+const malformedLoginResponse = await callWorker("/api/login", loginPreparseEnv, {
+  body: "{malformed"
+});
+assert.equal(malformedLoginResponse.status, 400,
+  "malformed login JSON should be rejected after rate-limit accounting");
+assert.equal(loginLimiterCalls, 1,
+  "malformed login requests must consume a rate-limit check before body parsing");
+
+const blockedMalformedLoginResponse = await callWorker("/api/login", {
+  SARATHI_LOGIN_PASSWORD: loginPreparseEnv.SARATHI_LOGIN_PASSWORD,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: false }) }
+}, { body: "{malformed" });
+assert.equal(blockedMalformedLoginResponse.status, 429,
+  "rate-limited malformed login requests must be rejected before JSON parsing");
+
+
+// Chat authentication must reject unauthenticated requests before JSON parsing.
+const unauthenticatedMalformedChatResponse = await callWorker("/api/chat", {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  GROQ_API_KEY: "test-key-not-used"
+}, { body: "{malformed" });
+assert.equal(unauthenticatedMalformedChatResponse.status, 401,
+  "chat must reject unauthenticated requests before parsing malformed JSON");
+
+let authenticatedMalformedChatLimiterCalls = 0;
+const authenticatedMalformedChatResponse = await callWorker("/api/chat", {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  GROQ_API_KEY: "test-key-not-used",
+  SARATHI_RATE_LIMITER: {
+    limit: async () => { authenticatedMalformedChatLimiterCalls++; return { success: true }; }
+  }
+}, { authorization: "Bearer " + loginDataForChatTest.token, body: "{malformed" });
+assert.equal(authenticatedMalformedChatResponse.status, 400,
+  "authenticated chat must parse malformed JSON only after session verification and rate-limit accounting");
+assert.equal(authenticatedMalformedChatLimiterCalls, 1,
+  "authenticated malformed chat requests must consume exactly one rate-limit check before parsing");
+
+
+// Login and chat JSON bodies are streamed with strict byte ceilings.
+let oversizedLoginLimiterCalls = 0;
+const oversizedLoginResponse = await callWorker("/api/login", {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  SARATHI_RATE_LIMITER: {
+    limit: async () => { oversizedLoginLimiterCalls++; return { success: true }; }
+  }
+}, { body: JSON.stringify({ password: "x".repeat(4100) }) });
+assert.equal(oversizedLoginResponse.status, 413,
+  "login JSON larger than 4 KB must return HTTP 413");
+assert.equal(oversizedLoginLimiterCalls, 1,
+  "oversized login attempts must be rate-limited before body rejection");
+
+const oversizedChatResponse = await callWorker("/api/chat", {
+  SARATHI_LOGIN_PASSWORD: loginPasswordForTest,
+  GROQ_API_KEY: "test-key-not-used",
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: true }) }
+}, {
+  authorization: "Bearer " + loginDataForChatTest.token,
+  body: JSON.stringify({ messages: [{ role: "user", content: "x".repeat(132000) }] })
+});
+assert.equal(oversizedChatResponse.status, 413,
+  "authenticated chat JSON larger than 128 KB must return HTTP 413");
+
+
+// Session-token regression tests: expired and modified signatures must never
+// reach chat processing, even when the request body is otherwise valid.
+const validTokenParts = loginDataForChatTest.token.split(".");
+assert.equal(validTokenParts.length, 2, "issued session token must contain payload and signature");
+const tamperedSessionToken = validTokenParts[0] + "." + validTokenParts[1] + "A";
+const tamperedSessionResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: true }) }
+}, {
+  authorization: "Bearer " + tamperedSessionToken,
+  body: chatRequestOptions.body
+});
+assert.equal(tamperedSessionResponse.status, 401,
+  "chat must reject a session token whose signature has been modified");
+
+// Sign an already-expired payload with the test password so this exercises
+// expiry validation rather than merely testing an invalid signature.
+function testBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+async function createTestSignedToken(payload, password) {
+  const encodedPayload = testBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(encodedPayload)
+  );
+  return encodedPayload + "." + testBase64Url(new Uint8Array(signature));
+}
+const expiredSessionToken = await createTestSignedToken({
+  iat: Math.floor(Date.now() / 1000) - 7200,
+  exp: Math.floor(Date.now() / 1000) - 3600
+}, loginPasswordForTest);
+const expiredSessionResponse = await callWorker("/api/chat", {
+  ...chatBaseEnv,
+  SARATHI_RATE_LIMITER: { limit: async () => ({ success: true }) }
+}, {
+  authorization: "Bearer " + expiredSessionToken,
+  body: chatRequestOptions.body
+});
+assert.equal(expiredSessionResponse.status, 401,
+  "chat must reject a correctly signed but expired session token");
+
+console.log("SESSION TOKEN SECURITY TESTS: PASS");

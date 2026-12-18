@@ -106,17 +106,19 @@ async function verifyToken(token, password) {
 }
 
 async function isRateLimited(request, env, action) {
-  if (!env.SARATHI_RATE_LIMITER) return false;
+  // Fail closed: missing or unavailable rate limiting must never bypass
+  // protection on login, chat, or repair-proposal endpoints.
+  if (!env.SARATHI_RATE_LIMITER) return "unavailable";
 
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const key = `${action}:${ip}`;
 
   try {
     const result = await env.SARATHI_RATE_LIMITER.limit({ key });
-    return !result.success;
+    if (!result || typeof result.success !== "boolean") return "unavailable";
+    return result.success ? false : true;
   } catch {
-    // If the limiter fails, do not accidentally lock out the user.
-    return false;
+    return "unavailable";
   }
 }
 
@@ -4475,6 +4477,87 @@ export default {
       return jsonResponse({ success: false, error: "API रास्ता उपलब्ध नहीं है।" }, 404);
     }
 
+    if (url.pathname === "/api/repair/proposal") {
+      // Reject disabled or abusive requests before reading attacker-controlled data.
+      if (env.SARATHI_REPAIR_ENABLED !== "true") {
+        return jsonResponse({ success: false, error: "AI सुधार प्रस्ताव सुविधा अभी बंद है।" }, 503);
+      }
+      const repairRateLimit = await isRateLimited(request, env, "repair-proposal");
+      if (repairRateLimit === "unavailable") {
+        return jsonResponse({ success: false, error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।" }, 503);
+      }
+      if (repairRateLimit) {
+        return jsonResponse({ success: false, error: "सुधार प्रस्ताव की सीमा पूरी हुई। बाद में प्रयास करें।" }, 429);
+      }
+
+      // Count every attempt, including invalid-token and malformed-body requests,
+      // before parsing the body or checking credentials.
+      const expected = typeof env.SARATHI_REPAIR_TOKEN === "string" ? env.SARATHI_REPAIR_TOKEN : "";
+      const supplied = request.headers.get("Authorization") || "";
+      const provided = supplied.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+      if (expected.length < 32 || provided.length !== expected.length) {
+        return jsonResponse({ success: false, error: "अनुमति नहीं है।" }, 401);
+      }
+      let secretDifference = 0;
+      for (let i = 0; i < expected.length; i++) secretDifference |= expected.charCodeAt(i) ^ provided.charCodeAt(i);
+      if (secretDifference !== 0) {
+        return jsonResponse({ success: false, error: "अनुमति नहीं है।" }, 401);
+      }
+    }
+
+    if (url.pathname === "/api/login") {
+      const loginRateLimit = await isRateLimited(request, env, "login");
+      if (loginRateLimit === "unavailable") {
+        return jsonResponse({ success: false, error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।" }, 503);
+      }
+      if (loginRateLimit) {
+        return jsonResponse({ success: false, error: "बहुत बार कोशिश हुई। थोड़ी देर बाद प्रयास करो।" }, 429);
+      }
+    }
+
+    // Media endpoints are disabled in zero-cost mode and do not need body parsing.
+    if (url.pathname === "/api/media/image" || url.pathname === "/api/media/understand") {
+      return jsonResponse({
+        success: false,
+        zeroCostMode: true,
+        error: "AI फोटो बनाना और फोटो/वीडियो समझना फिलहाल बंद है। यह लॉगिन की समस्या नहीं है।"
+      }, 503);
+    }
+
+    // Verify the signed chat session before reading attacker-controlled JSON.
+    if (url.pathname === "/api/chat") {
+      requestStage = "authentication";
+      if (!env.SARATHI_LOGIN_PASSWORD) {
+        return jsonResponse({ success: false, error: "लॉगिन Secret सेट नहीं है।" }, 500);
+      }
+      const authorization = request.headers.get("Authorization") || "";
+      const bearer = authorization.match(/^Bearer\s+(.+)$/i);
+      if (!bearer || !(await verifyToken(bearer[1], env.SARATHI_LOGIN_PASSWORD))) {
+        return jsonResponse({
+          success: false,
+          error: "लॉगिन सत्र समाप्त या अमान्य है। कृपया दोबारा लॉगिन करें।"
+        }, 401);
+      }
+
+      // Apply the chat limit to every authenticated chat request, including
+      // deterministic local replies, before parsing the request body.
+      const chatRateLimit = await isRateLimited(request, env, "chat");
+      if (chatRateLimit === "unavailable") {
+        return jsonResponse({
+          success: false,
+          zeroCostMode: true,
+          error: "सुरक्षा जाँच अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।"
+        }, 503);
+      }
+      if (chatRateLimit) {
+        return jsonResponse({
+          success: false,
+          zeroCostMode: true,
+          error: "सारथी की उपयोग सीमा अभी पूरी हुई है। लगभग एक मिनट बाद फिर प्रयास करें।"
+        }, 429);
+      }
+    }
+
     let body;
     if (url.pathname === "/api/repair/proposal") {
       // Content-Length is only an early rejection hint. Enforce the actual byte
@@ -4516,6 +4599,43 @@ export default {
       } finally {
         reader.releaseLock();
       }
+    } else if (url.pathname === "/api/login" || url.pathname === "/api/chat") {
+      // Bound untrusted JSON bodies before buffering/parsing them.
+      // Login payloads need only a password; chat history gets a larger bounded allowance.
+      const MAX_JSON_BODY_BYTES = url.pathname === "/api/login" ? 4096 : 131072;
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > MAX_JSON_BODY_BYTES) {
+        return jsonResponse({ success: false, error: "अनुरोध बहुत बड़ा है।" }, 413);
+      }
+      if (!request.body) {
+        return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
+      }
+      const reader = request.body.getReader();
+      const chunks = [];
+      let totalBytes = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_JSON_BODY_BYTES) {
+            await reader.cancel("JSON request body too large");
+            return jsonResponse({ success: false, error: "अनुरोध बहुत बड़ा है।" }, 413);
+          }
+          chunks.push(value);
+        }
+        const bytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      } catch {
+        return jsonResponse({ success: false, error: "अनुरोध सही नहीं है।" }, 400);
+      } finally {
+        reader.releaseLock();
+      }
     } else {
       try {
         body = await request.json();
@@ -4525,25 +4645,8 @@ export default {
     }
 
     if (url.pathname === "/api/repair/proposal") {
-      // Proposal-only repair endpoint: disabled until explicitly enabled and separately
-      // authenticated. It never writes files, opens PRs, merges, or deploys code.
-      if (env.SARATHI_REPAIR_ENABLED !== "true") {
-        return jsonResponse({ success: false, error: "AI सुधार प्रस्ताव सुविधा अभी बंद है।" }, 503);
-      }
-      const expected = typeof env.SARATHI_REPAIR_TOKEN === "string" ? env.SARATHI_REPAIR_TOKEN : "";
-      const supplied = request.headers.get("Authorization") || "";
-      const provided = supplied.match(/^Bearer\s+(.+)$/i)?.[1] || "";
-      if (expected.length < 32 || provided.length !== expected.length) {
-        return jsonResponse({ success: false, error: "अनुमति नहीं है।" }, 401);
-      }
-      let secretDifference = 0;
-      for (let i = 0; i < expected.length; i++) secretDifference |= expected.charCodeAt(i) ^ provided.charCodeAt(i);
-      if (secretDifference !== 0) {
-        return jsonResponse({ success: false, error: "अनुमति नहीं है।" }, 401);
-      }
-      if (await isRateLimited(request, env, "repair-proposal")) {
-        return jsonResponse({ success: false, error: "सुधार प्रस्ताव की सीमा पूरी हुई। बाद में प्रयास करें।" }, 429);
-      }
+      // Proposal-only endpoint: authenticated and rate-limited before body parsing.
+      // It never writes files, opens PRs, merges, or deploys code.
       if (!env.GROQ_API_KEY) {
         return jsonResponse({ success: false, error: "AI सेवा का Secret उपलब्ध नहीं है।" }, 503);
       }
@@ -4627,10 +4730,6 @@ export default {
     }
 
     if (url.pathname === "/api/login") {
-      if (await isRateLimited(request, env, "login")) {
-        return jsonResponse({ success: false, error: "बहुत बार कोशिश हुई। थोड़ी देर बाद प्रयास करो।" }, 429);
-      }
-
       if (!env.SARATHI_LOGIN_PASSWORD) {
         return jsonResponse({ success: false, error: "लॉगिन Secret सेट नहीं है।" }, 500);
       }
@@ -4654,33 +4753,6 @@ export default {
         token,
         expiresIn: SESSION_SECONDS,
       });
-    }
-
-    // ZERO-COST MODE: media generation/understanding are deliberately disabled.
-    // Return the true feature status before authentication so the UI never
-    // mislabels this as an expired login session.
-    if (url.pathname === "/api/media/image" || url.pathname === "/api/media/understand") {
-      return jsonResponse({
-        success: false,
-        zeroCostMode: true,
-        error: "AI फोटो बनाना और फोटो/वीडियो समझना फिलहाल बंद है। यह लॉगिन की समस्या नहीं है।"
-      }, 503);
-    }
-
-    requestStage = "authentication";
-    // Protect chat requests with the signed 12-hour login token.
-    // The media endpoints above intentionally return their disabled status before auth.
-    if (!env.SARATHI_LOGIN_PASSWORD) {
-      return jsonResponse({ success: false, error: "लॉगिन Secret सेट नहीं है।" }, 500);
-    }
-
-    const authorization = request.headers.get("Authorization") || "";
-    const bearer = authorization.match(/^Bearer\s+(.+)$/i);
-    if (!bearer || !(await verifyToken(bearer[1], env.SARATHI_LOGIN_PASSWORD))) {
-      return jsonResponse({
-        success: false,
-        error: "लॉगिन सत्र समाप्त या अमान्य है। कृपया दोबारा लॉगिन करें।"
-      }, 401);
     }
 
     requestStage = "chat-input";
@@ -4924,14 +4996,7 @@ export default {
       return jsonResponse({ success: false, error: "AI सेवा का Secret उपलब्ध नहीं है।" }, 500);
     }
 
-    // Apply the per-minute chat limit only to requests that actually need AI.
-    if (await isRateLimited(request, env, "chat")) {
-      return jsonResponse({
-        success: false,
-        zeroCostMode: true,
-        error: "सारथी की उपयोग सीमा अभी पूरी हुई है। लगभग एक मिनट बाद फिर प्रयास करें।"
-      }, 429);
-    }
+    // Chat rate limiting already ran immediately after session authentication.
 
     // General news-audit requests must not fall through to a generic model answer.
     // Extract only URLs actually present in prior assistant messages and clearly
