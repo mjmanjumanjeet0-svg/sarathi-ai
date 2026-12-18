@@ -456,3 +456,15 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Cloudflare Workers build check for this head is also in_progress (check run 155275742630). This is a PR preview build only; it does not authorize or indicate a production deployment.
 - PR #267 remains open, Draft, unmerged; head 4de8735784c149e68a0adb0c245f8b181bc64028. Latest PR metadata reports mergeable=true.
 - Register re-read before this update; starting blob SHA: 37019eab4be2ff90988e1df47db2085169551173. Await run #386 and inspect logs before claiming the BPE resume correction works.
+
+
+### Session: 2026-12-18 (training provenance gate CI passed)
+- Re-read the register from main before continuing; starting blob SHA: d053b3512cac8651129f0bfaa69ad54ae470cdae.
+- Refreshed PR #267: open, Draft, unmerged; base `feat/sarathi-from-scratch-model`, head `4de8735784c149e68a0adb0c245f8b181bc64028`; GitHub reports mergeable=true. PR #262 remains a separate prerequisite/base branch and is still Draft/unmerged.
+- CI run #386 (ID 50335959710), job 155275687220, completed with conclusion SUCCESS on the PR merge ref `32b7590f423dab9b7e62005baaea6b85c74a1319`, which merges head 4de8735 into base f58ade5. All five job steps passed, including CPU PyTorch installation and `python docs/sarathi-from-scratch/test_smoke.py`; log ends `Sarathi from-scratch smoke test passed.` This verifies the synthetic automated suite only. It does not establish rights for any real corpus, language quality, or useful model capability. PyTorch emitted a non-fatal warning that NumPy was not installed.
+- Cloudflare bot comment confirms a Worker PR preview deployment for commit 4de8735 at `https://d125c83e-sarathi-ai.mjmanjumanjeet0.workers.dev`. This is an isolated preview, not the production Worker deployment. No production deployment was made.
+- Reviewed PR metadata and diff summary: only `train.py`, `test_smoke.py`, and the model README are changed. The training entry point now requires provenance manifests for normal training, requires a separate validation manifest when validation data is supplied, restricts manifest bypass to the repository fixture, records manifest hashes, and checks corpus fingerprint/smoke-mode consistency on resume. Synthetic test manifest is explicitly labelled as CI-only and not a human review.
+- Changes made in this session: progress register only. No application source, model branch, PR state, Worker settings, secrets, production deployment, release, or deletion changed.
+- Tests: existing GitHub Actions run #386 inspected; SUCCESS. No real-corpus training, independent model evaluation, live production login/chat/news test, or Android device test was run.
+- Next exact action: continue reviewing the training gate's edge cases and prepare a rights-cleared pilot corpus plus a separate human-reviewed held-out evaluation set. Keep PR #267 Draft/unmerged pending review; PR #262 and #266 also remain unmerged. No merge/deployment without explicit owner approval.
+- Owner approval required: merge, production deployment, release, deletion, or branch synchronization/rewrite.
