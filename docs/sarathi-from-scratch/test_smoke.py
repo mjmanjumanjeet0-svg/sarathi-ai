@@ -128,7 +128,7 @@ def main() -> None:
             "language": "Hindi",
             "language_id": "hi",
             "review_status": "approved",
-            "reviewer": "Sarathi smoke-test reviewer",
+            "reviewer": "CI synthetic fixture only; not a human review",
             "permission_reference": "Project-authored fixture; no third-party source",
         }
         pending_manifest = Path(temp) / "pending_manifest.json"
