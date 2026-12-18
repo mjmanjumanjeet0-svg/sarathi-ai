@@ -185,6 +185,19 @@ def main() -> None:
             raise SystemExit("Cannot resume: training corpus fingerprint changed.")
         if saved_metadata.get("smoke_test_only", False) != args.smoke_test_only:
             raise SystemExit("Cannot resume: smoke-test and normal-training checkpoints cannot be mixed.")
+        if not args.smoke_test_only:
+            current_provenance = {
+                "training_manifest_sha256": sha256_file(manifest_path),
+                "validation_data_sha256": sha256_file(validation_path) if validation_path else None,
+                "validation_manifest_sha256": sha256_file(validation_manifest_path) if validation_manifest_path else None,
+            }
+            for field, current_fingerprint in current_provenance.items():
+                if saved_metadata.get(field) != current_fingerprint:
+                    label = field.replace("_sha256", "").replace("_", " ")
+                    raise SystemExit(
+                        f"Cannot resume: {label} fingerprint changed; "
+                        "continue with the exact approved training and validation inputs."
+                    )
         if (saved.get("vocab") != vocab or saved.get("config") != config
                 or saved.get("tokenizer_type", "word") != args.tokenizer
                 or saved.get("tokenizer_data") != tokenizer_data):
