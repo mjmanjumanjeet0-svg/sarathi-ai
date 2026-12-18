@@ -436,7 +436,7 @@ def main() -> None:
             [
                 sys.executable, str(ROOT / "train.py"),
                 "--data", str(ROOT / "sample_data.txt"),
-                "--validation-data", str(heldout),
+                "--smoke-test-only",
                 "--steps", "3", "--batch-size", "2", "--seq-len", "16",
                 "--tokenizer", "bpe", "--bpe-vocab-size", "256",
                 "--checkpoint", str(bpe_checkpoint), "--resume",
@@ -448,7 +448,7 @@ def main() -> None:
         mismatched_resume = subprocess.run(
             [
                 sys.executable, str(ROOT / "train.py"),
-                "--data", str(ROOT / "sample_data.txt"),
+                "--data", str(ROOT / "sample_data.txt"), "--smoke-test-only",
                 "--steps", "4", "--batch-size", "2", "--seq-len", "16",
                 "--tokenizer", "word", "--checkpoint", str(bpe_checkpoint), "--resume",
             ],
