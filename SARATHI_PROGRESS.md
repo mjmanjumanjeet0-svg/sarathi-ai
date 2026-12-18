@@ -409,3 +409,16 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Created branch fix/enforce-training-provenance-gate from the exact reviewed PR #262 head f58ade51c2a5494c447ee6083f7a425a1ab6d057. This preserves PR #262 unchanged and avoids synchronizing its 383-commit divergence with main.
 - No files have been edited on the new branch yet. No tests run. No PR opened, no merge/deployment, and no production or app settings changed.
 - Next: implement mandatory training/validation manifests, an explicitly restricted sample-fixture smoke mode, negative tests, and documentation updates on this isolated branch; run the full smoke suite before opening any review PR.
+
+
+### Session: 2026-12-18 (training provenance gate implementation)
+- Read the register first from main; the previous verified blob was 2843f8ad21df7f09854721789634ce984bce32b3.
+- Implemented on isolated branch `fix/enforce-training-provenance-gate`, created from the exact PR #262 head. Existing PR #262 and its branch were not modified or synchronized.
+- Changed only three model prototype files:
+  - `docs/sarathi-from-scratch/train.py`: normal training requires `--manifest`; training and optional validation corpora are checked through `validate_corpus.py` before model training; validation data requires a separate `--validation-manifest`; smoke-only bypass accepts only the exact repository `sample_data.txt`; checkpoints record manifest hashes and smoke-only status; resume rejects a changed training corpus and mixing smoke/normal checkpoints.
+  - `docs/sarathi-from-scratch/test_smoke.py`: added rejection cases for missing, pending, malformed and placeholder-permission manifests; missing validation manifest; non-fixture smoke bypass; plus positive synthetic-fixture smoke/resume and approved-manifest plumbing test. The positive manifest is explicitly labelled a CI synthetic fixture, not a human rights review.
+  - `docs/sarathi-from-scratch/README.md`: updated normal training, validation, resume and smoke-test commands and documented the enforced gate.
+- Opened Draft PR #267: https://github.com/mjmanjumanjeet0-svg/sarathi-ai/pull/267. Its base is `feat/sarathi-from-scratch-model`, head is the isolated branch; compare reports it ahead 6 commits and 0 behind at the last compare before the final test-label commit. PR remains Draft and unmerged. Latest PR head after the final label commit: d820a9b589bc9e209dcf52f51a66c44fc16cf5be. No merge or deployment.
+- Verification limitations: GitHub reports PR #267 mergeable=true before the final test-label commit; latest commit's CI workflow runs and commit statuses were empty (no checks reported). Local clone/test execution was unavailable because this environment could not resolve github.com. Therefore tests are added but NOT RUN / NOT PASSED. Do not report this implementation as verified until CI or a local full smoke test actually runs.
+- No changes to main app, Worker, Android app, production settings, secrets, active deployments, or project deletion. No files deleted.
+- Next exact action: refresh PR #267 head and status, get CI to run or execute the complete smoke test in a network-enabled/local environment, fix any failures, and verify the final PR diff. Keep #267 Draft/unmerged until test results and review are complete. PR #262 and #266 remain separate and unmerged.
