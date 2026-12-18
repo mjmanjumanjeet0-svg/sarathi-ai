@@ -29,7 +29,7 @@ Create a provenance manifest using `data_manifest.example.json`, then run:
 python validate_corpus.py --data data.txt --manifest data_manifest.json --language-catalog multilingual_catalog.json
 ```
 
-The manifest records where the text came from, its exact license/permission reference, a human reviewer, and review status. Corpus validation now requires `review_status` to be `approved`, plus a named reviewer and permission reference, before the corpus is accepted. Keep the example manifest at `pending` until a human has checked the actual reuse terms and content. When using the multilingual catalog, provide a stable language ID such as `hi` for Hindi or `mai` for Maithili. The catalog check rejects unknown language IDs; it does not prove that the corpus is actually written in that language. The checker reports corpus size, line/token duplication, token diversity, whitespace, longest-line, and encoding indicators. These are diagnostics, not a quality certificate. A passing check does not itself establish that a license is legally sufficient; verify the source terms and permissions before training.
+The manifest records where the text came from, its exact license/permission reference, a human reviewer, and review status. Corpus validation now requires `review_status` to be `approved`, plus a named reviewer and permission reference, before the corpus is accepted. **This check is now enforced by `train.py` itself**: normal training and resume require `--manifest`; if `--validation-data` is supplied, its separate `--validation-manifest` is also mandatory and validated before training starts. A missing, malformed, pending, or incomplete manifest stops the run before model training. The manifest is hashed into checkpoint experiment metadata. Resume also rejects a changed training-corpus fingerprint or switching between smoke-only and normal-training checkpoints. The only bypass is `--smoke-test-only`, which accepts only this repository’s exact `sample_data.txt` fixture and is intended solely for CI smoke tests; it is not a general training option. Keep the example manifest at `pending` until a human has checked the actual reuse terms and content. When using the multilingual catalog, provide a stable language ID such as `hi` for Hindi or `mai` for Maithili. The catalog check rejects unknown language IDs; it does not prove that the corpus is actually written in that language. The checker reports corpus size, line/token duplication, token diversity, whitespace, longest-line, and encoding indicators. These are diagnostics, not a quality certificate. A passing check does not itself establish that a license is legally sufficient; verify the source terms and permissions before training.
 
 ## Track and validate data sources
 
@@ -55,13 +55,13 @@ The recorder defaults to `pending` and deliberately refuses to mark new records 
 Place UTF-8 training text in `data.txt` (more clean, licensed, high-quality text generally helps). The file should contain substantially more text than a few example sentences.
 
 ```bash
-python train.py --data data.txt --steps 1000
+python train.py --data data.txt --manifest data_manifest.json --steps 1000
 ```
 
 To train a fresh model with the optional BPE subword tokenizer instead of the default word tokenizer:
 
 ```bash
-python train.py --data data.txt --tokenizer bpe --bpe-vocab-size 512 --steps 1000
+python train.py --data data.txt --manifest data_manifest.json --tokenizer bpe --bpe-vocab-size 512 --steps 1000
 ```
 
 The BPE vocabulary and merge rules are stored in the checkpoint and reused by generation and evaluation. Resuming requires the same tokenizer mode, BPE vocabulary settings, training text, and model configuration. The default remains `--tokenizer word` so existing checkpoints and workflows continue to work. BPE changes the token IDs and model vocabulary, so a BPE model must be trained from scratch; do not reuse word-tokenizer weights with it.
@@ -69,7 +69,7 @@ The BPE vocabulary and merge rules are stored in the checkpoint and reused by ge
 For periodic validation during training, provide a **separate** UTF-8 file that is not present in the training corpus:
 
 ```bash
-python train.py --data train.txt --validation-data validation.txt --steps 1000 --eval-interval 100
+python train.py --data train.txt --manifest train_manifest.json --validation-data validation.txt --validation-manifest validation_manifest.json --steps 1000 --eval-interval 100
 ```
 
 The trainer reports `train_loss` and (when enabled) `val_loss` at the chosen interval. Keep validation text genuinely held out; do not copy passages from the training file into it. Validation loss measures next-token prediction on that file only—it is not a score for factual accuracy, reasoning, or general intelligence.
@@ -84,7 +84,7 @@ These metrics describe the current run only. When resuming, they describe the ne
 For a quick smoke test only:
 
 ```bash
-python train.py --data sample_data.txt --steps 20 --batch-size 4 --seq-len 32
+python train.py --data sample_data.txt --smoke-test-only --steps 20 --batch-size 4 --seq-len 32
 ```
 
 A checkpoint is written to `sarathi_tiny.pt`. It stores model weights, optimizer state, training step, vocabulary/configuration, random-number-generator state, experiment metadata, and metrics for the latest training run.
@@ -165,7 +165,7 @@ The report records each checkpoint's step, tokenizer, parameter count, vocabular
 To continue training from that checkpoint, keep the same training corpus, vocabulary, and sequence length, then set a larger **total target** step count:
 
 ```bash
-python train.py --data train.txt --validation-data validation.txt --steps 2000 --checkpoint sarathi_tiny.pt --resume
+python train.py --data train.txt --manifest train_manifest.json --validation-data validation.txt --validation-manifest validation_manifest.json --steps 2000 --checkpoint sarathi_tiny.pt --resume
 ```
 
 For example, if the checkpoint is at step 1000, `--steps 2000` performs the next 1000 steps. The resume option rejects a missing checkpoint, a changed vocabulary/configuration, or a target step count that is not greater than the saved step. Keep checkpoints private and load only files created by this project's own training script; PyTorch checkpoint loading is not safe for untrusted files. Resuming on different hardware may not be bit-for-bit identical.
