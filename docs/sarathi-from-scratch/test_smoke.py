@@ -160,6 +160,20 @@ def main() -> None:
             if "manifest" not in (rejected.stdout + rejected.stderr).lower() and "provenance" not in (rejected.stdout + rejected.stderr).lower():
                 raise AssertionError("Training gate failure was not clear for " + case_name)
 
+        missing_validation_manifest = subprocess.run(
+            [
+                sys.executable, str(ROOT / "train.py"),
+                "--data", str(ROOT / "sample_data.txt"),
+                "--manifest", str(pending_manifest),
+                "--validation-data", str(heldout),
+                "--steps", "1", "--batch-size", "1", "--seq-len", "8",
+                "--checkpoint", str(Path(temp) / "missing_validation_manifest.pt"),
+            ],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if missing_validation_manifest.returncode == 0 or "validation-manifest" not in (missing_validation_manifest.stdout + missing_validation_manifest.stderr):
+            raise AssertionError("Training did not require a separate validation manifest.")
+
         approved_manifest = Path(temp) / "approved_manifest.json"
         approved_manifest.write_text(json.dumps(valid_manifest), encoding="utf-8")
         normal_checkpoint = Path(temp) / "normal_training.pt"
