@@ -149,7 +149,6 @@ def main() -> None:
                 [
                     sys.executable, str(ROOT / "train.py"),
                     "--data", str(ROOT / "sample_data.txt"),
-                "--smoke-test-only",
                     *manifest_args,
                     "--steps", "1", "--batch-size", "1", "--seq-len", "8",
                     "--checkpoint", str(Path(temp) / ("must_not_train_" + str(len(case_name)) + ".pt")),
@@ -208,6 +207,7 @@ def main() -> None:
             [
                 sys.executable, str(ROOT / "train.py"),
                 "--data", str(ROOT / "sample_data.txt"),
+                "--smoke-test-only",
                 "--validation-data", str(heldout),
                 "--eval-interval", "2", "--steps", "5",
                 "--batch-size", "2", "--seq-len", "32",
