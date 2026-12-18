@@ -201,6 +201,53 @@ def main() -> None:
         if not normal_metadata.get("training_manifest_sha256") or not normal_metadata.get("validation_manifest_sha256"):
             raise AssertionError("Normal training checkpoint omitted provenance manifest fingerprints.")
 
+        # A resumed normal run must keep the exact reviewed manifests and validation corpus.
+        changed_training_manifest = Path(temp) / "changed_training_manifest.json"
+        changed_training_manifest.write_text(
+            json.dumps({**valid_manifest, "source_name": "Changed source declaration"}),
+            encoding="utf-8",
+        )
+        changed_validation_manifest = Path(temp) / "changed_validation_manifest.json"
+        changed_validation_manifest.write_text(
+            json.dumps({**valid_manifest, "source_name": "Changed validation source declaration"}),
+            encoding="utf-8",
+        )
+        changed_validation = Path(temp) / "changed_validation.txt"
+        changed_validation.write_text("यह बदला हुआ अलग validation पाठ है। " * 12, encoding="utf-8")
+        resume_rejections = [
+            (
+                "changed training manifest",
+                ["--manifest", str(changed_training_manifest),
+                 "--validation-data", str(heldout), "--validation-manifest", str(approved_manifest)],
+                "training manifest fingerprint changed",
+            ),
+            (
+                "changed validation corpus",
+                ["--manifest", str(approved_manifest),
+                 "--validation-data", str(changed_validation), "--validation-manifest", str(approved_manifest)],
+                "validation data fingerprint changed",
+            ),
+            (
+                "changed validation manifest",
+                ["--manifest", str(approved_manifest),
+                 "--validation-data", str(heldout), "--validation-manifest", str(changed_validation_manifest)],
+                "validation manifest fingerprint changed",
+            ),
+        ]
+        for case_name, provenance_args, expected_error in resume_rejections:
+            rejected_resume = subprocess.run(
+                [
+                    sys.executable, str(ROOT / "train.py"),
+                    "--data", str(ROOT / "sample_data.txt"),
+                    *provenance_args,
+                    "--steps", "2", "--batch-size", "2", "--seq-len", "32",
+                    "--checkpoint", str(normal_checkpoint), "--resume",
+                ],
+                cwd=ROOT, text=True, capture_output=True,
+            )
+            if rejected_resume.returncode == 0 or expected_error not in (rejected_resume.stdout + rejected_resume.stderr):
+                raise AssertionError("Resume did not reject " + case_name + ": " + rejected_resume.stdout + rejected_resume.stderr)
+
         wrong_fixture = subprocess.run(
             [
                 sys.executable, str(ROOT / "train.py"),
