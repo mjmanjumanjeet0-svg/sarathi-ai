@@ -1,6 +1,6 @@
 # Sarathi AI — Project Progress Register
 
-Last updated: 2026-12-17 (IST)
+Last updated: 2026-12-18 (IST)
 Repository: https://github.com/mjmanjumanjeet0-svg/sarathi-ai
 Working branch: main
 Target date: 2026-12-31 (goal, not a completion guarantee)
@@ -360,3 +360,16 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Tests run: GitHub workflow-run metadata inspected; no new tests executed in this session. Source/data documentation inspected read-only.
 - Next exact action: obtain/prepare a rights-cleared, human-reviewed small pilot corpus and separate held-out evaluation set before any real model training. Separately, owner must verify production rate-limiter configuration and manually test Android login/chat/news. Keep PR #266 and PR #262 Draft/unmerged; no merge/deployment without separate explicit approval.
 - Owner approval required: branch update/rebase, merge, production deployment, release, or deletion.
+
+
+### Session: 2026-12-18 (model training safety-path audit)
+- Goal: Continue model work by auditing whether the training entry point enforces the project's documented data-provenance gate.
+- Register fetched from main before work; starting blob SHA: 7478aa08fbfdf047f557ef863448ccae5bc748ce.
+- Read-only files inspected on feat/sarathi-from-scratch-model: docs/sarathi-from-scratch/train.py, validate_corpus.py, validate_source_ledger.py, validate_qa_dataset.py, data_manifest.example.json, and README.md.
+- Finding: README documents a provenance-manifest validation step before training, and validate_corpus.py checks for source/reuse/reviewer fields and an approved review state. However train.py itself accepts only --data (plus optional validation-data) and directly reads the text file; it has no manifest argument and does not invoke validate_corpus.py. Therefore the documented rights/review gate is procedural rather than enforced by the training entry point. A user can run training directly on an unreviewed file. Do not use this as a rights-cleared or release-ready training workflow.
+- Finding: data_source_ledger.template.csv remains blank and sample_data.txt is only a tiny smoke-test sample; no real rights-cleared corpus or held-out human-reviewed dataset was found in the inspected artifacts.
+- Safety decision: Did not modify the model branch. It is 213 commits ahead / 380 behind main and GitHub reports mergeable=false; a broad branch integration is not safe as a casual follow-up. Any code fix should be isolated and accompanied by updates to smoke-test invocations, unit tests, docs, and CI before considering integration.
+- Changes made: progress register only. No model code, app code, branch refs, PR state, Worker settings, secrets, deployments, releases, or files were changed/deleted.
+- Tests: no new tests executed; this was a source audit only.
+- Next exact action: implement and test an enforced manifest/provenance gate for non-smoke training, while retaining an explicit clearly-labeled synthetic smoke-test mode for CI. Then run the full model test suite and fresh CI on a suitably reconciled branch. Keep PR #262 Draft/unmerged.
+- Owner approval required: branch synchronization/rewrite, merge, production deployment, release, or deletion.
