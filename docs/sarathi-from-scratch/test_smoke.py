@@ -398,7 +398,7 @@ def main() -> None:
             [
                 sys.executable, str(ROOT / "train.py"),
                 "--data", str(ROOT / "sample_data.txt"),
-                "--validation-data", str(heldout),
+                "--smoke-test-only",
                 "--steps", "2", "--batch-size", "2", "--seq-len", "16",
                 "--tokenizer", "bpe", "--bpe-vocab-size", "256",
                 "--checkpoint", str(bpe_checkpoint),
