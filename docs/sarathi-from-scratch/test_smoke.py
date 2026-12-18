@@ -160,6 +160,33 @@ def main() -> None:
             if "manifest" not in (rejected.stdout + rejected.stderr).lower() and "provenance" not in (rejected.stdout + rejected.stderr).lower():
                 raise AssertionError("Training gate failure was not clear for " + case_name)
 
+        approved_manifest = Path(temp) / "approved_manifest.json"
+        approved_manifest.write_text(json.dumps(valid_manifest), encoding="utf-8")
+        normal_checkpoint = Path(temp) / "normal_training.pt"
+        normal_training = subprocess.run(
+            [
+                sys.executable, str(ROOT / "train.py"),
+                "--data", str(ROOT / "sample_data.txt"),
+                "--manifest", str(approved_manifest),
+                "--validation-data", str(heldout),
+                "--validation-manifest", str(approved_manifest),
+                "--steps", "1", "--batch-size", "2", "--seq-len", "32",
+                "--checkpoint", str(normal_checkpoint),
+            ],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if normal_training.returncode != 0:
+            raise AssertionError("Approved provenance manifest did not permit training: " + normal_training.stdout + normal_training.stderr)
+        if not normal_checkpoint.is_file():
+            raise AssertionError("Approved normal training did not create a checkpoint.")
+        import torch
+        normal_saved = torch.load(normal_checkpoint, map_location="cpu", weights_only=False)
+        normal_metadata = normal_saved.get("experiment_metadata", {})
+        if normal_metadata.get("smoke_test_only") is not False:
+            raise AssertionError("Normal training checkpoint was incorrectly marked smoke-only.")
+        if not normal_metadata.get("training_manifest_sha256") or not normal_metadata.get("validation_manifest_sha256"):
+            raise AssertionError("Normal training checkpoint omitted provenance manifest fingerprints.")
+
         wrong_fixture = subprocess.run(
             [
                 sys.executable, str(ROOT / "train.py"),
