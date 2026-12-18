@@ -98,7 +98,6 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - DONE — completion supported by evidence.
 - LIMITED CHECK — only a narrow health or smoke check passed; not full functionality.
 - NOT VERIFIED — evidence is missing or stale.
-
 ## Change history
 
 - 2026-12-17: Initial register drafted. Historical checkpoint notes are from prior sessions; re-verify live state before code, cleanup, merge, or deployment decisions.
@@ -196,7 +195,6 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Tests run: No new CI, runtime, news, or Android-device tests. Existing PR workflow job results were refreshed and inspected.
 - Next exact action: Establish current main source CI and a safe live Worker smoke-test path; separately prepare a user-assisted test for login/chat without sharing credentials. Then proceed to news dual-source verification. Keep PR #266 Draft/unmerged until the owner explicitly approves and fresh required checks are confirmed.
 - Owner approval required: Merge, branch update/rebase, production deployment, release, or deletion.
-
 
 
 ### Session: 2026-12-17 (continued — main Worker security gap identified)
@@ -297,8 +295,7 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Next: inspect the exact two docs-only commits and PR diff for any latent merge/review concerns; then request separate explicit approval if another branch sync is necessary. Keep PR #266 Draft and unmerged; PR #262 own-model prototype remains preserved.
 
 ### Session: 2026-12-17 (PR #266 static security-test coverage review)
-- Refetched the progress register from main before work; pre-update blob SHA 2b24eb1e0a3ae0a4362d9d3395228b202c5b5ff7.
-- Reviewed PR #266 patch and current branch files read-only. The two main-only commits inspected earlier each modify only SARATHI_PROGRESS.md; the latest compare now shows PR branch 28 commits ahead and 3 behind because main has accumulated the two earlier documentation commits plus this session's progress-register commit. No PR code-file overlap with those docs commits was reported.
+- Refetched the progress register from main before work; pre-update blob SHA 2b24eb1e0a3ae0a4362d9d3395228b202c5b5ff7.- Reviewed PR #266 patch and current branch files read-only. The two main-only commits inspected earlier each modify only SARATHI_PROGRESS.md; the latest compare now shows PR branch 28 commits ahead and 3 behind because main has accumulated the two earlier documentation commits plus this session's progress-register commit. No PR code-file overlap with those docs commits was reported.
 - Reviewed runtime tests around lines 2601-2703 of tests/sarathi-selftest.mjs: checks cover missing limiter, throwing limiter, malformed limiter response (repair path), repair pre-body/pre-token ordering, ten allowed repair attempts followed by HTTP 429, and repair invalid-token rejection before malformed JSON parsing. Login runtime tests cover missing/throwing limiter; chat tests cover authenticated request rate accounting and unauthenticated rejection. Static assertions also check all three endpoints map unavailable limiter state to HTTP 503.
 - Reviewed worker.js and wrangler.toml on security/fail-closed-rate-limit. Rate limiter returns unavailable for missing binding, thrown call, or non-boolean success; login/chat/repair respond 503, exceeded limit responds 429. Preview config declares a separate preview namespace ID (9261215121501); production config declares namespace ID 726104.
 - Important limitation: repository configuration and mocked tests do not prove that Cloudflare production currently supplies the binding or that the production namespace is active. No Cloudflare account/production binding inspection capability was available in this session. Do not claim production security is verified.
@@ -387,3 +384,27 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Tests: no new CI or local tests run; this was source/workflow/metadata inspection only.
 - Next exact action: design a backward-compatible explicit smoke-fixture mode plus mandatory provenance-manifest validation for normal training, add negative tests proving unapproved/missing manifests block training, and adjust smoke-test invocations/docs. Implement only in an isolated review branch after confirming the branch strategy; keep PR #262 Draft/unmerged.
 - Owner approval required: branch synchronization/rewrite, merge, production deployment, release, or deletion.
+
+### Session: 2026-12-18 (training-gate implementation design)
+- Goal: Continue the own-model work from the latest register and turn the training-provenance audit into an actionable, testable change plan.
+- Register fetched first from main; verified blob SHA: 477815a9392a9e38581cf22a7e5f1526dae6ccb6. Current main tip confirmed by compare: f7edb8937cf4865ae831a8f49229ce1503760f2e.
+- Refreshed PR state:
+  - PR #262 remains open, Draft, unmerged; head f58ade51c2a5494c447ee6083f7a425a1ab6d057. Compare main...feat/sarathi-from-scratch-model: diverged, 213 ahead / 383 behind; merge base 17de97d14ec5f64abfe5f86179b73d1ca2040061. Do not synchronize or merge this branch casually.
+  - PR #266 remains open, Draft, unmerged; head 942f90506244e5c6af2bae03b37967a1d38f110b. Latest connector metadata reports mergeable=false; no merge/deployment authorization. Production rate-limiter binding and real app end-to-end checks remain outstanding.
+- Read-only source inspection on PR #262 head:
+  - train.py blob 2355aeddebcca121c39a6677f5a5979ca98c42d8
+  - test_smoke.py blob 7c7019de73853cb2a112c4366fb3f0773e410f5a
+  - validate_corpus.py blob 65f0334ee259e7b07fc9e754a00fed378181e1c4
+  - workflow blob b76b5c057ce81fb259797874bf00fbc794dc3e4e
+  - README blob d0eeed35812365632c4fff13e7986e8f5687dba1
+- Confirmed implementation gap: validate_corpus.py requires seven provenance fields, approved review_status, a named reviewer, and a non-placeholder permission reference, but train.py never invokes it. test_smoke.py calls train.py directly for its synthetic fixture and resume path, so adding a mandatory gate requires an explicit fixture-only mode in both invocations.
+- Recommended patch design (not yet implemented):
+  1. Normal training must require --manifest and run validate_corpus.py successfully before reading/training on the corpus. Resume must repeat the same validation before loading/updating a checkpoint.
+  2. If --validation-data is supplied for real training, require a separate --validation-manifest and validate it too; reject a validation manifest when no validation file is supplied.
+  3. Add a clearly named --smoke-test-only mode for CI. Restrict it to the repository's exact sample_data.txt fixture so it cannot silently become a general manifest bypass. Mark smoke-only status in checkpoint metadata/output.
+  4. Add negative smoke tests proving normal training fails when the manifest is missing, pending, malformed, or lacks a valid permission reference; retain positive train/resume smoke coverage through the explicit fixture mode.
+  5. Update README commands and workflow documentation; do not describe validator success as independent legal verification.
+- Safety/branch decision: no source files, feature branches, PRs, app/Worker code, settings, secrets, deployments, releases, or files were modified/deleted. PR #262 is too far behind main for casual edits; next implementation should be isolated from its exact reviewed head on a new branch, with fresh tests/CI, and should not rewrite or merge PR #262.
+- Tests: none run in this session; inspection and implementation design only.
+- Next exact action: create a separate review branch based on PR #262 head, implement the enforced training gate and negative tests there, then open/inspect a Draft review PR only if needed to trigger CI. Keep PR #262 and #266 unchanged and Draft/unmerged.
+- Owner approval required: merge, production deployment, release, deletion, or any branch rewrite/synchronization of existing PR branches.
