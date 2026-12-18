@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import platform
+import subprocess
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -66,6 +68,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", default="data.txt")
     parser.add_argument("--validation-data", default=None)
+    parser.add_argument("--manifest", default=None, help="Required provenance manifest for normal training")
+    parser.add_argument("--validation-manifest", default=None, help="Required provenance manifest for normal validation data")
+    parser.add_argument("--smoke-test-only", action="store_true", help="Allow only the repository sample_data.txt fixture without provenance manifests")
     parser.add_argument("--eval-interval", type=int, default=100)
     parser.add_argument("--steps", type=int, default=1000,
                         help="Total target step count, including steps already completed")
@@ -85,8 +90,46 @@ def main() -> None:
     if args.eval_interval < 1 or args.learning_rate <= 0:
         parser.error("eval-interval and learning-rate must be positive")
 
+    data_path = Path(args.data).resolve()
+    validation_path = Path(args.validation_data).resolve() if args.validation_data else None
+    manifest_path = Path(args.manifest).resolve() if args.manifest else None
+    validation_manifest_path = Path(args.validation_manifest).resolve() if args.validation_manifest else None
+    fixture_path = Path(__file__).resolve().with_name("sample_data.txt")
+
+    if args.smoke_test_only:
+        if data_path != fixture_path:
+            parser.error("--smoke-test-only is restricted to this repository's exact sample_data.txt fixture")
+        if manifest_path or validation_manifest_path:
+            parser.error("--smoke-test-only cannot be combined with provenance manifests")
+    else:
+        if not manifest_path:
+            parser.error("normal training requires --manifest; use --smoke-test-only only for the built-in CI fixture")
+        if not manifest_path.is_file():
+            parser.error(f"Training provenance manifest not found: {manifest_path}")
+        if validation_path and not validation_manifest_path:
+            parser.error("validation data requires its own --validation-manifest")
+        if not validation_path and validation_manifest_path:
+            parser.error("--validation-manifest requires --validation-data")
+        validator = Path(__file__).resolve().with_name("validate_corpus.py")
+        checks = [(data_path, manifest_path, "training")]
+        if validation_path:
+            checks.append((validation_path, validation_manifest_path, "validation"))
+        for corpus_path, provenance_path, label in checks:
+            if not corpus_path.is_file():
+                parser.error(f"{label.capitalize()} corpus not found: {corpus_path}")
+            if not provenance_path.is_file():
+                parser.error(f"{label.capitalize()} provenance manifest not found: {provenance_path}")
+            result = subprocess.run(
+                [sys.executable, str(validator), "--data", str(corpus_path), "--manifest", str(provenance_path),
+                 "--language-catalog", str(Path(__file__).resolve().with_name("multilingual_catalog.json"))],
+                cwd=Path(__file__).resolve().parent, text=True, capture_output=True,
+            )
+            if result.returncode != 0:
+                detail = (result.stdout + "\\n" + result.stderr).strip()
+                raise SystemExit(f"{label.capitalize()} corpus provenance validation failed:\\n{detail}")
+            print(f"{label.capitalize()} corpus provenance validation passed.")
+
     torch.manual_seed(args.seed)
-    data_path = Path(args.data)
     text = data_path.read_text(encoding="utf-8")
     bpe_tokenizer = None
     if args.tokenizer == "bpe":
@@ -109,7 +152,6 @@ def main() -> None:
 
     encoded = torch.tensor(token_ids, dtype=torch.long)
     validation_encoded = None
-    validation_path = Path(args.validation_data) if args.validation_data else None
     if validation_path:
         validation_text = validation_path.read_text(encoding="utf-8")
         validation_ids = (
@@ -138,6 +180,11 @@ def main() -> None:
             raise SystemExit(f"Cannot resume: checkpoint not found: {checkpoint_path}")
         # Only resume checkpoints created locally by this project's train.py.
         saved = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        saved_metadata = saved.get("experiment_metadata", {})
+        if saved_metadata.get("training_data_sha256") != sha256_file(data_path):
+            raise SystemExit("Cannot resume: training corpus fingerprint changed.")
+        if saved_metadata.get("smoke_test_only", False) != args.smoke_test_only:
+            raise SystemExit("Cannot resume: smoke-test and normal-training checkpoints cannot be mixed.")
         if (saved.get("vocab") != vocab or saved.get("config") != config
                 or saved.get("tokenizer_type", "word") != args.tokenizer
                 or saved.get("tokenizer_data") != tokenizer_data):
@@ -232,6 +279,9 @@ def main() -> None:
         "validation_data_sha256": sha256_file(validation_path) if validation_path else None,
         "training_data_path_label": data_path.name,
         "validation_data_path_label": validation_path.name if validation_path else None,
+        "training_manifest_sha256": sha256_file(manifest_path) if manifest_path else None,
+        "validation_manifest_sha256": sha256_file(validation_manifest_path) if validation_manifest_path else None,
+        "smoke_test_only": args.smoke_test_only,
     }
     torch.save(
         {
