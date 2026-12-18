@@ -422,3 +422,9 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Verification limitations: GitHub reports PR #267 mergeable=true before the final test-label commit; latest commit's CI workflow runs and commit statuses were empty (no checks reported). Local clone/test execution was unavailable because this environment could not resolve github.com. Therefore tests are added but NOT RUN / NOT PASSED. Do not report this implementation as verified until CI or a local full smoke test actually runs.
 - No changes to main app, Worker, Android app, production settings, secrets, active deployments, or project deletion. No files deleted.
 - Next exact action: refresh PR #267 head and status, get CI to run or execute the complete smoke test in a network-enabled/local environment, fix any failures, and verify the final PR diff. Keep #267 Draft/unmerged until test results and review are complete. PR #262 and #266 remain separate and unmerged.
+
+
+### Session: 2026-12-18 (training gate CI started)
+- Follow-up to the implementation entry above. Draft PR #267 is still open, Draft, unmerged; base `feat/sarathi-from-scratch-model`, latest head `d820a9b589bc9e209dcf52f51a66c44fc16cf5be`; GitHub currently reports mergeable=true.
+- GitHub Actions run 50311059508 (`Sarathi From-Scratch Model Smoke Test`, run #384) was triggered for PR #267. At last check it was `in_progress`; job setup/checkout passed, Python setup was running, and training/test steps had not started yet. No PASS claim.
+- The commit's combined status endpoint had no status entries at last check. Continue polling run 50311059508 and inspect its job/logs after completion. If it fails, patch and rerun; if it passes, still review the complete diff and limitations before any merge decision.
