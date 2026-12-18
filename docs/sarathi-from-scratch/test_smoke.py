@@ -118,12 +118,67 @@ def main() -> None:
         checkpoint = Path(temp) / "sarathi_test.pt"
         heldout = Path(temp) / "heldout.txt"
         heldout.write_text("नमस्ते सारथी। यह अलग मूल्यांकन पाठ है। " * 8, encoding="utf-8")
+
+        # Normal training must fail closed unless a valid provenance manifest is supplied.
+        import json
+        valid_manifest = {
+            "source_name": "Project-authored smoke fixture",
+            "source_url_or_location": "local test fixture",
+            "license_or_permission": "Original project-authored test data",
+            "language": "Hindi",
+            "language_id": "hi",
+            "review_status": "approved",
+            "reviewer": "Sarathi smoke-test reviewer",
+            "permission_reference": "Project-authored fixture; no third-party source",
+        }
+        pending_manifest = Path(temp) / "pending_manifest.json"
+        pending_manifest.write_text(json.dumps({**valid_manifest, "review_status": "pending"}), encoding="utf-8")
+        malformed_manifest = Path(temp) / "malformed_manifest.json"
+        malformed_manifest.write_text("{not-json", encoding="utf-8")
+        missing_permission_manifest = Path(temp) / "missing_permission_manifest.json"
+        missing_permission_manifest.write_text(json.dumps({**valid_manifest, "permission_reference": "TBD"}), encoding="utf-8")
+
+        rejection_cases = [
+            ("missing manifest", []),
+            ("pending manifest", ["--manifest", str(pending_manifest)]),
+            ("malformed manifest", ["--manifest", str(malformed_manifest)]),
+            ("missing permission reference", ["--manifest", str(missing_permission_manifest)]),
+        ]
+        for case_name, manifest_args in rejection_cases:
+            rejected = subprocess.run(
+                [
+                    sys.executable, str(ROOT / "train.py"),
+                    "--data", str(ROOT / "sample_data.txt"),
+                "--smoke-test-only",
+                    *manifest_args,
+                    "--steps", "1", "--batch-size", "1", "--seq-len", "8",
+                    "--checkpoint", str(Path(temp) / ("must_not_train_" + str(len(case_name)) + ".pt")),
+                ],
+                cwd=ROOT, text=True, capture_output=True,
+            )
+            if rejected.returncode == 0:
+                raise AssertionError("Training gate accepted " + case_name)
+            if "manifest" not in (rejected.stdout + rejected.stderr).lower() and "provenance" not in (rejected.stdout + rejected.stderr).lower():
+                raise AssertionError("Training gate failure was not clear for " + case_name)
+
+        wrong_fixture = subprocess.run(
+            [
+                sys.executable, str(ROOT / "train.py"),
+                "--data", str(heldout), "--smoke-test-only",
+                "--steps", "1", "--batch-size", "1", "--seq-len", "8",
+                "--checkpoint", str(Path(temp) / "wrong_fixture.pt"),
+            ],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if wrong_fixture.returncode == 0 or "restricted" not in (wrong_fixture.stdout + wrong_fixture.stderr):
+            raise AssertionError("Smoke-only mode accepted a non-fixture corpus.")
         train = subprocess.run(
             [
                 sys.executable,
                 str(ROOT / "train.py"),
                 "--data",
                 str(ROOT / "sample_data.txt"),
+                "--smoke-test-only",
                 "--validation-data",
                 str(heldout),
                 "--eval-interval",
