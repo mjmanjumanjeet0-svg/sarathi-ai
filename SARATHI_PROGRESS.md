@@ -448,3 +448,11 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - New head commit: 4de8735784c149e68a0adb0c245f8b181bc64028. PR #267 remains Draft/open/unmerged. Latest PR metadata reports mergeable=false; no new pull_request workflow run was returned immediately for this commit. The latest correction is NOT TESTED / NOT VERIFIED.
 - Previous fix for BPE initial training (commit 98dd7a4) did progress through training, checkpoint, generation and evaluation in run #385, but complete suite still failed on resume. No full PASS claim.
 - Next exact action: inspect check suites/statuses for head 4de8735784c149e68a0adb0c245f8b181bc64028 and poll for a new CI run; if no run is created, use an available safe rerun mechanism only after confirming the workflow event and target SHA. If CI runs, inspect full logs and patch only the isolated test branch. Keep PR #267 Draft/unmerged; do not merge or deploy. No files deleted, no existing branches synchronized.
+
+
+### Session: 2026-12-18 (CI rerun started for BPE resume fix)
+- After the prior entry, GitHub Actions automatically created a new run for corrected head 4de8735784c149e68a0adb0c245f8b181bc64028: run #386, ID 50335959710, job 155275687220.
+- At last poll: run/job in_progress; Set up job and Checkout succeeded; Python setup in progress; PyTorch install and smoke suite pending. No pass/fail conclusion yet.
+- Cloudflare Workers build check for this head is also in_progress (check run 155275742630). This is a PR preview build only; it does not authorize or indicate a production deployment.
+- PR #267 remains open, Draft, unmerged; head 4de8735784c149e68a0adb0c245f8b181bc64028. Latest PR metadata reports mergeable=true.
+- Register re-read before this update; starting blob SHA: 37019eab4be2ff90988e1df47db2085169551173. Await run #386 and inspect logs before claiming the BPE resume correction works.
