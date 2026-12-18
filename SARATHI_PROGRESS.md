@@ -147,8 +147,7 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 ### Session: 2026-12-17 (continued — PR mergeability recheck)
 - Goal: Re-read the register and re-check PR #266 after the earlier GitHub mergeability=unknown state.
 - Files/branches/PRs inspected: SARATHI_PROGRESS.md on main; PR #266 metadata; latest main commits.
-- Changes made: Progress register only. No application source or branch/PR state changed.
-- Register update commit: pending this update.
+- Changes made: Progress register only. No application source or branch/PR state changed.- Register update commit: pending this update.
 - Tests run and exact results: No new CI or runtime tests run. Previously reported PR-head checks remain successful, but were not rerun in this sub-session.
 - PR status: PR #266 remains open and Draft. Fresh PR metadata now reports mergeable=true and mergeable_state=clean (previous fetch had unknown/null). This resolves the earlier mergeability warning at the metadata level. However PR metadata reports base ref main with base SHA 86cba33f7299b0bccd08cce6107086d9b38b44a0, while the current main history includes subsequent documentation-only commits through 1bfda4e214ddd59357c4222a9d7c687faa5be5ec. Verify PR base SHA and current branch tip before treating this as final release readiness.
 - Current main tip: 1bfda4e214ddd59357c4222a9d7c687faa5be5ec (register/documentation commits only since the recorded source baseline).
@@ -297,7 +296,6 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - No branch update, code edit, merge, deployment, release, secret/configuration change, or deletion was performed in this session. Main advanced by two docs-only commits after the prior branch sync; do not silently update branch again without renewed explicit approval.
 - Next: inspect the exact two docs-only commits and PR diff for any latent merge/review concerns; then request separate explicit approval if another branch sync is necessary. Keep PR #266 Draft and unmerged; PR #262 own-model prototype remains preserved.
 
-
 ### Session: 2026-12-17 (PR #266 static security-test coverage review)
 - Refetched the progress register from main before work; pre-update blob SHA 2b24eb1e0a3ae0a4362d9d3395228b202c5b5ff7.
 - Reviewed PR #266 patch and current branch files read-only. The two main-only commits inspected earlier each modify only SARATHI_PROGRESS.md; the latest compare now shows PR branch 28 commits ahead and 3 behind because main has accumulated the two earlier documentation commits plus this session's progress-register commit. No PR code-file overlap with those docs commits was reported.
@@ -349,3 +347,16 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Main advanced to 32c9718a54d3f6d2405dad4a6309731bffefc010 from the progress-register commit; PR branch remains at 942f90506244e5c6af2bae03b37967a1d38f110b, therefore 31 ahead / 1 behind. The only known main-side commit is the documentation-only progress-register update; do not sync it automatically unless needed and approved.
 - A direct external fetch of the preview URL was not available through the current web reader, so preview endpoint behavior has not been independently smoke-tested. Production rate-limit binding is still not independently verified. Manual app login/chat/news test also remains pending.
 - Next: do not merge/deploy without explicit separate approval. If the owner wishes to proceed, first verify Cloudflare production binding and inspect the deployed preview endpoint/app behavior; preserve PR #262.
+
+### Session: 2026-12-18 (register review and model-data readiness audit)
+- Goal: Resume from the persistent register, verify current PR states and identify the next safe model-development blocker.
+- Register fetched first from main; starting blob SHA: c10232344e03f763901811ea21e00067e2233e0a. Main tip confirmed by GitHub compare base: b6033851f6cfa37661d7d1797cad21d90e2b9781.
+- PR #266 refreshed: open, Draft, unmerged; head 942f90506244e5c6af2bae03b37967a1d38f110b; GitHub metadata reports mergeable=true. Existing recorded PR-head workflows remain completed/success: worker self-test run 50075193166, Android build run 50075193108, Validate Sarathi AI run 50075193063. These are prior CI runs, not newly triggered. No push workflow run was returned for current main tip b603385... and no new live endpoint test was run.
+- PR #262 refreshed: open, Draft, unmerged; head f58ade51c2a5494c447ee6083f7a425a1ab6d057; GitHub metadata reports mergeable=false. Compare main...feat/sarathi-from-scratch-model reports diverged, 213 commits ahead and 380 behind; merge base 17de97d14ec5f64abfe5f86179b73d1ca2040061. The PR changes 49 files, all under the model prototype/docs/workflow area; no branch update or merge performed.
+- PR #262 recorded workflows on its head: Model Smoke Test run 49093515181 completed/success and Validate Sarathi AI run 49093515206 completed/success. These are historical automated checks; no new run was triggered.
+- Model-data audit (read-only): DATA_COLLECTION_AND_EVALUATION_PLAN.md requires source-by-source rights/permission review, split separation, and human language review. data_source_ledger.template.csv is blank (header only). sample_data.txt contains only 12 short educational Hindi lines and is not a training corpus. README explicitly describes the model as an educational randomly initialized prototype and warns it is not ChatGPT-equivalent. No rights-cleared training corpus or independently reviewed evaluation set was evidenced by these files.
+- Security finding: PR #266 improves fail-closed rate limiting in its isolated branch, but production binding remains independently unverified. No production deployment or Cloudflare setting change.
+- Changes made: this progress register only. No application source, model source, branch, PR state, Worker settings, secrets, deployment, release, or deletion changed.
+- Tests run: GitHub workflow-run metadata inspected; no new tests executed in this session. Source/data documentation inspected read-only.
+- Next exact action: obtain/prepare a rights-cleared, human-reviewed small pilot corpus and separate held-out evaluation set before any real model training. Separately, owner must verify production rate-limiter configuration and manually test Android login/chat/news. Keep PR #266 and PR #262 Draft/unmerged; no merge/deployment without separate explicit approval.
+- Owner approval required: branch update/rebase, merge, production deployment, release, or deletion.
