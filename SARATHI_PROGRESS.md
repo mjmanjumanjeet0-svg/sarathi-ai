@@ -571,3 +571,14 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Changes made: this register update only. No model/app source, mainline code, Worker production settings, secrets, deployment, release, merge, branch synchronization, or deletion changed.
 - Next exact action: poll run #395 until it completes, then inspect the complete job log. If it fails, diagnose and fix only on the isolated PR #267 branch; if it succeeds, record only synthetic CI coverage and its limits. Keep PR #267 Draft/unmerged.
 - Owner approval required: merge, production deployment, release, deletion, or branch synchronization/rewrite.
+
+
+### Session: 2026-12-19 (latest QA smoke failure diagnosed and corrected)
+- Re-read this register from main before work; starting blob SHA: 43aa3052218baf4085d7f38b93fd4a884b425291.
+- Latest-head run #395 (ID 50433960217) completed FAILURE. Full job log was inspected. Python/PyTorch setup succeeded; the smoke suite stopped at test_smoke.py line 709 with AssertionError: "QA validator did not detect a Devanagari training phrase."
+- Root cause found in test_smoke.py: the Hindi near-verbatim QA fixture and reference-answer leakage fixture wrote a literal backslash-n suffix ("\\\\n") rather than an actual newline ("\\n"). This made the JSONL test input malformed, so the intended leakage assertion could not be reached as designed.
+- Corrected both JSONL fixture writes on isolated PR #267 branch fix/enforce-training-provenance-gate. Commit: cd27873e23a9f6492a5bc3e728e146e5ea860166. Re-fetched test_smoke.py from that branch and verified both records now append actual newline characters.
+- Refreshed PR #267: still open, Draft, unmerged; latest head cd27873e23a9f6492a5bc3e728e146e5ea860166. Latest CI run #396 (ID 50434188287) is queued for this exact commit. It has not run to completion; no PASS claim is made.
+- No mainline app/model code, Worker production settings, secrets, deployment, release, merge, branch synchronization, or deletion changed. Only test_smoke.py on the isolated PR branch was corrected.
+- Next exact action: poll run #396 to completion and inspect its full job log. If it fails, continue diagnosing only on the isolated PR branch. Keep PR #267 Draft/unmerged.
+- Owner approval required: merge, production deployment, release, deletion, or branch synchronization/rewrite.
