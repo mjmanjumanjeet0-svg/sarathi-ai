@@ -70,6 +70,12 @@ def main() -> None:
     parser.add_argument("--validation-data", default=None)
     parser.add_argument("--manifest", default=None, help="Required provenance manifest for normal training")
     parser.add_argument("--validation-manifest", default=None, help="Required provenance manifest for normal validation data")
+    parser.add_argument("--source-ledger", default=None, help="Approved source ledger used to assemble training data")
+    parser.add_argument("--sources-dir", default=None, help="Directory containing the local approved training source files")
+    parser.add_argument("--lineage-manifest", default=None, help="Required source-to-corpus lineage manifest for training data")
+    parser.add_argument("--validation-source-ledger", default=None, help="Approved source ledger used to assemble validation data")
+    parser.add_argument("--validation-sources-dir", default=None, help="Directory containing local approved validation source files")
+    parser.add_argument("--validation-lineage-manifest", default=None, help="Required source-to-corpus lineage manifest for validation data")
     parser.add_argument("--smoke-test-only", action="store_true", help="Allow only the repository sample_data.txt fixture without provenance manifests")
     parser.add_argument("--eval-interval", type=int, default=100)
     parser.add_argument("--steps", type=int, default=1000,
@@ -94,6 +100,12 @@ def main() -> None:
     validation_path = Path(args.validation_data).resolve() if args.validation_data else None
     manifest_path = Path(args.manifest).resolve() if args.manifest else None
     validation_manifest_path = Path(args.validation_manifest).resolve() if args.validation_manifest else None
+    source_ledger_path = Path(args.source_ledger).resolve() if args.source_ledger else None
+    sources_dir_path = Path(args.sources_dir).resolve() if args.sources_dir else None
+    lineage_manifest_path = Path(args.lineage_manifest).resolve() if args.lineage_manifest else None
+    validation_source_ledger_path = Path(args.validation_source_ledger).resolve() if args.validation_source_ledger else None
+    validation_sources_dir_path = Path(args.validation_sources_dir).resolve() if args.validation_sources_dir else None
+    validation_lineage_manifest_path = Path(args.validation_lineage_manifest).resolve() if args.validation_lineage_manifest else None
     fixture_path = Path(__file__).resolve().with_name("sample_data.txt")
 
     if validation_manifest_path and manifest_path:
@@ -112,11 +124,19 @@ def main() -> None:
     if args.smoke_test_only:
         if data_path != fixture_path:
             parser.error("--smoke-test-only is restricted to this repository's exact sample_data.txt fixture")
-        if manifest_path or validation_manifest_path:
-            parser.error("--smoke-test-only cannot be combined with provenance manifests")
+        if any((manifest_path, validation_manifest_path, source_ledger_path, sources_dir_path,
+                lineage_manifest_path, validation_source_ledger_path, validation_sources_dir_path,
+                validation_lineage_manifest_path)):
+            parser.error("--smoke-test-only cannot be combined with provenance or lineage manifests")
     else:
         if not manifest_path:
             parser.error("normal training requires --manifest; use --smoke-test-only only for the built-in CI fixture")
+        if not all((source_ledger_path, sources_dir_path, lineage_manifest_path)):
+            parser.error("normal training requires --source-ledger, --sources-dir, and --lineage-manifest")
+        if validation_path and not all((validation_source_ledger_path, validation_sources_dir_path, validation_lineage_manifest_path)):
+            parser.error("validation data requires its own --validation-source-ledger, --validation-sources-dir, and --validation-lineage-manifest")
+        if not validation_path and any((validation_source_ledger_path, validation_sources_dir_path, validation_lineage_manifest_path)):
+            parser.error("validation lineage arguments require --validation-data")
         if not manifest_path.is_file():
             parser.error(f"Training provenance manifest not found: {manifest_path}")
         if validation_path and not validation_manifest_path:
@@ -141,6 +161,22 @@ def main() -> None:
                 detail = (result.stdout + "\\n" + result.stderr).strip()
                 raise SystemExit(f"{label.capitalize()} corpus provenance validation failed:\\n{detail}")
             print(f"{label.capitalize()} corpus provenance validation passed.")
+
+        from corpus_lineage import verify as verify_lineage
+        lineage_checks = [(data_path, source_ledger_path, sources_dir_path, lineage_manifest_path, "training")]
+        if validation_path:
+            lineage_checks.append((validation_path, validation_source_ledger_path,
+                                   validation_sources_dir_path, validation_lineage_manifest_path,
+                                   "validation"))
+        for corpus_file, ledger_file, source_root, lineage_file, label in lineage_checks:
+            try:
+                lineage_result = verify_lineage(
+                    ledger_file, source_root, label, corpus_file, lineage_file
+                )
+            except (OSError, UnicodeError, ValueError) as exc:
+                raise SystemExit(f"{label.capitalize()} source-to-corpus lineage validation failed: {exc}") from exc
+            print(f"{label.capitalize()} source-to-corpus lineage validation passed "
+                  f"({lineage_result['source_count']} approved sources).")
 
     torch.manual_seed(args.seed)
     text = data_path.read_text(encoding="utf-8")
@@ -203,6 +239,10 @@ def main() -> None:
                 "training_manifest_sha256": sha256_file(manifest_path),
                 "validation_data_sha256": sha256_file(validation_path) if validation_path else None,
                 "validation_manifest_sha256": sha256_file(validation_manifest_path) if validation_manifest_path else None,
+                "training_lineage_manifest_sha256": sha256_file(lineage_manifest_path),
+                "training_source_ledger_sha256": sha256_file(source_ledger_path),
+                "validation_lineage_manifest_sha256": sha256_file(validation_lineage_manifest_path) if validation_lineage_manifest_path else None,
+                "validation_source_ledger_sha256": sha256_file(validation_source_ledger_path) if validation_source_ledger_path else None,
             }
             for field, current_fingerprint in current_provenance.items():
                 if saved_metadata.get(field) != current_fingerprint:
@@ -307,6 +347,10 @@ def main() -> None:
         "validation_data_path_label": validation_path.name if validation_path else None,
         "training_manifest_sha256": sha256_file(manifest_path) if manifest_path else None,
         "validation_manifest_sha256": sha256_file(validation_manifest_path) if validation_manifest_path else None,
+        "training_lineage_manifest_sha256": sha256_file(lineage_manifest_path) if lineage_manifest_path else None,
+        "training_source_ledger_sha256": sha256_file(source_ledger_path) if source_ledger_path else None,
+        "validation_lineage_manifest_sha256": sha256_file(validation_lineage_manifest_path) if validation_lineage_manifest_path else None,
+        "validation_source_ledger_sha256": sha256_file(validation_source_ledger_path) if validation_source_ledger_path else None,
         "smoke_test_only": args.smoke_test_only,
     }
     torch.save(
