@@ -264,7 +264,10 @@ def main() -> None:
         )
         changed_validation_manifest = Path(temp) / "changed_validation_manifest.json"
         changed_validation_manifest.write_text(
-            json.dumps({**valid_manifest, "source_name": "Changed validation source declaration"}),
+            json.dumps({
+                **json.loads(validation_manifest.read_text(encoding="utf-8")),
+                "source_name": "Changed validation source declaration",
+            }),
             encoding="utf-8",
         )
         changed_validation = Path(temp) / "changed_validation.txt"
