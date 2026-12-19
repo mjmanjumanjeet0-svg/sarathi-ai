@@ -35,12 +35,19 @@ def main() -> None:
         assert len(rows) == 1 and rows[0]["review_status"] == "pending"
         assert rows[0]["content_sha256"] == digest
 
-        try:
-            add_record(ledger, source, {**metadata, "source_id": "fixture-2"})
+        notes_source = root / "notes-test.txt"
+        notes_source.write_text("different synthetic fixture", encoding="utf-8")
+        # Omitted optional notes must still produce a ledger row that satisfies
+        # the validator's required-notes field (review remains pending).
+        add_record(ledger, notes_source, {**metadata, "source_id": "fixture-notes", "notes": ""})
         except ValueError as exc:
             assert "exact file content" in str(exc)
         else:
             raise AssertionError("Duplicate file content was accepted.")
+
+        with ledger.open("r", encoding="utf-8", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+        assert rows[-1]["notes"] == "No additional notes provided at registration time."
 
         try:
             add_record(ledger, source, {**metadata, "source_id": "fixture-3", "review_status": "approved"})
