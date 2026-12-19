@@ -128,3 +128,17 @@ For reproducibility, record:
 - Known failures, reviewer disagreements, and decision to continue or stop.
 
 Never place private reviewer contact details or sensitive personal information in public repository records.
+
+
+## 10. Source-to-corpus lineage gate
+
+The approved-source ledger is not by itself proof that an assembled corpus contains only approved source bytes. For each split, assemble a corpus from local source files using `corpus_lineage.py`:
+
+```bash
+python corpus_lineage.py assemble --ledger data_source_ledger.csv --sources-dir approved_sources --split training --corpus train.txt --lineage-manifest train.lineage.json
+python corpus_lineage.py assemble --ledger data_source_ledger.csv --sources-dir approved_sources --split validation --corpus validation.txt --lineage-manifest validation.lineage.json
+```
+
+Normal training must receive the corresponding ledger, source directory, and lineage manifest for training; validation requires its own split-specific lineage manifest and the corresponding validation arguments. The trainer reconstructs each corpus from the ledger and local source bytes before updating model parameters. Keep source files immutable after review; any change requires a fresh ledger hash, reassembly, corpus review, and provenance manifest. The final evaluation set must remain outside training and validation.
+
+The lineage manifest records the exact ledger fingerprint, split, ordered source IDs and relative paths, each source SHA-256, transformation identifier, and assembled corpus SHA-256. This makes assembly reproducible and detects changed bytes or mismatched inputs. Hashes do not prove source authenticity, legal permission, reviewer identity, factual quality, or absence of personal/sensitive data; those require independent human review. The CI examples use synthetic fixtures only and must never be presented as real training data.
