@@ -676,3 +676,12 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Run #406 (ID `50435489033`) completed SUCCESS on recorder-only commit `11a101aac8b69ebb1fff8c34ccf0bff98610bd77`; this does not validate the later test fixture commit. Run #407 remains a failure on the previous test commit. Awaiting a new CI run for `40e259ce97226d42ed960a4c3b24dab8f551fb2b`; do not call the latest branch green until that exact head passes.
 - PR #267 remains Draft/unmerged. No production app/Worker/Android changes, secrets/settings/deployments/releases, merge/deletion/branch rewrite, third-party corpus download, or real training. Main branch change here is this register entry only.
 - Next: verify a fresh latest-head CI run for `40e259ce`, inspect its full log, then continue the narrow provenance-gate audit only after tests pass.
+
+
+### Session: 2026-12-19 (Run #408 recheck)
+- Re-opened the main-branch progress register and rechecked PR #267 / latest-head workflow.
+- Run #408 (ID 50436387096) is still IN PROGRESS on exact head 40e259ce97226d42ed960a4c3b24dab8f551fb2b. Latest job poll: Set up job, Checkout, and Set up Python completed successfully; Install CPU PyTorch is in progress; smoke-test step has not started. No pass/fail conclusion is available yet.
+- Re-reviewed the current recorder and its regression tests on fix/enforce-training-provenance-gate. The existing-ledger checks reject missing/blank required cells, extra CSV values, duplicate source IDs, and duplicate content hashes; tests include the blank-notes row with all other required fields populated. No new demonstrated defect was established in this narrow review.
+- Register itself was re-fetched from main before this update. This commit changes only SARATHI_PROGRESS.md; no application source, Worker, Android, secrets, deployment, release, merge, deletion, or branch rewrite changed.
+- PR #267 remains Draft/unmerged. Run #408 must complete and its full job log must be inspected before treating the latest head as passing. External corpus use and real training remain blocked on source-rights/licensing and human-review evidence.
+- Next exact action: poll Run #408, inspect full log, then record its exact conclusion and proceed only on evidence.
