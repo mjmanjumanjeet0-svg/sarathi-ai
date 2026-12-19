@@ -107,6 +107,7 @@ def main() -> None:
     validation_sources_dir_path = Path(args.validation_sources_dir).resolve() if args.validation_sources_dir else None
     validation_lineage_manifest_path = Path(args.validation_lineage_manifest).resolve() if args.validation_lineage_manifest else None
     fixture_path = Path(__file__).resolve().with_name("sample_data.txt")
+    verified_corpus_bytes: dict[str, bytes] = {}
 
     if validation_manifest_path and manifest_path:
         if validation_manifest_path == manifest_path:
@@ -175,11 +176,21 @@ def main() -> None:
                 )
             except (OSError, UnicodeError, ValueError) as exc:
                 raise SystemExit(f"{label.capitalize()} source-to-corpus lineage validation failed: {exc}") from exc
+            corpus_bytes = corpus_file.read_bytes()
+            actual_corpus_hash = hashlib.sha256(corpus_bytes).hexdigest()
+            if actual_corpus_hash != lineage_result["corpus_sha256"]:
+                raise SystemExit(
+                    f"{label.capitalize()} corpus changed between lineage verification and training input capture."
+                )
+            verified_corpus_bytes[label] = corpus_bytes
             print(f"{label.capitalize()} source-to-corpus lineage validation passed "
                   f"({lineage_result['source_count']} approved sources).")
 
     torch.manual_seed(args.seed)
-    text = data_path.read_text(encoding="utf-8")
+    text = (
+        verified_corpus_bytes["training"].decode("utf-8")
+        if not args.smoke_test_only else data_path.read_text(encoding="utf-8")
+    )
     bpe_tokenizer = None
     if args.tokenizer == "bpe":
         try:
@@ -202,7 +213,10 @@ def main() -> None:
     encoded = torch.tensor(token_ids, dtype=torch.long)
     validation_encoded = None
     if validation_path:
-        validation_text = validation_path.read_text(encoding="utf-8")
+        validation_text = (
+            verified_corpus_bytes["validation"].decode("utf-8")
+            if not args.smoke_test_only else validation_path.read_text(encoding="utf-8")
+        )
         validation_ids = (
             bpe_tokenizer.encode(validation_text) if bpe_tokenizer
             else encode(validation_text, stoi)
