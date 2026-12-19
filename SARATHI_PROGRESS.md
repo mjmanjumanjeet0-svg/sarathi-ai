@@ -514,3 +514,15 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Next action: ensure CI workflow triggers for head b2c700b01a17d91a78434aba65352c1456400157; if no workflow is configured to trigger on this branch/PR base, inspect workflow configuration and use an authorized non-production rerun mechanism. Review logs before claiming pass/fail.
 - Remaining: real rights-cleared training/validation corpora and held-out QA set; manual permission verification; model-quality evaluation; production login/chat/news and Android device tests.
 - Owner approval required for merge, deployment, release, deletion, or branch synchronization/rewrite.
+
+### Session: 2026-12-19 (validation gate tests tightened; CI queued)
+- Re-read main register before work; starting blob SHA 998401372dcf2d22c97054566613f482c758f716.
+- Reviewed PR #267 and its workflow. The from-scratch smoke workflow is configured for pull_request events and runs only the isolated Python smoke suite (not a production deploy).
+- Run #390 (ID 50433317685) started on earlier head b2c700b01a17d91a78434aba65352c1456400157; at last check it was still running the smoke-test step. It does not include the later test correction.
+- Found and corrected two resume-negative-test arguments that accidentally supplied the training manifest as the validation manifest. Commit: 53c7123c5a26504e5c3d712c40e8c92b0fca7953.
+- Extended the gate further: validation provenance manifest must be a separate resolved file and must not be byte-identical to the training manifest. Added negative tests for same manifest path and byte-identical copies; updated README. Commits: train.py fc6632218d4daace22d23623224a69c8a186399b; test_smoke.py 84bd25b850358ac7e1e8baa20a594ef3777ca59c; README 9ad2b6ed4ee920d20aa45b85b825724c1bfd7d91 (current PR head).
+- Run #391 (ID 50433443903) is running on intermediate head 53c7123c5a26504e5c3d712c40e8c92b0fca7953; run #392 (ID 50433486296) is queued for latest head 9ad2b6ed4ee920d20aa45b85b825724c1bfd7d91. No result yet for latest code; do not call it passing until #392 logs complete successfully.
+- PR #267 remains open, Draft, unmerged, mergeable=true at last check. No mainline app/Worker/Android/production settings/secrets/deployment/release/merge/branch synchronization/deletion changed.
+- Next action: inspect run #392 jobs/logs through completion; diagnose any failure and rerun latest head. Keep Draft/unmerged.
+- Remaining: rights-cleared real training and validation corpora, human-reviewed held-out QA, permission review, model-quality evaluation, production login/chat/news and Android device tests.
+- Owner approval required for merge, deployment, release, deletion, or branch synchronization/rewrite.
