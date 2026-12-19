@@ -49,7 +49,7 @@ def add_record(ledger: Path, source_file: Path, metadata: dict[str, str]) -> str
         **metadata,
         "accessed_on": metadata.get("accessed_on") or date.today().isoformat(),
         "content_sha256": digest,
-        "notes": metadata.get("notes", ""),
+        "notes": metadata.get("notes", "").strip() or "No additional notes provided at registration time.",
     }
     with ledger.open("a", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=REQUIRED)
