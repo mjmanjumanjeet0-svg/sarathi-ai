@@ -698,7 +698,7 @@ def main() -> None:
         )
         hindi_leaked_qa = Path(temp) / "qa_hindi_near_verbatim_leak.jsonl"
         hindi_leaked_qa.write_text(
-            json.dumps(hindi_leaked_record, ensure_ascii=False) + "\\n", encoding="utf-8"
+            json.dumps(hindi_leaked_record, ensure_ascii=False) + "\n", encoding="utf-8"
         )
         hindi_leaked_check = subprocess.run(
             [sys.executable, str(ROOT / "validate_qa_dataset.py"),
@@ -716,7 +716,7 @@ def main() -> None:
         )
         answer_leaked_qa = Path(temp) / "qa_answer_near_verbatim_leak.jsonl"
         answer_leaked_qa.write_text(
-            json.dumps(answer_leaked_record, ensure_ascii=False) + "\\n", encoding="utf-8"
+            json.dumps(answer_leaked_record, ensure_ascii=False) + "\n", encoding="utf-8"
         )
         answer_leaked_check = subprocess.run(
             [sys.executable, str(ROOT / "validate_qa_dataset.py"),
