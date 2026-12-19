@@ -85,6 +85,32 @@ def main() -> None:
         else:
             raise AssertionError("Blank source metadata was accepted.")
 
+        # Recorder must reject duplicate, unexpected, and malformed ledger columns.
+        malformed_ledger = root / "malformed-ledger.csv"
+        malformed_ledger.write_text(",".join((*REQUIRED, "source_id")) + "\\n", encoding="utf-8")
+        try:
+            add_record(malformed_ledger, source, {**metadata, "source_id": "duplicate-header"})
+        except ValueError as exc:
+            assert "duplicate CSV columns: source_id" in str(exc)
+        else:
+            raise AssertionError("Recorder accepted duplicate ledger headers.")
+
+        malformed_ledger.write_text(",".join((*REQUIRED, "unreviewed_extra")) + "\\n", encoding="utf-8")
+        try:
+            add_record(malformed_ledger, source, {**metadata, "source_id": "extra-header"})
+        except ValueError as exc:
+            assert "unexpected CSV columns: unreviewed_extra" in str(exc)
+        else:
+            raise AssertionError("Recorder accepted unexpected ledger headers.")
+
+        malformed_ledger.write_text(",".join(REQUIRED) + "\\n" + ",".join(["x"] * (len(REQUIRED) + 1)) + "\\n", encoding="utf-8")
+        try:
+            add_record(malformed_ledger, source, {**metadata, "source_id": "extra-row-value"})
+        except ValueError as exc:
+            assert "unexpected extra CSV values" in str(exc)
+        else:
+            raise AssertionError("Recorder accepted a row with extra CSV values.")
+
     print("Sarathi source recorder tests passed.")
 
 
