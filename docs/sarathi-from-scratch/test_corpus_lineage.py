@@ -48,7 +48,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="sarathi-lineage-test-") as tmp:
         root = Path(tmp)
         # Empty CSV header cells must fail clearly rather than leaking parser/type errors.
-        malformed_header = (",".join(REQUIRED) + ",\\n").encode("utf-8")
+        malformed_header = (",".join(REQUIRED) + ",\n").encode("utf-8")
         must_fail(lambda: validate_bytes(malformed_header), "header names")
         sources = root / "sources"
         sources.mkdir()
