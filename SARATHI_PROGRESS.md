@@ -862,3 +862,11 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - PR #268 status at register update: OPEN, Draft=true, merged=false. Main register's dynamic workflow run #2208 (ID 50451014995) was cancelled; a newer dynamic register run may be queued/in progress.
 - No merge, deployment, release, production Worker/app/Android changes, secrets, deletions, branch rewrite, or real-corpus ingestion/training. All tests use synthetic local fixtures; hash/provenance checks do not establish legal rights, authenticity, or data quality.
 - Next: inspect the latest PR-head workflow run and full logs; correct only a demonstrated defect, then continue auditing manifest and source-ledger boundary cases.
+
+### Session: 2026-12-19 (duplicate JSON key tests passed; nested coverage added)
+- Re-read the register and inspected complete job logs for PR CI Run #431 (ID 50451160864, head \`4100674c78c789db15120620549587739f72f786\`) and Run #432 (ID 50451167483, head \`fe395f2e87a86b347f09596fbcc5ec43a81542e2\`). Both completed SUCCESS; both logs end with \`Sarathi from-scratch smoke test passed.\`. The smoke test includes the corpus-lineage tests. NumPy-missing warning remains non-fatal.
+- Continued the duplicate-key hardening test: added a separate synthetic regression for duplicate keys nested inside a source object, complementing the top-level duplicate \`schema_version\` test. The object_pairs_hook applies recursively to every JSON object.
+- New branch commit: \`abe4049c9c2ef2a8c47d624a765d7a2d9773b4d3\`. PR #268 remains open, Draft, unmerged. A CI run for this newest head had not yet appeared at the time of this register update; the nested-key test is pending CI and is not called passed.
+- Main register dynamic workflow Run #2210 (ID 50451175846) completed SUCCESS after the prior update.
+- No merge/deploy/release, production Worker/app/Android changes, secrets, deletions, branch rewrite, or real-corpus ingestion/training. Only synthetic fixtures are used; hashes do not establish legal rights or content quality.
+- Next: verify CI triggers for \`abe4049...\`, inspect its complete log, and continue source-ledger/manifest parser audit only where a concrete boundary case is identified.
