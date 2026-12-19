@@ -30,7 +30,7 @@ def validate_bytes(data: bytes, require_records: bool = False) -> dict:
         raise ValueError(f"Source ledger is not valid UTF-8: {exc}") from exc
     import io
     with io.StringIO(decoded, newline="") as handle:
-        reader = csv.DictReader(handle)
+        reader = csv.DictReader(handle, strict=True)
         headers = reader.fieldnames or []
         if any(not isinstance(name, str) or not name.strip() for name in headers):
             raise ValueError("CSV header names must be non-empty text.")
