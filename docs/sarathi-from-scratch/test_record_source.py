@@ -119,8 +119,13 @@ def main() -> None:
         else:
             raise AssertionError("Recorder accepted a truncated existing ledger row.")
 
-        blank_existing_row = {**metadata, "source_id": "old-row"}
-        blank_existing_row["notes"] = ""
+        blank_existing_row = {
+            **metadata,
+            "source_id": "old-row",
+            "accessed_on": "2026-12-12",
+            "content_sha256": "a" * 64,
+            "notes": "",
+        }
         with malformed_ledger.open("w", encoding="utf-8", newline="") as handle:
             writer = csv.DictWriter(handle, fieldnames=REQUIRED)
             writer.writeheader()
