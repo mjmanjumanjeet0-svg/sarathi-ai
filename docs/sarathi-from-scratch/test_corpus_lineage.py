@@ -1,0 +1,111 @@
+"""Regression tests for deterministic source-to-corpus lineage."""
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import tempfile
+from pathlib import Path
+
+from validate_source_ledger import REQUIRED
+from corpus_lineage import assemble, verify
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def row(source_id: str, path: str, data: bytes, split: str = "training") -> dict[str, str]:
+    return {
+        "source_id": source_id, "source_name": "Synthetic project test",
+        "source_url_or_location": path, "license_or_permission": "Original synthetic test fixture",
+        "review_status": "approved", "reviewer": "Independent test reviewer",
+        "language_id": "hi", "language_name": "Hindi", "script": "Devanagari",
+        "topic_id": "language", "accessed_on": "2026-12-19", "split": split,
+        "content_sha256": digest(data), "permission_reference": "Synthetic fixture permission",
+        "notes": "CI-only synthetic data; not a real corpus.",
+    }
+
+
+def write_ledger(path: Path, rows: list[dict[str, str]]) -> None:
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=REQUIRED)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def must_fail(fn, phrase: str) -> None:
+    try:
+        fn()
+    except (ValueError, OSError) as exc:
+        if phrase.casefold() not in str(exc).casefold():
+            raise AssertionError(f"Expected {phrase!r}, got {exc!r}") from exc
+    else:
+        raise AssertionError(f"Expected failure containing {phrase!r}")
+
+
+def main() -> None:
+    with tempfile.TemporaryDirectory(prefix="sarathi-lineage-test-") as tmp:
+        root = Path(tmp)
+        sources = root / "sources"
+        sources.mkdir()
+        a = "नमस्ते सारथी।\r\n".encode("utf-8")
+        b = "यह दूसरा नमूना है।\n\n".encode("utf-8")
+        (sources / "a.txt").write_bytes(a)
+        (sources / "b.txt").write_bytes(b)
+        ledger = root / "ledger.csv"
+        corpus = root / "train.txt"
+        manifest = root / "train.lineage.json"
+        write_ledger(ledger, [row("a", "a.txt", a), row("b", "b.txt", b)])
+        result = assemble(ledger, sources, "training", corpus, manifest)
+        assert result["source_count"] == 2
+        assert verify(ledger, sources, "training", corpus, manifest)["status"] == "verified"
+        expected = "नमस्ते सारथी।\nयह दूसरा नमूना है।\n".encode("utf-8")
+        assert corpus.read_bytes() == expected
+
+        # Source changed after approval.
+        (sources / "a.txt").write_text("बदला हुआ पाठ", encoding="utf-8")
+        must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), "Source SHA-256 mismatch")
+        (sources / "a.txt").write_bytes(a)
+
+        # A changed output is rejected even if the old lineage manifest remains.
+        corpus.write_bytes(corpus.read_bytes() + b"extra")
+        must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), "Corpus bytes do not equal")
+        assemble(ledger, sources, "training", corpus, manifest)
+
+        # Changed ledger/order/source set invalidates the ledger fingerprint.
+        altered = row("c", "b.txt", b)
+        write_ledger(ledger, [row("a", "a.txt", a), altered])
+        must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), "Ledger SHA-256")
+
+        # Wrong split cannot reuse another split's manifest.
+        write_ledger(ledger, [row("a", "a.txt", a, "validation")])
+        must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), "No ledger rows")
+
+        # Unapproved rows fail at ledger validation before assembly.
+        pending = row("a", "a.txt", a)
+        pending["review_status"] = "pending"
+        write_ledger(ledger, [pending])
+        must_fail(lambda: assemble(ledger, sources, "training", corpus, manifest), "review_status must be 'approved'")
+
+        # Path traversal and URL inputs cannot be used as local source files.
+        escape = row("escape", "../outside.txt", a)
+        write_ledger(ledger, [escape])
+        must_fail(lambda: assemble(ledger, sources, "training", corpus, manifest), "escapes --sources-dir")
+        url = row("url", "https://example.invalid/data.txt", a)
+        write_ledger(ledger, [url])
+        must_fail(lambda: assemble(ledger, sources, "training", corpus, manifest), "relative local file path")
+
+        # A modified manifest source list cannot be trusted.
+        write_ledger(ledger, [row("a", "a.txt", a)])
+        assemble(ledger, sources, "training", corpus, manifest)
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["sources"][0]["source_id"] = "forged"
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), "source list/order")
+
+    print("Sarathi corpus-lineage tests passed.")
+
+
+if __name__ == "__main__":
+    main()
