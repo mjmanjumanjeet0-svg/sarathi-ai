@@ -603,3 +603,14 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Dataset decision unchanged: no real corpus is approved. IndicCorpV2 remains paperwork/provenance feasibility research only; Sangraha requires component-level rights and attribution review; HPLT packaging CC0 does not clear underlying extracted text. Do not bulk-download or train on these candidates.
 - Next work: review the exact provenance/rights manifest schemas and validation gaps on the isolated PR branch; add synthetic tests only where a concrete fail-open gap is demonstrated. In parallel, prepare a human-review checklist for one small, traceable IndicCorpV2 sample; no actual ingestion/training until source-level rights, privacy, fluent-language review, and document-disjoint split checks are completed.
 - Owner approval remains required for merge, production deployment, release, deletion, or branch synchronization/rewrite.
+
+
+### Session: 2026-12-19 (Run #397 failure diagnosed; recorder test repaired)
+- Re-read the mainline register before resuming. Active repository remains `mjmanjumanjeet0-svg/sarathi-ai`; no alternate project selected.
+- PR #267 remains open, Draft, unmerged. Its latest tested head `b0d8cdcff3d49cfaf9648fa9a62608de3842b088` produced workflow Run #397 (ID `50434499138`) FAILURE. Full job log inspected: environment setup and CPU PyTorch install succeeded; smoke workflow stopped when `test_smoke.py` invoked `test_record_source.py`.
+- Root cause confirmed by reading the exact test file: the previous edit inserted the new empty-notes test by replacing the duplicate-content test's `try:` block, leaving an orphaned `except`/misplaced control flow. The recorder implementation itself normalizes empty notes correctly; the test file structure was broken.
+- Rebuilt `docs/sarathi-from-scratch/test_record_source.py` cleanly on the isolated PR branch. Restored explicit duplicate-content rejection coverage, retained pending-review safety, added empty-notes normalization coverage, and retained rejection of automatic approval. New commit: `5b12964e50fdce669cfead4262d271749be69b34`.
+- New CI run for commit `5b12964e50fdce669cfead4262d271749be69b34` must complete before claiming the fix passes. The preceding Run #396 success remains limited to its earlier head and synthetic smoke coverage.
+- No mainline app/Worker/Android code, production settings, secrets, deployments, releases, merges, deletions, or branch synchronization/rewrites changed. Only the isolated PR #267 test file changed in this repair.
+- Next: inspect latest-head CI run and full logs. If green, proceed to audit the source-ledger validator for fail-open cases; keep PR #267 Draft/unmerged pending owner approval.
+- Owner approval required for merge, production deployment, release, deletion, or branch synchronization/rewrite.
