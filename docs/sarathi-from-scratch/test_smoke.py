@@ -738,6 +738,19 @@ def main() -> None:
         )
         if clean_check.returncode != 0:
             raise AssertionError("QA validator falsely flagged unrelated text.")
+
+        # Short shared phrases below the configured eight-token threshold are ignored.
+        short_record = dict(qa_records[0])
+        short_record["question"] = "Why does the quick brown fox jump over the river?"
+        short_qa = Path(temp) / "qa_short_shared_phrase.jsonl"
+        short_qa.write_text(json.dumps(short_record, ensure_ascii=False) + "\n", encoding="utf-8")
+        short_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"),
+             "--data", str(short_qa), "--training-data", str(leakage_training)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if short_check.returncode != 0:
+            raise AssertionError("QA validator flagged a shared phrase shorter than eight tokens.")
         for empty_topic in ("mathematics", "science", "history", "geography", "civics", "general_knowledge"):
             if f"{empty_topic} / easy: 0" not in qa_check.stdout:
                 raise AssertionError("QA report did not show zero-count catalog topics.")
