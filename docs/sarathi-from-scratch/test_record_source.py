@@ -67,6 +67,24 @@ def main() -> None:
         else:
             raise AssertionError("Tool allowed automatic approval.")
 
+        # Incomplete metadata must fail with a clear validation error, not KeyError.
+        incomplete = dict(metadata)
+        incomplete.pop("source_id")
+        try:
+            add_record(ledger, source, incomplete)
+        except ValueError as exc:
+            assert "Missing source metadata fields: source_id" in str(exc)
+        else:
+            raise AssertionError("Missing source metadata was accepted.")
+
+        blank_metadata = {**metadata, "source_name": "   "}
+        try:
+            add_record(ledger, source, blank_metadata)
+        except ValueError as exc:
+            assert "must be non-empty text: source_name" in str(exc)
+        else:
+            raise AssertionError("Blank source metadata was accepted.")
+
     print("Sarathi source recorder tests passed.")
 
 
