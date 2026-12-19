@@ -555,3 +555,9 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Existing synthetic checks cover English near-verbatim question overlap, Hindi/Devanagari overlap, reference-answer overlap, unrelated text, and now short shared phrase exclusion. This remains lexical overlap only, not semantic paraphrase detection; no real QA dataset exists in the repository.
 - PR #267 remains open Draft and unmerged. No mainline app/Worker/Android, production config, secrets, deployment, release, merge, branch sync/rewrite, or deletion changed.
 - Next: inspect latest-head CI run and full job log; fix only if a test fails. Keep PR Draft/unmerged; require owner approval for merge/deployment/release/deletion/sync.
+
+### Session update: 2026-12-19 (latest QA test commit and CI queue status)
+- Re-fetched main register before this update; starting blob SHA 60af741222435f97f3de8dafbcd93dc7f59ef42d.
+- Latest QA smoke-test commit on PR #267 branch: 4e75b24582311ce665083ee6b95f92c41a8e09ba. Added a negative case confirming a shared phrase shorter than 8 tokens is not flagged.
+- Latest-head CI run #395 (ID 50433960217) is in progress; run #394 (ID 50433885817) and #393 (ID 50433854399) also remained in progress at last poll. No run has yet provided a verified completed result for the newest head. Do not call this PASS; inspect completed run #395 and its full job log next.
+- PR #267 remains Draft/open/unmerged, latest head 4e75b24582311ce665083ee6b95f92c41a8e09ba. No merge, deployment, production modification, deletion, or branch sync performed.
