@@ -183,6 +183,29 @@ def main() -> None:
             "source_url_or_location": "separate local validation test fixture",
         }), encoding="utf-8")
 
+        # Training and validation provenance manifests must also be distinct.
+        same_manifest_path = subprocess.run(
+            [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
+             "--manifest", str(approved_manifest), "--validation-data", str(heldout),
+             "--validation-manifest", str(approved_manifest), "--steps", "1",
+             "--checkpoint", str(Path(temp) / "same_manifest_path.pt")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if same_manifest_path.returncode == 0 or "separate file" not in (same_manifest_path.stdout + same_manifest_path.stderr):
+            raise AssertionError("Training accepted the same manifest path for training and validation.")
+
+        identical_manifest = Path(temp) / "identical_validation_manifest.json"
+        identical_manifest.write_bytes(approved_manifest.read_bytes())
+        identical_manifest_result = subprocess.run(
+            [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
+             "--manifest", str(approved_manifest), "--validation-data", str(heldout),
+             "--validation-manifest", str(identical_manifest), "--steps", "1",
+             "--checkpoint", str(Path(temp) / "identical_manifest.pt")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if identical_manifest_result.returncode == 0 or "byte-identical" not in (identical_manifest_result.stdout + identical_manifest_result.stderr):
+            raise AssertionError("Training accepted byte-identical training and validation manifests.")
+
         # Validation must be a distinct path and contain distinct bytes.
         same_path_validation = subprocess.run(
             [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
