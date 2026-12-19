@@ -492,3 +492,13 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Next exact action: prepare a rights-cleared, small pilot training corpus with a separately rights-cleared validation corpus and human-reviewed held-out QA set; verify permissions manually before any real training. Then run a controlled tiny training/evaluation and record results. Do not treat synthetic CI fixtures as training data or proof of model capability.
 - Outstanding: PR #267, PR #262, and PR #266 remain Draft/unmerged; real data rights and model quality are not verified; live production login/chat/news and Android device checks remain outstanding.
 - Owner approval required: merge, production deployment, release, deletion, or branch synchronization/rewrite.
+
+### Session: 2026-12-19 (PR #267 validation split audit)
+- Re-read the register from main before work; starting blob SHA: 34537dcd308ba55881dc6310219f385a1a1951d3.
+- Re-fetched PR #267 metadata and full changed-file list/patch. PR remains open, Draft, unmerged; changed files are limited to docs/sarathi-from-scratch/README.md, test_smoke.py, and train.py; GitHub reports mergeable=true.
+- Audited the training gate, corpus validator, smoke tests, and PR patch. Confirmed the normal training path requires approved manifests and the resume path pins corpus/manifest fingerprints. Confirmed CI uses synthetic project-authored fixture declarations and does not prove human review or actual third-party permission.
+- Found a further held-out-data integrity gap: train.py currently accepts a validation file whose bytes are identical to the training corpus, and the positive smoke test currently reuses the same synthetic manifest for both train and validation. This could make validation loss misleading by evaluating on training data. The current validator reports line/token diagnostics but does not enforce train/validation non-identity. This is an audit finding, not a code fix; no code was changed this session.
+- Next action: on the isolated PR #267 branch, add fail-closed checks rejecting validation data with the same resolved path or SHA-256 as training data; update positive fixtures to use a distinct validation manifest; add negative tests for same-path and byte-identical validation inputs; update README; then rerun full CI. Keep PR Draft/unmerged.
+- No production app, Worker, Android, secrets, deployment, release, merge, branch sync, or deletion changed.
+- Outstanding: real rights-cleared corpus, genuinely held-out QA set, model-quality evaluation, production login/chat/news tests, and Android device checks.
+- Owner approval required for merge, deployment, release, deletion, or branch synchronization/rewrite.
