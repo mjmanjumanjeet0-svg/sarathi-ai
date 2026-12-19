@@ -247,13 +247,13 @@ def main() -> None:
             (
                 "changed training manifest",
                 ["--manifest", str(changed_training_manifest),
-                 "--validation-data", str(heldout), "--validation-manifest", str(approved_manifest)],
+                 "--validation-data", str(heldout), "--validation-manifest", str(validation_manifest)],
                 "training manifest fingerprint changed",
             ),
             (
                 "changed validation corpus",
                 ["--manifest", str(approved_manifest),
-                 "--validation-data", str(changed_validation), "--validation-manifest", str(approved_manifest)],
+                 "--validation-data", str(changed_validation), "--validation-manifest", str(validation_manifest)],
                 "validation data fingerprint changed",
             ),
             (
