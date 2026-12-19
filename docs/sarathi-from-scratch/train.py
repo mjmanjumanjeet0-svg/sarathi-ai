@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import platform
+import subprocess
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -66,6 +68,15 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", default="data.txt")
     parser.add_argument("--validation-data", default=None)
+    parser.add_argument("--manifest", default=None, help="Required provenance manifest for normal training")
+    parser.add_argument("--validation-manifest", default=None, help="Required provenance manifest for normal validation data")
+    parser.add_argument("--source-ledger", default=None, help="Approved source ledger used to assemble training data")
+    parser.add_argument("--sources-dir", default=None, help="Directory containing the local approved training source files")
+    parser.add_argument("--lineage-manifest", default=None, help="Required source-to-corpus lineage manifest for training data")
+    parser.add_argument("--validation-source-ledger", default=None, help="Approved source ledger used to assemble validation data")
+    parser.add_argument("--validation-sources-dir", default=None, help="Directory containing local approved validation source files")
+    parser.add_argument("--validation-lineage-manifest", default=None, help="Required source-to-corpus lineage manifest for validation data")
+    parser.add_argument("--smoke-test-only", action="store_true", help="Allow only the repository sample_data.txt fixture without provenance manifests")
     parser.add_argument("--eval-interval", type=int, default=100)
     parser.add_argument("--steps", type=int, default=1000,
                         help="Total target step count, including steps already completed")
@@ -85,9 +96,114 @@ def main() -> None:
     if args.eval_interval < 1 or args.learning_rate <= 0:
         parser.error("eval-interval and learning-rate must be positive")
 
+    data_path = Path(args.data).resolve()
+    validation_path = Path(args.validation_data).resolve() if args.validation_data else None
+    manifest_path = Path(args.manifest).resolve() if args.manifest else None
+    validation_manifest_path = Path(args.validation_manifest).resolve() if args.validation_manifest else None
+    source_ledger_path = Path(args.source_ledger).resolve() if args.source_ledger else None
+    sources_dir_path = Path(args.sources_dir).resolve() if args.sources_dir else None
+    lineage_manifest_path = Path(args.lineage_manifest).resolve() if args.lineage_manifest else None
+    validation_source_ledger_path = Path(args.validation_source_ledger).resolve() if args.validation_source_ledger else None
+    validation_sources_dir_path = Path(args.validation_sources_dir).resolve() if args.validation_sources_dir else None
+    validation_lineage_manifest_path = Path(args.validation_lineage_manifest).resolve() if args.validation_lineage_manifest else None
+    fixture_path = Path(__file__).resolve().with_name("sample_data.txt")
+    verified_corpus_bytes: dict[str, bytes] = {}
+
+    if validation_manifest_path and manifest_path:
+        if validation_manifest_path == manifest_path:
+            parser.error("validation provenance manifest must be a separate file from training manifest")
+        if validation_manifest_path.is_file() and manifest_path.is_file() and sha256_file(validation_manifest_path) == sha256_file(manifest_path):
+            parser.error("validation provenance manifest must not be byte-identical to training manifest")
+
+    # Validation must be genuinely held out, not merely a differently named copy.
+    if validation_path:
+        if data_path == validation_path:
+            parser.error("validation data must be a separate file from training data")
+        if data_path.is_file() and validation_path.is_file() and sha256_file(data_path) == sha256_file(validation_path):
+            parser.error("validation data must not be byte-identical to training data")
+
+    if args.smoke_test_only:
+        if data_path != fixture_path:
+            parser.error("--smoke-test-only is restricted to this repository's exact sample_data.txt fixture")
+        if any((manifest_path, validation_manifest_path, source_ledger_path, sources_dir_path,
+                lineage_manifest_path, validation_source_ledger_path, validation_sources_dir_path,
+                validation_lineage_manifest_path)):
+            parser.error("--smoke-test-only cannot be combined with provenance or lineage manifests")
+    else:
+        if not manifest_path:
+            parser.error("normal training requires --manifest; use --smoke-test-only only for the built-in CI fixture")
+        if not all((source_ledger_path, sources_dir_path, lineage_manifest_path)):
+            parser.error("normal training requires --source-ledger, --sources-dir, and --lineage-manifest")
+        if validation_path and not all((validation_source_ledger_path, validation_sources_dir_path, validation_lineage_manifest_path)):
+            parser.error("validation data requires its own --validation-source-ledger, --validation-sources-dir, and --validation-lineage-manifest")
+        if not validation_path and any((validation_source_ledger_path, validation_sources_dir_path, validation_lineage_manifest_path)):
+            parser.error("validation lineage arguments require --validation-data")
+        if not manifest_path.is_file():
+            parser.error(f"Training provenance manifest not found: {manifest_path}")
+        if validation_path and not validation_manifest_path:
+            parser.error("validation data requires its own --validation-manifest")
+        if not validation_path and validation_manifest_path:
+            parser.error("--validation-manifest requires --validation-data")
+        validator = Path(__file__).resolve().with_name("validate_corpus.py")
+        checks = [(data_path, manifest_path, "training")]
+        if validation_path:
+            checks.append((validation_path, validation_manifest_path, "validation"))
+        for corpus_path, provenance_path, label in checks:
+            if not corpus_path.is_file():
+                parser.error(f"{label.capitalize()} corpus not found: {corpus_path}")
+            if not provenance_path.is_file():
+                parser.error(f"{label.capitalize()} provenance manifest not found: {provenance_path}")
+            result = subprocess.run(
+                [sys.executable, str(validator), "--data", str(corpus_path), "--manifest", str(provenance_path),
+                 "--language-catalog", str(Path(__file__).resolve().with_name("multilingual_catalog.json"))],
+                cwd=Path(__file__).resolve().parent, text=True, capture_output=True,
+            )
+            if result.returncode != 0:
+                detail = (result.stdout + "\\n" + result.stderr).strip()
+                raise SystemExit(f"{label.capitalize()} corpus provenance validation failed:\\n{detail}")
+            print(f"{label.capitalize()} corpus provenance validation passed.")
+
+        from corpus_lineage import verify as verify_lineage
+        lineage_checks = [(data_path, source_ledger_path, sources_dir_path, lineage_manifest_path, "training")]
+        if validation_path:
+            lineage_checks.append((validation_path, validation_source_ledger_path,
+                                   validation_sources_dir_path, validation_lineage_manifest_path,
+                                   "validation"))
+        for corpus_file, ledger_file, source_root, lineage_file, label in lineage_checks:
+            try:
+                lineage_result = verify_lineage(
+                    ledger_file, source_root, label, corpus_file, lineage_file
+                )
+            except (OSError, UnicodeError, ValueError) as exc:
+                raise SystemExit(f"{label.capitalize()} source-to-corpus lineage validation failed: {exc}") from exc
+            corpus_bytes = corpus_file.read_bytes()
+            actual_corpus_hash = hashlib.sha256(corpus_bytes).hexdigest()
+            if actual_corpus_hash != lineage_result["corpus_sha256"]:
+                raise SystemExit(
+                    f"{label.capitalize()} corpus changed between lineage verification and training input capture."
+                )
+            verified_corpus_bytes[label] = corpus_bytes
+            print(f"{label.capitalize()} source-to-corpus lineage validation passed "
+                  f"({lineage_result['source_count']} approved sources).")
+
+    # Fingerprint the exact bytes that will be tokenized/trained, not a later
+    # reread of a mutable corpus path. Normal training has already captured
+    # these bytes only after provenance and lineage verification.
+    training_data_fingerprint = (
+        hashlib.sha256(verified_corpus_bytes["training"]).hexdigest()
+        if not args.smoke_test_only else sha256_file(data_path)
+    )
+    validation_data_fingerprint = (
+        hashlib.sha256(verified_corpus_bytes["validation"]).hexdigest()
+        if validation_path and not args.smoke_test_only else
+        (sha256_file(validation_path) if validation_path else None)
+    )
+
     torch.manual_seed(args.seed)
-    data_path = Path(args.data)
-    text = data_path.read_text(encoding="utf-8")
+    text = (
+        verified_corpus_bytes["training"].decode("utf-8")
+        if not args.smoke_test_only else data_path.read_text(encoding="utf-8")
+    )
     bpe_tokenizer = None
     if args.tokenizer == "bpe":
         try:
@@ -109,9 +225,11 @@ def main() -> None:
 
     encoded = torch.tensor(token_ids, dtype=torch.long)
     validation_encoded = None
-    validation_path = Path(args.validation_data) if args.validation_data else None
     if validation_path:
-        validation_text = validation_path.read_text(encoding="utf-8")
+        validation_text = (
+            verified_corpus_bytes["validation"].decode("utf-8")
+            if not args.smoke_test_only else validation_path.read_text(encoding="utf-8")
+        )
         validation_ids = (
             bpe_tokenizer.encode(validation_text) if bpe_tokenizer
             else encode(validation_text, stoi)
@@ -138,6 +256,28 @@ def main() -> None:
             raise SystemExit(f"Cannot resume: checkpoint not found: {checkpoint_path}")
         # Only resume checkpoints created locally by this project's train.py.
         saved = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        saved_metadata = saved.get("experiment_metadata", {})
+        if saved_metadata.get("training_data_sha256") != training_data_fingerprint:
+            raise SystemExit("Cannot resume: training corpus fingerprint changed.")
+        if saved_metadata.get("smoke_test_only", False) != args.smoke_test_only:
+            raise SystemExit("Cannot resume: smoke-test and normal-training checkpoints cannot be mixed.")
+        if not args.smoke_test_only:
+            current_provenance = {
+                "training_manifest_sha256": sha256_file(manifest_path),
+                "validation_data_sha256": validation_data_fingerprint,
+                "validation_manifest_sha256": sha256_file(validation_manifest_path) if validation_manifest_path else None,
+                "training_lineage_manifest_sha256": sha256_file(lineage_manifest_path),
+                "training_source_ledger_sha256": sha256_file(source_ledger_path),
+                "validation_lineage_manifest_sha256": sha256_file(validation_lineage_manifest_path) if validation_lineage_manifest_path else None,
+                "validation_source_ledger_sha256": sha256_file(validation_source_ledger_path) if validation_source_ledger_path else None,
+            }
+            for field, current_fingerprint in current_provenance.items():
+                if saved_metadata.get(field) != current_fingerprint:
+                    label = field.replace("_sha256", "").replace("_", " ")
+                    raise SystemExit(
+                        f"Cannot resume: {label} fingerprint changed; "
+                        "continue with the exact approved training and validation inputs."
+                    )
         if (saved.get("vocab") != vocab or saved.get("config") != config
                 or saved.get("tokenizer_type", "word") != args.tokenizer
                 or saved.get("tokenizer_data") != tokenizer_data):
@@ -228,10 +368,17 @@ def main() -> None:
         "pytorch_version": torch.__version__,
         "device": str(device),
         "parameter_count": count_parameters(model),
-        "training_data_sha256": sha256_file(data_path),
+        "training_data_sha256": training_data_fingerprint,
         "validation_data_sha256": sha256_file(validation_path) if validation_path else None,
         "training_data_path_label": data_path.name,
         "validation_data_path_label": validation_path.name if validation_path else None,
+        "training_manifest_sha256": sha256_file(manifest_path) if manifest_path else None,
+        "validation_manifest_sha256": sha256_file(validation_manifest_path) if validation_manifest_path else None,
+        "training_lineage_manifest_sha256": sha256_file(lineage_manifest_path) if lineage_manifest_path else None,
+        "training_source_ledger_sha256": sha256_file(source_ledger_path) if source_ledger_path else None,
+        "validation_lineage_manifest_sha256": sha256_file(validation_lineage_manifest_path) if validation_lineage_manifest_path else None,
+        "validation_source_ledger_sha256": sha256_file(validation_source_ledger_path) if validation_source_ledger_path else None,
+        "smoke_test_only": args.smoke_test_only,
     }
     torch.save(
         {

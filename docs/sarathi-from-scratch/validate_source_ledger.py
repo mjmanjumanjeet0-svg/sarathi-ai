@@ -22,13 +22,27 @@ SPLITS = {"training", "validation", "evaluation"}
 UNKNOWN = {"", "unknown", "none", "not checked", "pending", "n/a", "na", "tbd", "अज्ञात", "नहीं पता"}
 
 
-def validate(path: Path, require_records: bool = False) -> dict:
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle)
+def validate_bytes(data: bytes, require_records: bool = False) -> dict:
+    """Validate the exact CSV bytes supplied by the caller."""
+    try:
+        decoded = data.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"Source ledger is not valid UTF-8: {exc}") from exc
+    import io
+    with io.StringIO(decoded, newline="") as handle:
+        reader = csv.DictReader(handle, strict=True)
         headers = reader.fieldnames or []
+        if any(not isinstance(name, str) or not name.strip() for name in headers):
+            raise ValueError("CSV header names must be non-empty text.")
         missing_headers = sorted(set(REQUIRED) - set(headers))
+        duplicate_headers = sorted({name for name in headers if headers.count(name) > 1})
+        unexpected_headers = sorted(set(headers) - set(REQUIRED))
         if missing_headers:
             raise ValueError("Missing CSV columns: " + ", ".join(missing_headers))
+        if duplicate_headers:
+            raise ValueError("Duplicate CSV columns: " + ", ".join(duplicate_headers))
+        if unexpected_headers:
+            raise ValueError("Unexpected CSV columns: " + ", ".join(unexpected_headers))
         rows = list(reader)
 
     if require_records and not rows:
@@ -102,6 +116,10 @@ def validate(path: Path, require_records: bool = False) -> dict:
             "Checks exact hashes only; near-duplicate documents need a separate review.",
         ],
     }
+
+
+def validate(path: Path, require_records: bool = False) -> dict:
+    return validate_bytes(path.read_bytes(), require_records=require_records)
 
 
 def main() -> int:

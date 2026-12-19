@@ -23,6 +23,17 @@ def sha256_file(path: Path) -> str:
 
 
 def add_record(ledger: Path, source_file: Path, metadata: dict[str, str]) -> str:
+    metadata_fields = set(REQUIRED) - {"content_sha256", "accessed_on", "notes"}
+    missing = sorted(metadata_fields - set(metadata))
+    if missing:
+        raise ValueError("Missing source metadata fields: " + ", ".join(missing))
+    blank = sorted(
+        field for field in metadata_fields
+        if not isinstance(metadata[field], str) or not metadata[field].strip()
+    )
+    if blank:
+        raise ValueError("Source metadata fields must be non-empty text: " + ", ".join(blank))
+    metadata = {key: value.strip() if isinstance(value, str) else value for key, value in metadata.items()}
     if not source_file.is_file():
         raise ValueError(f"Source file does not exist or is not a file: {source_file}")
     if metadata["split"] not in SPLITS:
@@ -37,19 +48,40 @@ def add_record(ledger: Path, source_file: Path, metadata: dict[str, str]) -> str
 
     with ledger.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
-        if reader.fieldnames is None or set(REQUIRED) - set(reader.fieldnames):
-            raise ValueError("Ledger headers do not match the source ledger template.")
+        headers = reader.fieldnames or []
+        duplicate_headers = sorted({name for name in headers if headers.count(name) > 1})
+        missing_headers = sorted(set(REQUIRED) - set(headers))
+        unexpected_headers = sorted(set(headers) - set(REQUIRED))
+        if duplicate_headers:
+            raise ValueError("Ledger has duplicate CSV columns: " + ", ".join(duplicate_headers))
+        if missing_headers:
+            raise ValueError("Ledger is missing CSV columns: " + ", ".join(missing_headers))
+        if unexpected_headers:
+            raise ValueError("Ledger has unexpected CSV columns: " + ", ".join(unexpected_headers))
         rows = list(reader)
-        if any(row.get("source_id", "").strip() == metadata["source_id"] for row in rows):
+        for line, row in enumerate(rows, 2):
+            if row.get(None):
+                raise ValueError(f"Ledger line {line} contains unexpected extra CSV values.")
+            for field in REQUIRED:
+                value = row.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(f"Ledger line {line} has a missing or blank {field} field.")
+        existing_ids = [row["source_id"].strip().casefold() for row in rows]
+        if len(existing_ids) != len(set(existing_ids)):
+            raise ValueError("Ledger already contains duplicate source_id values.")
+        existing_hashes = [row["content_sha256"].strip().lower() for row in rows]
+        if len(existing_hashes) != len(set(existing_hashes)):
+            raise ValueError("Ledger already contains duplicate content_sha256 values.")
+        if metadata["source_id"].casefold() in existing_ids:
             raise ValueError(f"source_id already exists: {metadata['source_id']}")
-        if any(row.get("content_sha256", "").strip().lower() == digest for row in rows):
+        if digest in existing_hashes:
             raise ValueError("This exact file content is already present in the ledger.")
 
     record = {
         **metadata,
         "accessed_on": metadata.get("accessed_on") or date.today().isoformat(),
         "content_sha256": digest,
-        "notes": metadata.get("notes", ""),
+        "notes": metadata.get("notes", "").strip() or "No additional notes provided at registration time.",
     }
     with ledger.open("a", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=REQUIRED)

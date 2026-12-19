@@ -25,6 +25,13 @@ def main() -> None:
     if "Sarathi source ledger tests passed." not in ledger_check.stdout:
         raise AssertionError("Source ledger tests did not pass.")
 
+    lineage_check = subprocess.run(
+        [sys.executable, str(ROOT / "test_corpus_lineage.py")],
+        cwd=ROOT, text=True, capture_output=True, check=True,
+    )
+    if "Sarathi corpus-lineage tests passed." not in lineage_check.stdout:
+        raise AssertionError("Corpus-lineage tests did not pass.")
+
     split_audit_check = subprocess.run(
         [sys.executable, str(ROOT / "test_audit_dataset_splits.py")],
         cwd=ROOT, text=True, capture_output=True, check=True,
@@ -118,12 +125,290 @@ def main() -> None:
         checkpoint = Path(temp) / "sarathi_test.pt"
         heldout = Path(temp) / "heldout.txt"
         heldout.write_text("नमस्ते सारथी। यह अलग मूल्यांकन पाठ है। " * 8, encoding="utf-8")
+
+        # Synthetic source ledger and lineage manifests exercise the normal-training gate.
+        import csv
+        import hashlib
+        from validate_source_ledger import REQUIRED
+        from corpus_lineage import assemble
+        sources_dir = Path(temp) / "approved_sources"
+        sources_dir.mkdir()
+        train_source = sources_dir / "train_source.txt"
+        validation_source = sources_dir / "validation_source.txt"
+        train_bytes = (ROOT / "sample_data.txt").read_bytes()
+        validation_bytes = heldout.read_bytes()
+        train_source.write_bytes(train_bytes)
+        validation_source.write_bytes(validation_bytes)
+        ledger_path = Path(temp) / "approved_sources.csv"
+        common = {
+            "source_name": "Synthetic CI source fixture",
+            "license_or_permission": "Original synthetic project test data",
+            "review_status": "approved",
+            "reviewer": "Synthetic CI fixture reviewer",
+            "language_id": "hi",
+            "language_name": "Hindi",
+            "script": "Devanagari",
+            "topic_id": "language",
+            "accessed_on": "2026-12-19",
+            "permission_reference": "Synthetic CI fixture; no external content",
+            "notes": "Synthetic test-only data; not a real approved corpus.",
+        }
+        ledger_rows = [
+            {**common, "source_id": "ci-train", "source_url_or_location": "train_source.txt",
+             "split": "training", "content_sha256": hashlib.sha256(train_bytes).hexdigest()},
+            {**common, "source_id": "ci-validation", "source_url_or_location": "validation_source.txt",
+             "split": "validation", "content_sha256": hashlib.sha256(validation_bytes).hexdigest()},
+        ]
+        with ledger_path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=REQUIRED)
+            writer.writeheader()
+            writer.writerows(ledger_rows)
+        training_lineage = Path(temp) / "training.lineage.json"
+        validation_lineage = Path(temp) / "validation.lineage.json"
+        training_corpus = Path(temp) / "training_corpus.txt"
+        assemble(ledger_path, sources_dir, "training", training_corpus, training_lineage)
+        assemble(ledger_path, sources_dir, "validation", heldout, validation_lineage)
+        training_lineage_args = [
+            "--source-ledger", str(ledger_path), "--sources-dir", str(sources_dir),
+            "--lineage-manifest", str(training_lineage),
+        ]
+        validation_lineage_args = [
+            "--validation-source-ledger", str(ledger_path),
+            "--validation-sources-dir", str(sources_dir),
+            "--validation-lineage-manifest", str(validation_lineage),
+        ]
+
+        # Normal training must fail closed unless a valid provenance manifest is supplied.
+        import json
+        import hashlib
+        valid_manifest = {
+            "source_name": "Project-authored smoke fixture",
+            "source_url_or_location": "local test fixture",
+            "license_or_permission": "Original project-authored test data",
+            "language": "Hindi",
+            "language_id": "hi",
+            "review_status": "approved",
+            "reviewer": "CI synthetic fixture only; not a human review",
+            "permission_reference": "Project-authored fixture; no third-party source",
+            "content_sha256": hashlib.sha256(training_corpus.read_bytes()).hexdigest(),
+        }
+        pending_manifest = Path(temp) / "pending_manifest.json"
+        pending_manifest.write_text(json.dumps({**valid_manifest, "review_status": "pending"}), encoding="utf-8")
+        malformed_manifest = Path(temp) / "malformed_manifest.json"
+        malformed_manifest.write_text("{not-json", encoding="utf-8")
+        missing_permission_manifest = Path(temp) / "missing_permission_manifest.json"
+        missing_permission_manifest.write_text(json.dumps({**valid_manifest, "permission_reference": "TBD"}), encoding="utf-8")
+
+        rejection_cases = [
+            ("missing manifest", []),
+            ("pending manifest", ["--manifest", str(pending_manifest)]),
+            ("malformed manifest", ["--manifest", str(malformed_manifest)]),
+            ("missing permission reference", ["--manifest", str(missing_permission_manifest)]),
+        ]
+        for case_name, manifest_args in rejection_cases:
+            rejected = subprocess.run(
+                [
+                    sys.executable, str(ROOT / "train.py"),
+                    "--data", str(training_corpus),
+                    *manifest_args,
+                    *training_lineage_args,
+                    "--steps", "1", "--batch-size", "1", "--seq-len", "8",
+                    "--checkpoint", str(Path(temp) / ("must_not_train_" + str(len(case_name)) + ".pt")),
+                ],
+                cwd=ROOT, text=True, capture_output=True,
+            )
+            if rejected.returncode == 0:
+                raise AssertionError("Training gate accepted " + case_name)
+            if "manifest" not in (rejected.stdout + rejected.stderr).lower() and "provenance" not in (rejected.stdout + rejected.stderr).lower():
+                raise AssertionError("Training gate failure was not clear for " + case_name)
+
+        missing_validation_manifest = subprocess.run(
+            [
+                sys.executable, str(ROOT / "train.py"),
+                "--data", str(training_corpus),
+                "--manifest", str(pending_manifest),
+                *training_lineage_args, *validation_lineage_args,
+                "--validation-data", str(heldout),
+                "--steps", "1", "--batch-size", "1", "--seq-len", "8",
+                "--checkpoint", str(Path(temp) / "missing_validation_manifest.pt"),
+            ],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if missing_validation_manifest.returncode == 0 or "validation-manifest" not in (missing_validation_manifest.stdout + missing_validation_manifest.stderr):
+            raise AssertionError("Training did not require a separate validation manifest.")
+
+        missing_lineage = subprocess.run(
+            [sys.executable, str(ROOT / "train.py"),
+             "--data", str(training_corpus), "--manifest", str(pending_manifest),
+             "--steps", "1", "--batch-size", "1", "--seq-len", "8",
+             "--checkpoint", str(Path(temp) / "missing_lineage.pt")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if missing_lineage.returncode == 0 or "--source-ledger" not in (missing_lineage.stdout + missing_lineage.stderr):
+            raise AssertionError("Normal training did not require source-to-corpus lineage inputs.")
+
+        approved_manifest = Path(temp) / "approved_manifest.json"
+        approved_manifest.write_text(json.dumps(valid_manifest), encoding="utf-8")
+        validation_manifest = Path(temp) / "validation_manifest.json"
+        validation_manifest.write_text(json.dumps({
+            **valid_manifest,
+            "source_name": "Distinct project-authored validation fixture",
+            "source_url_or_location": "separate local validation test fixture",
+            "content_sha256": hashlib.sha256(heldout.read_bytes()).hexdigest(),
+        }), encoding="utf-8")
+
+        # Training and validation provenance manifests must also be distinct.
+        same_manifest_path = subprocess.run(
+            [sys.executable, str(ROOT / "train.py"), "--data", str(training_corpus),
+             "--manifest", str(approved_manifest), "--validation-data", str(heldout),
+             "--validation-manifest", str(approved_manifest),
+             *training_lineage_args, *validation_lineage_args,
+             "--steps", "1",
+             "--checkpoint", str(Path(temp) / "same_manifest_path.pt")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if same_manifest_path.returncode == 0 or "separate file" not in (same_manifest_path.stdout + same_manifest_path.stderr):
+            raise AssertionError("Training accepted the same manifest path for training and validation.")
+
+        identical_manifest = Path(temp) / "identical_validation_manifest.json"
+        identical_manifest.write_bytes(approved_manifest.read_bytes())
+        identical_manifest_result = subprocess.run(
+            [sys.executable, str(ROOT / "train.py"), "--data", str(training_corpus),
+             "--manifest", str(approved_manifest), "--validation-data", str(heldout),
+             "--validation-manifest", str(identical_manifest),
+             *training_lineage_args, *validation_lineage_args,
+             "--steps", "1",
+             "--checkpoint", str(Path(temp) / "identical_manifest.pt")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if identical_manifest_result.returncode == 0 or "byte-identical" not in (identical_manifest_result.stdout + identical_manifest_result.stderr):
+            raise AssertionError("Training accepted byte-identical training and validation manifests.")
+
+        # Validation must be a distinct path and contain distinct bytes.
+        same_path_validation = subprocess.run(
+            [sys.executable, str(ROOT / "train.py"), "--data", str(training_corpus),
+             "--manifest", str(approved_manifest), "--validation-data", str(training_corpus),
+             "--validation-manifest", str(validation_manifest),
+             *training_lineage_args, *validation_lineage_args,
+             "--steps", "1",
+             "--checkpoint", str(Path(temp) / "same_path_validation.pt")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if same_path_validation.returncode == 0 or "separate file" not in (same_path_validation.stdout + same_path_validation.stderr):
+            raise AssertionError("Training accepted the same path for training and validation data.")
+
+        identical_validation = Path(temp) / "identical_validation.txt"
+        identical_validation.write_bytes(training_corpus.read_bytes())
+        identical_validation_result = subprocess.run(
+            [sys.executable, str(ROOT / "train.py"), "--data", str(training_corpus),
+             "--manifest", str(approved_manifest), "--validation-data", str(identical_validation),
+             "--validation-manifest", str(validation_manifest),
+             *training_lineage_args, *validation_lineage_args,
+             "--steps", "1",
+             "--checkpoint", str(Path(temp) / "identical_validation.pt")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if identical_validation_result.returncode == 0 or "byte-identical" not in (identical_validation_result.stdout + identical_validation_result.stderr):
+            raise AssertionError("Training accepted byte-identical validation data.")
+        normal_checkpoint = Path(temp) / "normal_training.pt"
+        normal_training = subprocess.run(
+            [
+                sys.executable, str(ROOT / "train.py"),
+                "--data", str(training_corpus),
+                "--manifest", str(approved_manifest),
+                "--validation-data", str(heldout),
+                "--validation-manifest", str(validation_manifest),
+                *training_lineage_args, *validation_lineage_args,
+                "--steps", "1", "--batch-size", "2", "--seq-len", "32",
+                "--checkpoint", str(normal_checkpoint),
+            ],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if normal_training.returncode != 0:
+            raise AssertionError("Approved provenance manifest did not permit training: " + normal_training.stdout + normal_training.stderr)
+        if not normal_checkpoint.is_file():
+            raise AssertionError("Approved normal training did not create a checkpoint.")
+        import torch
+        normal_saved = torch.load(normal_checkpoint, map_location="cpu", weights_only=False)
+        normal_metadata = normal_saved.get("experiment_metadata", {})
+        if normal_metadata.get("smoke_test_only") is not False:
+            raise AssertionError("Normal training checkpoint was incorrectly marked smoke-only.")
+        if not normal_metadata.get("training_manifest_sha256") or not normal_metadata.get("validation_manifest_sha256"):
+            raise AssertionError("Normal training checkpoint omitted provenance manifest fingerprints.")
+        if not normal_metadata.get("training_lineage_manifest_sha256") or not normal_metadata.get("training_source_ledger_sha256"):
+            raise AssertionError("Normal training checkpoint omitted training lineage fingerprints.")
+        if not normal_metadata.get("validation_lineage_manifest_sha256") or not normal_metadata.get("validation_source_ledger_sha256"):
+            raise AssertionError("Normal training checkpoint omitted validation lineage fingerprints.")
+
+        # A resumed normal run must keep the exact reviewed manifests and validation corpus.
+        changed_training_manifest = Path(temp) / "changed_training_manifest.json"
+        changed_training_manifest.write_text(
+            json.dumps({**valid_manifest, "source_name": "Changed source declaration"}),
+            encoding="utf-8",
+        )
+        changed_validation_manifest = Path(temp) / "changed_validation_manifest.json"
+        changed_validation_manifest.write_text(
+            json.dumps({
+                **json.loads(validation_manifest.read_text(encoding="utf-8")),
+                "source_name": "Changed validation source declaration",
+            }),
+            encoding="utf-8",
+        )
+        changed_validation = Path(temp) / "changed_validation.txt"
+        changed_validation.write_text("यह बदला हुआ अलग validation पाठ है। " * 12, encoding="utf-8")
+        resume_rejections = [
+            (
+                "changed training manifest",
+                ["--manifest", str(changed_training_manifest),
+                 "--validation-data", str(heldout), "--validation-manifest", str(validation_manifest)],
+                "training manifest fingerprint changed",
+            ),
+            (
+                "changed validation corpus",
+                ["--manifest", str(approved_manifest),
+                 "--validation-data", str(changed_validation), "--validation-manifest", str(validation_manifest)],
+                "Corpus SHA-256 does not match the reviewed manifest content_sha256.",
+            ),
+            (
+                "changed validation manifest",
+                ["--manifest", str(approved_manifest),
+                 "--validation-data", str(heldout), "--validation-manifest", str(changed_validation_manifest)],
+                "validation manifest fingerprint changed",
+            ),
+        ]
+        for case_name, provenance_args, expected_error in resume_rejections:
+            rejected_resume = subprocess.run(
+                [
+                    sys.executable, str(ROOT / "train.py"),
+                    "--data", str(training_corpus),
+                    *provenance_args,
+                    *training_lineage_args, *validation_lineage_args,
+                    "--steps", "2", "--batch-size", "2", "--seq-len", "32",
+                    "--checkpoint", str(normal_checkpoint), "--resume",
+                ],
+                cwd=ROOT, text=True, capture_output=True,
+            )
+            if rejected_resume.returncode == 0 or expected_error not in (rejected_resume.stdout + rejected_resume.stderr):
+                raise AssertionError("Resume did not reject " + case_name + ": " + rejected_resume.stdout + rejected_resume.stderr)
+
+        wrong_fixture = subprocess.run(
+            [
+                sys.executable, str(ROOT / "train.py"),
+                "--data", str(heldout), "--smoke-test-only",
+                "--steps", "1", "--batch-size", "1", "--seq-len", "8",
+                "--checkpoint", str(Path(temp) / "wrong_fixture.pt"),
+            ],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if wrong_fixture.returncode == 0 or "restricted" not in (wrong_fixture.stdout + wrong_fixture.stderr):
+            raise AssertionError("Smoke-only mode accepted a non-fixture corpus.")
         train = subprocess.run(
             [
                 sys.executable,
                 str(ROOT / "train.py"),
                 "--data",
                 str(ROOT / "sample_data.txt"),
+                "--smoke-test-only",
                 "--validation-data",
                 str(heldout),
                 "--eval-interval",
@@ -153,6 +438,7 @@ def main() -> None:
             [
                 sys.executable, str(ROOT / "train.py"),
                 "--data", str(ROOT / "sample_data.txt"),
+                "--smoke-test-only",
                 "--validation-data", str(heldout),
                 "--eval-interval", "2", "--steps", "5",
                 "--batch-size", "2", "--seq-len", "32",
@@ -302,7 +588,7 @@ def main() -> None:
             [
                 sys.executable, str(ROOT / "train.py"),
                 "--data", str(ROOT / "sample_data.txt"),
-                "--validation-data", str(heldout),
+                "--smoke-test-only",
                 "--steps", "2", "--batch-size", "2", "--seq-len", "16",
                 "--tokenizer", "bpe", "--bpe-vocab-size", "256",
                 "--checkpoint", str(bpe_checkpoint),
@@ -340,7 +626,7 @@ def main() -> None:
             [
                 sys.executable, str(ROOT / "train.py"),
                 "--data", str(ROOT / "sample_data.txt"),
-                "--validation-data", str(heldout),
+                "--smoke-test-only",
                 "--steps", "3", "--batch-size", "2", "--seq-len", "16",
                 "--tokenizer", "bpe", "--bpe-vocab-size", "256",
                 "--checkpoint", str(bpe_checkpoint), "--resume",
@@ -352,7 +638,7 @@ def main() -> None:
         mismatched_resume = subprocess.run(
             [
                 sys.executable, str(ROOT / "train.py"),
-                "--data", str(ROOT / "sample_data.txt"),
+                "--data", str(ROOT / "sample_data.txt"), "--smoke-test-only",
                 "--steps", "4", "--batch-size", "2", "--seq-len", "16",
                 "--tokenizer", "word", "--checkpoint", str(bpe_checkpoint), "--resume",
             ],
@@ -363,7 +649,17 @@ def main() -> None:
 
         manifest = Path(temp) / "manifest.json"
         manifest.write_text(
-            '{"source_name":"Sarathi educational sample","source_url_or_location":"repository sample_data.txt","license_or_permission":"Original project-authored sample","permission_reference":"Project-authored smoke-test fixture","review_status":"approved","reviewer":"Project smoke-test fixture","language":"Hindi","language_id":"hi"}',
+            json.dumps({
+                "source_name": "Sarathi educational sample",
+                "source_url_or_location": "repository sample_data.txt",
+                "license_or_permission": "Original project-authored sample",
+                "permission_reference": "Project-authored smoke-test fixture",
+                "review_status": "approved",
+                "reviewer": "Project smoke-test fixture",
+                "language": "Hindi",
+                "language_id": "hi",
+                "content_sha256": hashlib.sha256((ROOT / "sample_data.txt").read_bytes()).hexdigest(),
+            }),
             encoding="utf-8",
         )
         corpus_check = subprocess.run(
@@ -388,6 +684,21 @@ def main() -> None:
             raise AssertionError("Corpus validation did not pass.")
         if "Unique tokens:" not in corpus_check.stdout:
             raise AssertionError("Corpus validation did not report token diversity.")
+ 
+        # A corpus changed after approval must not pass with its old manifest.
+        changed_corpus = Path(temp) / "changed_after_review.txt"
+        changed_corpus.write_text(
+            (ROOT / "sample_data.txt").read_text(encoding="utf-8") + "\\nUnreviewed addition.",
+            encoding="utf-8",
+        )
+        changed_corpus_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_corpus.py"),
+             "--data", str(changed_corpus), "--manifest", str(manifest),
+             "--language-catalog", str(ROOT / "multilingual_catalog.json")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if changed_corpus_check.returncode == 0 or "does not match" not in changed_corpus_check.stderr:
+            raise AssertionError("Corpus validator accepted changed data with a stale approval manifest.")
 
         evaluated = subprocess.run(
             [
@@ -469,6 +780,93 @@ def main() -> None:
             raise AssertionError("QA evaluation dataset validation did not pass.")
         if "language / easy: 1" not in qa_check.stdout or "language / medium: 1" not in qa_check.stdout:
             raise AssertionError("QA evaluation topic/difficulty counts were not reported.")
+
+        # Catch long copied phrases even when the full question is not verbatim.
+        leakage_training = Path(temp) / "qa_leakage_training.txt"
+        leakage_training.write_text(
+            "The quick brown fox jumps over the quiet river bank before sunset.",
+            encoding="utf-8",
+        )
+        leaked_record = dict(qa_records[0])
+        leaked_record["question"] = (
+            "Please explain this sentence: The quick brown fox jumps over the "
+            "quiet river bank before sunset?"
+        )
+        leaked_qa = Path(temp) / "qa_near_verbatim_leak.jsonl"
+        leaked_qa.write_text(json.dumps(leaked_record, ensure_ascii=False) + "\n", encoding="utf-8")
+        leaked_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"),
+             "--data", str(leaked_qa), "--training-data", str(leakage_training)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if leaked_check.returncode == 0 or "8-token sequence" not in leaked_check.stdout:
+            raise AssertionError("QA validator did not detect a near-verbatim training phrase.")
+
+        # Unicode combining marks (including Devanagari matras) must stay in tokens.
+        hindi_training = Path(temp) / "qa_hindi_leakage_training.txt"
+        hindi_training.write_text(
+            "सारथी एक भाषा मॉडल है जो अगले शब्द का अनुमान लगाता है।",
+            encoding="utf-8",
+        )
+        hindi_leaked_record = dict(qa_records[0])
+        hindi_leaked_record["question"] = (
+            "कृपया समझाइए: सारथी एक भाषा मॉडल है जो अगले शब्द का अनुमान लगाता है?"
+        )
+        hindi_leaked_qa = Path(temp) / "qa_hindi_near_verbatim_leak.jsonl"
+        hindi_leaked_qa.write_text(
+            json.dumps(hindi_leaked_record, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        hindi_leaked_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"),
+             "--data", str(hindi_leaked_qa), "--training-data", str(hindi_training)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if hindi_leaked_check.returncode == 0 or "8-token sequence" not in hindi_leaked_check.stdout:
+            raise AssertionError("QA validator did not detect a Devanagari training phrase.")
+
+        # The reference answer is checked independently from the question.
+        answer_leaked_record = dict(qa_records[0])
+        answer_leaked_record["reference_answer"] = (
+            "A quick brown fox jumps over the quiet river bank before sunset, "
+            "which is the copied training passage."
+        )
+        answer_leaked_qa = Path(temp) / "qa_answer_near_verbatim_leak.jsonl"
+        answer_leaked_qa.write_text(
+            json.dumps(answer_leaked_record, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        answer_leaked_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"),
+             "--data", str(answer_leaked_qa), "--training-data", str(leakage_training)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if answer_leaked_check.returncode == 0 or "8-token sequence" not in answer_leaked_check.stdout:
+            raise AssertionError("QA validator did not detect a leaked reference answer.")
+
+        # Common words alone must not trigger the conservative phrase-overlap check.
+        clean_record = dict(qa_records[0])
+        clean_record["question"] = "Why does the moon appear bright in the night sky?"
+        clean_qa = Path(temp) / "qa_no_false_positive.jsonl"
+        clean_qa.write_text(json.dumps(clean_record, ensure_ascii=False) + "\n", encoding="utf-8")
+        clean_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"),
+             "--data", str(clean_qa), "--training-data", str(leakage_training)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if clean_check.returncode != 0:
+            raise AssertionError("QA validator falsely flagged unrelated text.")
+
+        # Short shared phrases below the configured eight-token threshold are ignored.
+        short_record = dict(qa_records[0])
+        short_record["question"] = "Why does the quick brown fox jump over the river?"
+        short_qa = Path(temp) / "qa_short_shared_phrase.jsonl"
+        short_qa.write_text(json.dumps(short_record, ensure_ascii=False) + "\n", encoding="utf-8")
+        short_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"),
+             "--data", str(short_qa), "--training-data", str(leakage_training)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if short_check.returncode != 0:
+            raise AssertionError("QA validator flagged a shared phrase shorter than eight tokens.")
         for empty_topic in ("mathematics", "science", "history", "geography", "civics", "general_knowledge"):
             if f"{empty_topic} / easy: 0" not in qa_check.stdout:
                 raise AssertionError("QA report did not show zero-count catalog topics.")

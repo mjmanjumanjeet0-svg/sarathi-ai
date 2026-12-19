@@ -29,7 +29,14 @@ Create a provenance manifest using `data_manifest.example.json`, then run:
 python validate_corpus.py --data data.txt --manifest data_manifest.json --language-catalog multilingual_catalog.json
 ```
 
-The manifest records where the text came from, its exact license/permission reference, a human reviewer, and review status. Corpus validation now requires `review_status` to be `approved`, plus a named reviewer and permission reference, before the corpus is accepted. Keep the example manifest at `pending` until a human has checked the actual reuse terms and content. When using the multilingual catalog, provide a stable language ID such as `hi` for Hindi or `mai` for Maithili. The catalog check rejects unknown language IDs; it does not prove that the corpus is actually written in that language. The checker reports corpus size, line/token duplication, token diversity, whitespace, longest-line, and encoding indicators. These are diagnostics, not a quality certificate. A passing check does not itself establish that a license is legally sufficient; verify the source terms and permissions before training.
+The corpus manifest records the exact assembled corpus fingerprint and its human-reviewed source/permission declaration. The source ledger separately records one row per approved source file and its SHA-256. Before normal training, assemble each split locally with `corpus_lineage.py` and retain its lineage manifest. For example:
+
+`bash
+python corpus_lineage.py assemble --ledger data_source_ledger.csv --sources-dir approved_sources --split training --corpus train.txt --lineage-manifest train.lineage.json
+python corpus_lineage.py assemble --ledger data_source_ledger.csv --sources-dir approved_sources --split validation --corpus validation.txt --lineage-manifest validation.lineage.json
+`
+
+`train.py` now requires both the reviewed corpus manifest and source-to-corpus lineage inputs for normal training: `--manifest`, `--source-ledger`, `--sources-dir`, and `--lineage-manifest`. If validation data is supplied, it also requires its separate `--validation-manifest`, `--validation-source-ledger`, `--validation-sources-dir`, and `--validation-lineage-manifest`. The trainer reconstructs the corpus from the approved ledger rows and actual local source bytes, checks split identity and exact output bytes, and stops before training if any input or manifest differs. Checkpoint metadata records training/validation corpus, provenance-manifest, ledger, and lineage-manifest fingerprints; resume rejects changed fingerprints. `--smoke-test-only` remains restricted to the repository fixture and cannot be combined with provenance/lineage inputs. The lineage hashes establish byte identity and reproducible assembly only; they do not establish legal rights, source authenticity, reviewer identity, or content quality. A human must independently verify all source reuse permissions and suitability before any real corpus is used.
 
 ## Track and validate data sources
 
@@ -55,13 +62,13 @@ The recorder defaults to `pending` and deliberately refuses to mark new records 
 Place UTF-8 training text in `data.txt` (more clean, licensed, high-quality text generally helps). The file should contain substantially more text than a few example sentences.
 
 ```bash
-python train.py --data data.txt --steps 1000
+python train.py --data data.txt --manifest data_manifest.json --source-ledger data_source_ledger.csv --sources-dir approved_sources --lineage-manifest train.lineage.json --steps 1000
 ```
 
 To train a fresh model with the optional BPE subword tokenizer instead of the default word tokenizer:
 
 ```bash
-python train.py --data data.txt --tokenizer bpe --bpe-vocab-size 512 --steps 1000
+python train.py --data data.txt --manifest data_manifest.json --source-ledger data_source_ledger.csv --sources-dir approved_sources --lineage-manifest train.lineage.json --tokenizer bpe --bpe-vocab-size 512 --steps 1000
 ```
 
 The BPE vocabulary and merge rules are stored in the checkpoint and reused by generation and evaluation. Resuming requires the same tokenizer mode, BPE vocabulary settings, training text, and model configuration. The default remains `--tokenizer word` so existing checkpoints and workflows continue to work. BPE changes the token IDs and model vocabulary, so a BPE model must be trained from scratch; do not reuse word-tokenizer weights with it.
@@ -69,7 +76,7 @@ The BPE vocabulary and merge rules are stored in the checkpoint and reused by ge
 For periodic validation during training, provide a **separate** UTF-8 file that is not present in the training corpus:
 
 ```bash
-python train.py --data train.txt --validation-data validation.txt --steps 1000 --eval-interval 100
+python train.py --data train.txt --manifest train_manifest.json --source-ledger data_source_ledger.csv --sources-dir approved_sources --lineage-manifest train.lineage.json --validation-data validation.txt --validation-manifest validation_manifest.json --validation-source-ledger data_source_ledger.csv --validation-sources-dir approved_sources --validation-lineage-manifest validation.lineage.json --steps 1000 --eval-interval 100
 ```
 
 The trainer reports `train_loss` and (when enabled) `val_loss` at the chosen interval. Keep validation text genuinely held out; do not copy passages from the training file into it. Validation loss measures next-token prediction on that file only—it is not a score for factual accuracy, reasoning, or general intelligence.
@@ -84,7 +91,7 @@ These metrics describe the current run only. When resuming, they describe the ne
 For a quick smoke test only:
 
 ```bash
-python train.py --data sample_data.txt --steps 20 --batch-size 4 --seq-len 32
+python train.py --data sample_data.txt --smoke-test-only --steps 20 --batch-size 4 --seq-len 32
 ```
 
 A checkpoint is written to `sarathi_tiny.pt`. It stores model weights, optimizer state, training step, vocabulary/configuration, random-number-generator state, experiment metadata, and metrics for the latest training run.
@@ -165,7 +172,7 @@ The report records each checkpoint's step, tokenizer, parameter count, vocabular
 To continue training from that checkpoint, keep the same training corpus, vocabulary, and sequence length, then set a larger **total target** step count:
 
 ```bash
-python train.py --data train.txt --validation-data validation.txt --steps 2000 --checkpoint sarathi_tiny.pt --resume
+python train.py --data train.txt --manifest train_manifest.json --source-ledger data_source_ledger.csv --sources-dir approved_sources --lineage-manifest train.lineage.json --validation-data validation.txt --validation-manifest validation_manifest.json --validation-source-ledger data_source_ledger.csv --validation-sources-dir approved_sources --validation-lineage-manifest validation.lineage.json --steps 2000 --checkpoint sarathi_tiny.pt --resume
 ```
 
 For example, if the checkpoint is at step 1000, `--steps 2000` performs the next 1000 steps. The resume option rejects a missing checkpoint, a changed vocabulary/configuration, or a target step count that is not greater than the saved step. Keep checkpoints private and load only files created by this project's own training script; PyTorch checkpoint loading is not safe for untrusted files. Resuming on different hardware may not be bit-for-bit identical.
@@ -208,7 +215,7 @@ Validate its structure and check for exact question/answer leakage into the trai
 python validate_qa_dataset.py --data qa_eval.jsonl --training-data train.txt --topic-catalog topic_catalog.json --language-catalog multilingual_catalog.json
 ```
 
-The topic and language registries are planning aids, not factual datasets. Each evaluation record must include an author, a different named human reviewer, `review_status: "reviewed"`, non-empty `review_notes`, and `review_evidence`; pending or rejected records are blocked. The language-catalog check additionally requires a valid language ID and matching language name. The validator also checks required fields, duplicate IDs/questions, topic IDs against the registry, and simple verbatim overlap. These review fields are auditable declarations, not proof that the reviewer is qualified or that evidence is genuine. It cannot confirm factual truth, legal sufficiency of permissions, or model answer quality. Have a knowledgeable person inspect every reference answer and source, and keep evaluation questions and answers held out from training.
+The topic and language registries are planning aids, not factual datasets. Each evaluation record must include an author, a different named human reviewer, `review_status: "reviewed"`, non-empty `review_notes`, and `review_evidence`; pending or rejected records are blocked. The language-catalog check additionally requires a valid language ID and matching language name. The validator also checks required fields, duplicate IDs/questions, topic IDs against the registry, and simple verbatim overlap. When `--training-data` is supplied, it additionally flags any shared contiguous 8-token sequence in a question or reference answer as possible near-verbatim leakage. This conservative check is not semantic paraphrase detection; review flagged cases manually and do not treat an unflagged set as proven leakage-free. These review fields are auditable declarations, not proof that the reviewer is qualified or that evidence is genuine. It cannot confirm factual truth, legal sufficiency of permissions, or model answer quality. Have a knowledgeable person inspect every reference answer and source, and keep evaluation questions and answers held out from training.
 
 ## Question authoring and human review
 
