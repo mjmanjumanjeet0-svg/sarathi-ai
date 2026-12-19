@@ -23,6 +23,17 @@ def sha256_file(path: Path) -> str:
 
 
 def add_record(ledger: Path, source_file: Path, metadata: dict[str, str]) -> str:
+    metadata_fields = set(REQUIRED) - {"content_sha256", "notes"}
+    missing = sorted(metadata_fields - set(metadata))
+    if missing:
+        raise ValueError("Missing source metadata fields: " + ", ".join(missing))
+    blank = sorted(
+        field for field in metadata_fields
+        if not isinstance(metadata[field], str) or not metadata[field].strip()
+    )
+    if blank:
+        raise ValueError("Source metadata fields must be non-empty text: " + ", ".join(blank))
+    metadata = {key: value.strip() if isinstance(value, str) else value for key, value in metadata.items()}
     if not source_file.is_file():
         raise ValueError(f"Source file does not exist or is not a file: {source_file}")
     if metadata["split"] not in SPLITS:
