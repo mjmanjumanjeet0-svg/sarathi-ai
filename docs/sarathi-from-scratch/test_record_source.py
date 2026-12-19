@@ -35,22 +35,33 @@ def main() -> None:
         assert len(rows) == 1 and rows[0]["review_status"] == "pending"
         assert rows[0]["content_sha256"] == digest
 
-        notes_source = root / "notes-test.txt"
-        notes_source.write_text("different synthetic fixture", encoding="utf-8")
-        # Omitted optional notes must still produce a ledger row that satisfies
-        # the validator's required-notes field (review remains pending).
-        add_record(ledger, notes_source, {**metadata, "source_id": "fixture-notes", "notes": ""})
+        # Duplicate content must be rejected even when its source_id differs.
+        try:
+            add_record(ledger, source, {**metadata, "source_id": "fixture-2"})
         except ValueError as exc:
             assert "exact file content" in str(exc)
         else:
             raise AssertionError("Duplicate file content was accepted.")
 
+        # Empty optional notes must be normalized to a non-empty audit note.
+        notes_source = root / "notes-test.txt"
+        notes_source.write_text("different synthetic fixture", encoding="utf-8")
+        add_record(
+            ledger,
+            notes_source,
+            {**metadata, "source_id": "fixture-notes", "notes": ""},
+        )
         with ledger.open("r", encoding="utf-8", newline="") as handle:
             rows = list(csv.DictReader(handle))
         assert rows[-1]["notes"] == "No additional notes provided at registration time."
 
+        # This recorder must never grant approval automatically.
         try:
-            add_record(ledger, source, {**metadata, "source_id": "fixture-3", "review_status": "approved"})
+            add_record(
+                ledger,
+                source,
+                {**metadata, "source_id": "fixture-3", "review_status": "approved"},
+            )
         except ValueError as exc:
             assert "cannot be approved" in str(exc)
         else:
