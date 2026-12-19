@@ -840,3 +840,10 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Latest development branch head remains \`f6c604db17a725168b50526d402d3f36fbe684af\`. PR #268 remains OPEN, Draft, and unmerged. Main register's dynamic workflow Run #2206 (ID 50446720050) completed SUCCESS after the previous register update.
 - No merge, deployment, release, production Worker/app/Android change, secret mutation, deletion, branch rewrite, or real-corpus ingestion/training. These are synthetic CI/provenance checks, not proof of production readiness or model capability.
 - Next: continue isolated audit of the source-ledger parser and provenance pipeline; retain the fail-closed checks and verify each change on the latest PR head before calling it passed.
+
+### Session: 2026-12-19 (strict CSV parser hardening started)
+- Confirmed previous corrected header-validation head \`f6c604db17a725168b50526d402d3f36fbe684af\` passed PR CI Run #429 (ID 50446699581); full log inspected. The earlier Run #428 failed only on the superseded malformed fixture commit, and was not treated as a pass.
+- Continued parser audit: Python's default CSV reader is permissive with malformed quoting. Updated \`validate_source_ledger.py\` to use \`csv.DictReader(..., strict=True)\`, and expanded \`test_corpus_lineage.py\` to require malformed unterminated-quote input to fail with the parser error. The regression helper now accepts \`csv.Error\` explicitly.
+- Intermediate fixture escaping was corrected in commit \`726d5c04bae916bcf5f6e4d118144f76b026dbb6\`; latest isolated branch head is \`726d5c04bae916bcf5f6e4d118144f76b026dbb6\`. New PR CI for this head has not yet appeared at the time of this register update; do not call strict-parser regression passed until its full CI log is inspected.
+- PR #268 remains open, Draft, unmerged. No merge/deploy/release, production Worker/app/Android changes, secrets, deletions, branch rewrite, or real-corpus training. Work remains on synthetic fixtures.
+- Next: confirm CI is triggered for the latest branch head, inspect any earlier run failures without confusing superseded commits, then inspect the final head's complete logs.
