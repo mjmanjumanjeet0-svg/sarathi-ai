@@ -298,7 +298,7 @@ def main() -> None:
             raise AssertionError("Training accepted the same path for training and validation data.")
 
         identical_validation = Path(temp) / "identical_validation.txt"
-        identical_validation.write_bytes((ROOT / "sample_data.txt").read_bytes())
+        identical_validation.write_bytes(training_corpus.read_bytes())
         identical_validation_result = subprocess.run(
             [sys.executable, str(ROOT / "train.py"), "--data", str(training_corpus),
              "--manifest", str(approved_manifest), "--validation-data", str(identical_validation),
