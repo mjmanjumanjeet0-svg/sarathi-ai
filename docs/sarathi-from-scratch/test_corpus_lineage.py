@@ -158,6 +158,13 @@ def main() -> None:
         manifest.write_text(duplicate_key_text, encoding="utf-8")
         must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), "duplicate JSON key")
 
+        # Duplicate keys inside nested source objects must also be rejected.
+        nested_duplicate_text = manifest.read_text(encoding="utf-8").replace(
+            '"source_id": "train-a",', '"source_id": "train-a", "source_id": "forged",', 1
+        )
+        manifest.write_text(nested_duplicate_text, encoding="utf-8")
+        must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), "duplicate JSON key")
+
         # A modified manifest source list cannot be trusted.
         write_ledger(ledger, [row("a", "a.txt", a)])
         assemble(ledger, sources, "training", corpus, manifest)
