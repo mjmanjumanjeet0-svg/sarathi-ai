@@ -32,6 +32,8 @@ def validate_bytes(data: bytes, require_records: bool = False) -> dict:
     with io.StringIO(decoded, newline="") as handle:
         reader = csv.DictReader(handle)
         headers = reader.fieldnames or []
+        if any(not isinstance(name, str) or not name.strip() for name in headers):
+            raise ValueError("CSV header names must be non-empty text.")
         missing_headers = sorted(set(REQUIRED) - set(headers))
         duplicate_headers = sorted({name for name in headers if headers.count(name) > 1})
         unexpected_headers = sorted(set(headers) - set(REQUIRED))
