@@ -237,6 +237,16 @@ def main() -> None:
         if missing_validation_manifest.returncode == 0 or "validation-manifest" not in (missing_validation_manifest.stdout + missing_validation_manifest.stderr):
             raise AssertionError("Training did not require a separate validation manifest.")
 
+        missing_lineage = subprocess.run(
+            [sys.executable, str(ROOT / "train.py"),
+             "--data", str(training_corpus), "--manifest", str(pending_manifest),
+             "--steps", "1", "--batch-size", "1", "--seq-len", "8",
+             "--checkpoint", str(Path(temp) / "missing_lineage.pt")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if missing_lineage.returncode == 0 or "--source-ledger" not in (missing_lineage.stdout + missing_lineage.stderr):
+            raise AssertionError("Normal training did not require source-to-corpus lineage inputs.")
+
         approved_manifest = Path(temp) / "approved_manifest.json"
         approved_manifest.write_text(json.dumps(valid_manifest), encoding="utf-8")
         validation_manifest = Path(temp) / "validation_manifest.json"
@@ -325,6 +335,10 @@ def main() -> None:
             raise AssertionError("Normal training checkpoint was incorrectly marked smoke-only.")
         if not normal_metadata.get("training_manifest_sha256") or not normal_metadata.get("validation_manifest_sha256"):
             raise AssertionError("Normal training checkpoint omitted provenance manifest fingerprints.")
+        if not normal_metadata.get("training_lineage_manifest_sha256") or not normal_metadata.get("training_source_ledger_sha256"):
+            raise AssertionError("Normal training checkpoint omitted training lineage fingerprints.")
+        if not normal_metadata.get("validation_lineage_manifest_sha256") or not normal_metadata.get("validation_source_ledger_sha256"):
+            raise AssertionError("Normal training checkpoint omitted validation lineage fingerprints.")
 
         # A resumed normal run must keep the exact reviewed manifests and validation corpus.
         changed_training_manifest = Path(temp) / "changed_training_manifest.json"
