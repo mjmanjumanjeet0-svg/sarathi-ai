@@ -25,6 +25,13 @@ def main() -> None:
     if "Sarathi source ledger tests passed." not in ledger_check.stdout:
         raise AssertionError("Source ledger tests did not pass.")
 
+    lineage_check = subprocess.run(
+        [sys.executable, str(ROOT / "test_corpus_lineage.py")],
+        cwd=ROOT, text=True, capture_output=True, check=True,
+    )
+    if "Sarathi corpus-lineage tests passed." not in lineage_check.stdout:
+        raise AssertionError("Corpus-lineage tests did not pass.")
+
     split_audit_check = subprocess.run(
         [sys.executable, str(ROOT / "test_audit_dataset_splits.py")],
         cwd=ROOT, text=True, capture_output=True, check=True,
