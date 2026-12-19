@@ -280,7 +280,7 @@ def main() -> None:
                 "changed validation corpus",
                 ["--manifest", str(approved_manifest),
                  "--validation-data", str(changed_validation), "--validation-manifest", str(validation_manifest)],
-                "validation data fingerprint changed",
+                "Corpus SHA-256 does not match the reviewed manifest content_sha256.",
             ),
             (
                 "changed validation manifest",
