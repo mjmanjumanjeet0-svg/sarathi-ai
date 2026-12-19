@@ -59,11 +59,22 @@ def add_record(ledger: Path, source_file: Path, metadata: dict[str, str]) -> str
         if unexpected_headers:
             raise ValueError("Ledger has unexpected CSV columns: " + ", ".join(unexpected_headers))
         rows = list(reader)
-        if any(row.get(None) for row in rows):
-            raise ValueError("Ledger contains rows with unexpected extra CSV values.")
-        if any(row.get("source_id", "").strip() == metadata["source_id"] for row in rows):
+        for line, row in enumerate(rows, 2):
+            if row.get(None):
+                raise ValueError(f"Ledger line {line} contains unexpected extra CSV values.")
+            for field in REQUIRED:
+                value = row.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(f"Ledger line {line} has a missing or blank {field} field.")
+        existing_ids = [row["source_id"].strip().casefold() for row in rows]
+        if len(existing_ids) != len(set(existing_ids)):
+            raise ValueError("Ledger already contains duplicate source_id values.")
+        existing_hashes = [row["content_sha256"].strip().lower() for row in rows]
+        if len(existing_hashes) != len(set(existing_hashes)):
+            raise ValueError("Ledger already contains duplicate content_sha256 values.")
+        if metadata["source_id"].casefold() in existing_ids:
             raise ValueError(f"source_id already exists: {metadata['source_id']}")
-        if any(row.get("content_sha256", "").strip().lower() == digest for row in rows):
+        if digest in existing_hashes:
             raise ValueError("This exact file content is already present in the ledger.")
 
     record = {
