@@ -23,7 +23,7 @@ def sha256_file(path: Path) -> str:
 
 
 def add_record(ledger: Path, source_file: Path, metadata: dict[str, str]) -> str:
-    metadata_fields = set(REQUIRED) - {"content_sha256", "notes"}
+    metadata_fields = set(REQUIRED) - {"content_sha256", "accessed_on", "notes"}
     missing = sorted(metadata_fields - set(metadata))
     if missing:
         raise ValueError("Missing source metadata fields: " + ", ".join(missing))
