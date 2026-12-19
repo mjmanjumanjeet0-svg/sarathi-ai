@@ -664,6 +664,40 @@ def main() -> None:
             raise AssertionError("QA evaluation dataset validation did not pass.")
         if "language / easy: 1" not in qa_check.stdout or "language / medium: 1" not in qa_check.stdout:
             raise AssertionError("QA evaluation topic/difficulty counts were not reported.")
+
+        # Catch long copied phrases even when the full question is not verbatim.
+        leakage_training = Path(temp) / "qa_leakage_training.txt"
+        leakage_training.write_text(
+            "The quick brown fox jumps over the quiet river bank before sunset.",
+            encoding="utf-8",
+        )
+        leaked_record = dict(qa_records[0])
+        leaked_record["question"] = (
+            "Please explain this sentence: The quick brown fox jumps over the "
+            "quiet river bank before sunset?"
+        )
+        leaked_qa = Path(temp) / "qa_near_verbatim_leak.jsonl"
+        leaked_qa.write_text(json.dumps(leaked_record, ensure_ascii=False) + "\n", encoding="utf-8")
+        leaked_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"),
+             "--data", str(leaked_qa), "--training-data", str(leakage_training)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if leaked_check.returncode == 0 or "8-token sequence" not in leaked_check.stdout:
+            raise AssertionError("QA validator did not detect a near-verbatim training phrase.")
+
+        # Common words alone must not trigger the conservative phrase-overlap check.
+        clean_record = dict(qa_records[0])
+        clean_record["question"] = "Why does the moon appear bright in the night sky?"
+        clean_qa = Path(temp) / "qa_no_false_positive.jsonl"
+        clean_qa.write_text(json.dumps(clean_record, ensure_ascii=False) + "\n", encoding="utf-8")
+        clean_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"),
+             "--data", str(clean_qa), "--training-data", str(leakage_training)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if clean_check.returncode != 0:
+            raise AssertionError("QA validator falsely flagged unrelated text.")
         for empty_topic in ("mathematics", "science", "history", "geography", "civics", "general_knowledge"):
             if f"{empty_topic} / easy: 0" not in qa_check.stdout:
                 raise AssertionError("QA report did not show zero-count catalog topics.")
