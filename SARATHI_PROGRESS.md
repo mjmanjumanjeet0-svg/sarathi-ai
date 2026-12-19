@@ -794,3 +794,12 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Latest PR #268 head is `59086ebd42f8df650184d935388efb567cb8ee25`, still open, Draft, and unmerged. Run #424 (ID 50444976958) for that exact head was queued at last poll. The main-register-only workflow for register commit `5dca0b028e97c78111d8b1429b900b669599f6ac` was also queued; it is not the PR test.
 - No production app/Worker/Android change, merge, deployment, release, secrets change, file deletion, or branch rewrite. No real dataset has been sourced or trained.
 - Next: poll Run #424; inspect its complete log after completion. If the symlink regression passes, continue tests for malformed/tampered lineage manifests and train/validation split isolation.
+
+
+### Session: 2026-12-19 (lineage audit: split isolation)
+- Re-read the register and checked PR #268 plus Run #424. Run #424 (ID 50444976958) for commit `59086ebd42f8df650184d935388efb567cb8ee25` remained IN PROGRESS at the latest poll; checkout succeeded, Python setup was in progress, PyTorch install and smoke test were pending. Do not claim the symlink regression passed until this run completes and its full log is inspected.
+- Reviewed `corpus_lineage.py`, `test_corpus_lineage.py`, and `validate_source_ledger.py`. Existing verifier checks the requested split, approved rows, ledger fingerprint, exact ordered source list, source hashes, reconstructed corpus bytes, and corpus hash.
+- Added a distinct train/validation isolation regression in commit `0d806199a5f1a455a58b6814ee37a5ff44e00d63`: with both splits present in the same ledger, independently assemble and verify both; then assert a validation manifest/corpus cannot be presented as the training split. This is separate from the existing no-rows-for-requested-split test.
+- The new test commit is newer than Run #424 and needs its own CI. Latest PR head should be checked again before assigning a run number.
+- PR #268 remains open, Draft, unmerged. No real data acquisition/training, merge, deployment, release, production app/Worker/Android change, secret mutation, deletion, or branch rewrite. CI remains synthetic smoke/regression coverage only.
+- Next: poll Run #424; then inspect CI for `0d806199...`. Continue audit with manifest tampering (schema/transform/hash/type), path race considerations, and duplicate/near-duplicate source review limitations.
