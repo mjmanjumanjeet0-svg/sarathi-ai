@@ -111,6 +111,27 @@ def main() -> None:
         else:
             raise AssertionError("Recorder accepted a row with extra CSV values.")
 
+        malformed_ledger.write_text(",".join(REQUIRED) + "\nshort-row\n", encoding="utf-8")
+        try:
+            add_record(malformed_ledger, source, {**metadata, "source_id": "truncated-existing-row"})
+        except ValueError as exc:
+            assert "missing or blank" in str(exc)
+        else:
+            raise AssertionError("Recorder accepted a truncated existing ledger row.")
+
+        blank_existing_row = {**metadata, "source_id": "old-row"}
+        blank_existing_row["notes"] = ""
+        with malformed_ledger.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=REQUIRED)
+            writer.writeheader()
+            writer.writerow(blank_existing_row)
+        try:
+            add_record(malformed_ledger, source, {**metadata, "source_id": "blank-existing-row"})
+        except ValueError as exc:
+            assert "missing or blank notes field" in str(exc)
+        else:
+            raise AssertionError("Recorder accepted an existing row with blank metadata.")
+
     print("Sarathi source recorder tests passed.")
 
 
