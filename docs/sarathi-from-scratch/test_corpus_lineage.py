@@ -92,6 +92,15 @@ def main() -> None:
         escape = row("escape", "../outside.txt", a)
         write_ledger(ledger, [escape])
         must_fail(lambda: assemble(ledger, sources, "training", corpus, manifest), "escapes --sources-dir")
+
+        # A symlink inside the source directory must not smuggle an outside file.
+        outside = root / "outside.txt"
+        outside.write_bytes(a)
+        (sources / "linked-outside.txt").symlink_to(outside)
+        symlink_escape = row("symlink-escape", "linked-outside.txt", a)
+        write_ledger(ledger, [symlink_escape])
+        must_fail(lambda: assemble(ledger, sources, "training", corpus, manifest), "escapes --sources-dir")
+
         url = row("url", "https://example.invalid/data.txt", a)
         write_ledger(ledger, [url])
         must_fail(lambda: assemble(ledger, sources, "training", corpus, manifest), "relative local file path")
