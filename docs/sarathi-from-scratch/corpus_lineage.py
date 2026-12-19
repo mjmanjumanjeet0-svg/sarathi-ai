@@ -102,13 +102,54 @@ def assemble(ledger: Path, sources_dir: Path, split: str, output: Path, manifest
     return manifest
 
 
+def validate_manifest_structure(recorded: object) -> dict:
+    """Reject ambiguous JSON types and unknown/missing manifest fields."""
+    if not isinstance(recorded, dict):
+        raise ValueError("Lineage manifest must be a JSON object.")
+    required = {
+        "schema_version", "split", "transform", "ledger_sha256",
+        "corpus_sha256", "source_count", "sources", "limitations",
+    }
+    if set(recorded) != required:
+        raise ValueError("Lineage manifest fields do not match the supported schema.")
+    if type(recorded["schema_version"]) is not int or recorded["schema_version"] != 1:
+        raise ValueError("Unsupported or altered lineage schema/transform.")
+    if not isinstance(recorded["split"], str):
+        raise ValueError("Lineage manifest split must be text.")
+    if not isinstance(recorded["transform"], str):
+        raise ValueError("Lineage manifest transform must be text.")
+    for field in ("ledger_sha256", "corpus_sha256"):
+        value = recorded[field]
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
+            raise ValueError(f"Lineage manifest {field} must be a lowercase SHA-256 digest.")
+    if type(recorded["source_count"]) is not int or recorded["source_count"] < 1:
+        raise ValueError("Lineage manifest source_count must be a positive integer.")
+    if not isinstance(recorded["sources"], list):
+        raise ValueError("Lineage manifest sources must be a list.")
+    source_fields = {"order", "source_id", "relative_path", "source_sha256"}
+    for index, item in enumerate(recorded["sources"], 1):
+        if not isinstance(item, dict) or set(item) != source_fields:
+            raise ValueError(f"Lineage manifest source entry {index} has invalid fields.")
+        if type(item["order"]) is not int or item["order"] < 1:
+            raise ValueError(f"Lineage manifest source entry {index} order must be a positive integer.")
+        for field in ("source_id", "relative_path", "source_sha256"):
+            if not isinstance(item[field], str) or not item[field]:
+                raise ValueError(f"Lineage manifest source entry {index} {field} must be non-empty text.")
+        if not re.fullmatch(r"[0-9a-f]{64}", item["source_sha256"]):
+            raise ValueError(f"Lineage manifest source entry {index} has invalid SHA-256.")
+    if not isinstance(recorded["limitations"], list) or not all(
+        isinstance(item, str) for item in recorded["limitations"]
+    ):
+        raise ValueError("Lineage manifest limitations must be a list of text.")
+    return recorded
+
+
 def verify(ledger: Path, sources_dir: Path, split: str, corpus_path: Path, manifest_path: Path) -> dict:
     try:
         recorded = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Cannot read lineage manifest: {exc}") from exc
-    if not isinstance(recorded, dict):
-        raise ValueError("Lineage manifest must be a JSON object.")
+    recorded = validate_manifest_structure(recorded)
     rows, ledger_hash = load_rows(ledger, split)
     if recorded.get("schema_version") != 1 or recorded.get("transform") != TRANSFORM:
         raise ValueError("Unsupported or altered lineage schema/transform.")
