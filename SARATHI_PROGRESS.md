@@ -813,3 +813,14 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Latest PR #268 head: `20f4556eb9ac8acc4bce150d0021267fd5be35a4`; still open, Draft, unmerged. Do not treat Run #425 as validation of this newer head.
 - Main register itself is being updated separately; no merge/deploy/release, production app/Worker/Android change, secrets mutation, deletion, branch rewrite, or real-corpus acquisition/training. Hash lineage remains provenance plumbing, not proof of legal permission, authenticity, factual quality, privacy, or human review.
 - Next: poll #425 and inspect full log; identify and inspect CI for latest PR head `20f4556...`; continue strict manifest-schema and split-integrity tests.
+
+
+### Session: 2026-12-19 (split CI passed; strict manifest validation added)
+- Re-read the register and rechecked PR #268.
+- Run #425 (ID 50445085073), head `0d806199a5f1a455a58b6814ee37a5ff44e00d63`, completed SUCCESS. Full job log inspected: CPU PyTorch 2.16.0+cpu installed; `python docs/sarathi-from-scratch/test_smoke.py` ended with `Sarathi from-scratch smoke test passed.` The smoke runner invokes `test_corpus_lineage.py`, so training/validation split isolation regression was included. NumPy-unavailable warning was non-fatal. This is synthetic CI only.
+- Run #426 (ID 50445219749), for prior ledger byte-snapshot commit `20f4556eb9ac8acc4bce150d0021267fd5be35a4`, remained IN PROGRESS at latest poll. Python and CPU PyTorch setup completed; smoke test still running. Do not claim this commit passed until full log is inspected.
+- Further audit found Python JSON booleans compare equal to integers (`True == 1`), which could make weak schema checks ambiguous. Added strict lineage-manifest validation: exact top-level field set, exact types (reject bool as int), positive source_count/order, lowercase SHA-256 formats, source-entry key/type checks, and limitations list validation.
+- Added regression tests for boolean schema_version, boolean source_count, unknown top-level fields, and boolean source order.
+- Code commit `472a970962dd1d796678c502443cccc42b57cafe`; test commit / current PR #268 head `9b38bd013b10d964f5d6f1effc2ccf76e3dda847`. PR remains open, Draft, unmerged. New strict-manifest test commit has not yet had a confirmed CI run at the time of this register update.
+- Main register update follows separately. No merge, deployment, release, production app/Worker/Android change, secret mutation, deletion, branch rewrite, or real-corpus ingestion/training. Synthetic checks do not certify model quality, legal rights, source authenticity, privacy, or factual accuracy.
+- Next: poll #426; confirm CI run for head `9b38bd0...`; then review manifest parser error paths and source-file read consistency.
