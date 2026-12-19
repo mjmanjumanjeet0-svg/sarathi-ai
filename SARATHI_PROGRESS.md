@@ -685,3 +685,10 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Register itself was re-fetched from main before this update. This commit changes only SARATHI_PROGRESS.md; no application source, Worker, Android, secrets, deployment, release, merge, deletion, or branch rewrite changed.
 - PR #267 remains Draft/unmerged. Run #408 must complete and its full job log must be inspected before treating the latest head as passing. External corpus use and real training remain blocked on source-rights/licensing and human-review evidence.
 - Next exact action: poll Run #408, inspect full log, then record its exact conclusion and proceed only on evidence.
+
+
+### Session: 2026-12-19 (Run #408 passed; next gate audit)
+- Run #408 (ID 50436387096) completed SUCCESS on PR #267 head commit 40e259ce97226d42ed960a4c3b24dab8f551fb2b. Full job log inspected: CPU PyTorch installation succeeded; `python docs/sarathi-from-scratch/test_smoke.py` completed with “Sarathi from-scratch smoke test passed.” The smoke runner includes source recorder/ledger tests and the synthetic model/provenance checks. Non-fatal warning: NumPy is not installed; PyTorch warns NumPy initialization is unavailable.
+- This is a synthetic CI smoke test only; it is not evidence of real-corpus training, general Hindi/English capability, independent human evaluation, production readiness, or release readiness.
+- PR #267 remains open and Draft, not merged. No production app/Worker/Android changes, deployment, release, secrets, deletion, or branch rewrite.
+- Next audit focus: inspect the actual training entry point and dataset loader to verify they cannot bypass the provenance manifest, human approval, or split validation even if someone invokes training outside the CI smoke script. Any fix must be narrowly scoped to the isolated PR branch and include regression tests.
