@@ -592,3 +592,14 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - No source code changed in this session. No mainline app/model code, Worker, Android, secrets, production settings, deployment, release, merge, branch synchronization, or deletion changed.
 - Next exact action: poll run #396 until completion and inspect the full job log. If it fails, diagnose only on the isolated PR #267 branch; if successful, record synthetic CI coverage only. Keep PR #267 Draft/unmerged.
 - Owner approval required: merge, production deployment, release, deletion, or branch synchronization/rewrite.
+
+
+### Session: 2026-12-19 (PR #267 latest smoke CI verified)
+- Re-read the mainline progress log and dataset candidate register before continuing. Active repository remains `mjmanjumanjeet0-svg/sarathi-ai`; default branch is `main`. No alternate/older project was selected.
+- PR #267 latest head `cd27873e23a9f6492a5bc3e728e146e5ea860166` was rechecked. Workflow run #396 (ID `50434188287`) completed SUCCESS on this exact head. Inspected job metadata and complete job log: Python 3.11 setup and CPU PyTorch install succeeded; `python docs/sarathi-from-scratch/test_smoke.py` completed with “Sarathi from-scratch smoke test passed.”
+- The successful run verifies only the repository's synthetic smoke/validator and tiny training-generation path, including the corrected Hindi JSONL fixture. It is not evidence of a rights-cleared corpus, real Hindi/English model training, held-out real-world QA quality, or production readiness. Non-fatal CI warning: NumPy is absent; PyTorch emitted a warning that NumPy could not initialize.
+- PR #267 remains open, Draft, unmerged; base `feat/sarathi-from-scratch-model`, head `fix/enforce-training-provenance-gate`. Keep it isolated and Draft. Do not merge PR #267 or its dependency PR #262 without explicit owner approval.
+- Main branch head at this checkpoint: `9df75de174f078020bd5d0f623ee66524d973b0d`. No app, Worker, Android, production settings, secrets, deployment, release, merge, branch synchronization/rewrite, or deletion changed.
+- Dataset decision unchanged: no real corpus is approved. IndicCorpV2 remains paperwork/provenance feasibility research only; Sangraha requires component-level rights and attribution review; HPLT packaging CC0 does not clear underlying extracted text. Do not bulk-download or train on these candidates.
+- Next work: review the exact provenance/rights manifest schemas and validation gaps on the isolated PR branch; add synthetic tests only where a concrete fail-open gap is demonstrated. In parallel, prepare a human-review checklist for one small, traceable IndicCorpV2 sample; no actual ingestion/training until source-level rights, privacy, fluent-language review, and document-disjoint split checks are completed.
+- Owner approval remains required for merge, production deployment, release, deletion, or branch synchronization/rewrite.
