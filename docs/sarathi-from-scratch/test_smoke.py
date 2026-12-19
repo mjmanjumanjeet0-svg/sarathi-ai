@@ -126,6 +126,57 @@ def main() -> None:
         heldout = Path(temp) / "heldout.txt"
         heldout.write_text("नमस्ते सारथी। यह अलग मूल्यांकन पाठ है। " * 8, encoding="utf-8")
 
+        # Synthetic source ledger and lineage manifests exercise the normal-training gate.
+        import csv
+        import hashlib
+        from validate_source_ledger import REQUIRED
+        from corpus_lineage import assemble
+        sources_dir = Path(temp) / "approved_sources"
+        sources_dir.mkdir()
+        train_source = sources_dir / "train_source.txt"
+        validation_source = sources_dir / "validation_source.txt"
+        train_bytes = (ROOT / "sample_data.txt").read_bytes()
+        validation_bytes = heldout.read_bytes()
+        train_source.write_bytes(train_bytes)
+        validation_source.write_bytes(validation_bytes)
+        ledger_path = Path(temp) / "approved_sources.csv"
+        common = {
+            "source_name": "Synthetic CI source fixture",
+            "license_or_permission": "Original synthetic project test data",
+            "review_status": "approved",
+            "reviewer": "Synthetic CI fixture reviewer",
+            "language_id": "hi",
+            "language_name": "Hindi",
+            "script": "Devanagari",
+            "topic_id": "language",
+            "accessed_on": "2026-12-19",
+            "permission_reference": "Synthetic CI fixture; no external content",
+            "notes": "Synthetic test-only data; not a real approved corpus.",
+        }
+        ledger_rows = [
+            {**common, "source_id": "ci-train", "source_url_or_location": "train_source.txt",
+             "split": "training", "content_sha256": hashlib.sha256(train_bytes).hexdigest()},
+            {**common, "source_id": "ci-validation", "source_url_or_location": "validation_source.txt",
+             "split": "validation", "content_sha256": hashlib.sha256(validation_bytes).hexdigest()},
+        ]
+        with ledger_path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=REQUIRED)
+            writer.writeheader()
+            writer.writerows(ledger_rows)
+        training_lineage = Path(temp) / "training.lineage.json"
+        validation_lineage = Path(temp) / "validation.lineage.json"
+        assemble(ledger_path, sources_dir, "training", ROOT / "sample_data.txt", training_lineage)
+        assemble(ledger_path, sources_dir, "validation", heldout, validation_lineage)
+        training_lineage_args = [
+            "--source-ledger", str(ledger_path), "--sources-dir", str(sources_dir),
+            "--lineage-manifest", str(training_lineage),
+        ]
+        validation_lineage_args = [
+            "--validation-source-ledger", str(ledger_path),
+            "--validation-sources-dir", str(sources_dir),
+            "--validation-lineage-manifest", str(validation_lineage),
+        ]
+
         # Normal training must fail closed unless a valid provenance manifest is supplied.
         import json
         import hashlib
@@ -159,6 +210,7 @@ def main() -> None:
                     sys.executable, str(ROOT / "train.py"),
                     "--data", str(ROOT / "sample_data.txt"),
                     *manifest_args,
+                    *training_lineage_args,
                     "--steps", "1", "--batch-size", "1", "--seq-len", "8",
                     "--checkpoint", str(Path(temp) / ("must_not_train_" + str(len(case_name)) + ".pt")),
                 ],
@@ -174,6 +226,7 @@ def main() -> None:
                 sys.executable, str(ROOT / "train.py"),
                 "--data", str(ROOT / "sample_data.txt"),
                 "--manifest", str(pending_manifest),
+                *training_lineage_args, *validation_lineage_args,
                 "--validation-data", str(heldout),
                 "--steps", "1", "--batch-size", "1", "--seq-len", "8",
                 "--checkpoint", str(Path(temp) / "missing_validation_manifest.pt"),
@@ -197,7 +250,9 @@ def main() -> None:
         same_manifest_path = subprocess.run(
             [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
              "--manifest", str(approved_manifest), "--validation-data", str(heldout),
-             "--validation-manifest", str(approved_manifest), "--steps", "1",
+             "--validation-manifest", str(approved_manifest),
+             *training_lineage_args, *validation_lineage_args,
+             "--steps", "1",
              "--checkpoint", str(Path(temp) / "same_manifest_path.pt")],
             cwd=ROOT, text=True, capture_output=True,
         )
@@ -209,7 +264,9 @@ def main() -> None:
         identical_manifest_result = subprocess.run(
             [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
              "--manifest", str(approved_manifest), "--validation-data", str(heldout),
-             "--validation-manifest", str(identical_manifest), "--steps", "1",
+             "--validation-manifest", str(identical_manifest),
+             *training_lineage_args, *validation_lineage_args,
+             "--steps", "1",
              "--checkpoint", str(Path(temp) / "identical_manifest.pt")],
             cwd=ROOT, text=True, capture_output=True,
         )
@@ -220,7 +277,9 @@ def main() -> None:
         same_path_validation = subprocess.run(
             [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
              "--manifest", str(approved_manifest), "--validation-data", str(ROOT / "sample_data.txt"),
-             "--validation-manifest", str(validation_manifest), "--steps", "1",
+             "--validation-manifest", str(validation_manifest),
+             *training_lineage_args, *validation_lineage_args,
+             "--steps", "1",
              "--checkpoint", str(Path(temp) / "same_path_validation.pt")],
             cwd=ROOT, text=True, capture_output=True,
         )
@@ -232,7 +291,9 @@ def main() -> None:
         identical_validation_result = subprocess.run(
             [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
              "--manifest", str(approved_manifest), "--validation-data", str(identical_validation),
-             "--validation-manifest", str(validation_manifest), "--steps", "1",
+             "--validation-manifest", str(validation_manifest),
+             *training_lineage_args, *validation_lineage_args,
+             "--steps", "1",
              "--checkpoint", str(Path(temp) / "identical_validation.pt")],
             cwd=ROOT, text=True, capture_output=True,
         )
@@ -246,6 +307,7 @@ def main() -> None:
                 "--manifest", str(approved_manifest),
                 "--validation-data", str(heldout),
                 "--validation-manifest", str(validation_manifest),
+                *training_lineage_args, *validation_lineage_args,
                 "--steps", "1", "--batch-size", "2", "--seq-len", "32",
                 "--checkpoint", str(normal_checkpoint),
             ],
@@ -305,6 +367,7 @@ def main() -> None:
                     sys.executable, str(ROOT / "train.py"),
                     "--data", str(ROOT / "sample_data.txt"),
                     *provenance_args,
+                    *training_lineage_args, *validation_lineage_args,
                     "--steps", "2", "--batch-size", "2", "--seq-len", "32",
                     "--checkpoint", str(normal_checkpoint), "--resume",
                 ],
