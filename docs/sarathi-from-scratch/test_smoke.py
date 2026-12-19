@@ -686,6 +686,46 @@ def main() -> None:
         if leaked_check.returncode == 0 or "8-token sequence" not in leaked_check.stdout:
             raise AssertionError("QA validator did not detect a near-verbatim training phrase.")
 
+        # Unicode combining marks (including Devanagari matras) must stay in tokens.
+        hindi_training = Path(temp) / "qa_hindi_leakage_training.txt"
+        hindi_training.write_text(
+            "सारथी एक भाषा मॉडल है जो अगले शब्द का अनुमान लगाता है।",
+            encoding="utf-8",
+        )
+        hindi_leaked_record = dict(qa_records[0])
+        hindi_leaked_record["question"] = (
+            "कृपया समझाइए: सारथी एक भाषा मॉडल है जो अगले शब्द का अनुमान लगाता है?"
+        )
+        hindi_leaked_qa = Path(temp) / "qa_hindi_near_verbatim_leak.jsonl"
+        hindi_leaked_qa.write_text(
+            json.dumps(hindi_leaked_record, ensure_ascii=False) + "\\n", encoding="utf-8"
+        )
+        hindi_leaked_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"),
+             "--data", str(hindi_leaked_qa), "--training-data", str(hindi_training)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if hindi_leaked_check.returncode == 0 or "8-token sequence" not in hindi_leaked_check.stdout:
+            raise AssertionError("QA validator did not detect a Devanagari training phrase.")
+
+        # The reference answer is checked independently from the question.
+        answer_leaked_record = dict(qa_records[0])
+        answer_leaked_record["reference_answer"] = (
+            "A quick brown fox jumps over the quiet river bank before sunset, "
+            "which is the copied training passage."
+        )
+        answer_leaked_qa = Path(temp) / "qa_answer_near_verbatim_leak.jsonl"
+        answer_leaked_qa.write_text(
+            json.dumps(answer_leaked_record, ensure_ascii=False) + "\\n", encoding="utf-8"
+        )
+        answer_leaked_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_qa_dataset.py"),
+             "--data", str(answer_leaked_qa), "--training-data", str(leakage_training)],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if answer_leaked_check.returncode == 0 or "8-token sequence" not in answer_leaked_check.stdout:
+            raise AssertionError("QA validator did not detect a leaked reference answer.")
+
         # Common words alone must not trigger the conservative phrase-overlap check.
         clean_record = dict(qa_records[0])
         clean_record["question"] = "Why does the moon appear bright in the night sky?"
