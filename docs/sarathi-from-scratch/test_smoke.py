@@ -121,6 +121,7 @@ def main() -> None:
 
         # Normal training must fail closed unless a valid provenance manifest is supplied.
         import json
+        import hashlib
         valid_manifest = {
             "source_name": "Project-authored smoke fixture",
             "source_url_or_location": "local test fixture",
@@ -130,6 +131,7 @@ def main() -> None:
             "review_status": "approved",
             "reviewer": "CI synthetic fixture only; not a human review",
             "permission_reference": "Project-authored fixture; no third-party source",
+            "content_sha256": hashlib.sha256((ROOT / "sample_data.txt").read_bytes()).hexdigest(),
         }
         pending_manifest = Path(temp) / "pending_manifest.json"
         pending_manifest.write_text(json.dumps({**valid_manifest, "review_status": "pending"}), encoding="utf-8")
@@ -181,6 +183,7 @@ def main() -> None:
             **valid_manifest,
             "source_name": "Distinct project-authored validation fixture",
             "source_url_or_location": "separate local validation test fixture",
+            "content_sha256": hashlib.sha256(heldout.read_bytes()).hexdigest(),
         }), encoding="utf-8")
 
         # Training and validation provenance manifests must also be distinct.
@@ -558,7 +561,17 @@ def main() -> None:
 
         manifest = Path(temp) / "manifest.json"
         manifest.write_text(
-            '{"source_name":"Sarathi educational sample","source_url_or_location":"repository sample_data.txt","license_or_permission":"Original project-authored sample","permission_reference":"Project-authored smoke-test fixture","review_status":"approved","reviewer":"Project smoke-test fixture","language":"Hindi","language_id":"hi"}',
+            json.dumps({
+                "source_name": "Sarathi educational sample",
+                "source_url_or_location": "repository sample_data.txt",
+                "license_or_permission": "Original project-authored sample",
+                "permission_reference": "Project-authored smoke-test fixture",
+                "review_status": "approved",
+                "reviewer": "Project smoke-test fixture",
+                "language": "Hindi",
+                "language_id": "hi",
+                "content_sha256": hashlib.sha256((ROOT / "sample_data.txt").read_bytes()).hexdigest(),
+            }),
             encoding="utf-8",
         )
         corpus_check = subprocess.run(
@@ -583,6 +596,21 @@ def main() -> None:
             raise AssertionError("Corpus validation did not pass.")
         if "Unique tokens:" not in corpus_check.stdout:
             raise AssertionError("Corpus validation did not report token diversity.")
+ 
+        # A corpus changed after approval must not pass with its old manifest.
+        changed_corpus = Path(temp) / "changed_after_review.txt"
+        changed_corpus.write_text(
+            (ROOT / "sample_data.txt").read_text(encoding="utf-8") + "\\nUnreviewed addition.",
+            encoding="utf-8",
+        )
+        changed_corpus_check = subprocess.run(
+            [sys.executable, str(ROOT / "validate_corpus.py"),
+             "--data", str(changed_corpus), "--manifest", str(manifest),
+             "--language-catalog", str(ROOT / "multilingual_catalog.json")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if changed_corpus_check.returncode == 0 or "does not match" not in changed_corpus_check.stderr:
+            raise AssertionError("Corpus validator accepted changed data with a stale approval manifest.")
 
         evaluated = subprocess.run(
             [
