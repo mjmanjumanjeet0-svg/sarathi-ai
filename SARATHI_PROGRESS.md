@@ -526,3 +526,13 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Next action: inspect run #392 jobs/logs through completion; diagnose any failure and rerun latest head. Keep Draft/unmerged.
 - Remaining: rights-cleared real training and validation corpora, human-reviewed held-out QA, permission review, model-quality evaluation, production login/chat/news and Android device tests.
 - Owner approval required for merge, deployment, release, deletion, or branch synchronization/rewrite.
+
+### Session: 2026-12-19 (latest held-out validation gate CI passed)
+- Re-read register from main before work; starting blob SHA 3815d3d3839cac60d93744fc20578cca0cb64136.
+- Latest PR #267 head: 9ad2b6ed4ee920d20aa45b85b825724c1bfd7d91. Run #392 (ID 50433486296) completed SUCCESS on this exact SHA. Inspected job steps and full job log: Python 3.11 setup, CPU PyTorch install, full docs/sarathi-from-scratch/test_smoke.py run; log includes “Sarathi from-scratch smoke test passed.” Non-fatal warning: NumPy is absent from CI environment. This is synthetic smoke/validator coverage only, not real corpus training or model-quality evidence.
+- Run #391 (ID 50433443903) also completed SUCCESS on intermediate head 53c7123c5a26504e5c3d712c40e8c92b0fca7953. Run #390 succeeded on earlier head but is superseded.
+- Re-reviewed train.py held-out checks and test_smoke.py resume rejection cases. Validation data must be separate and non-byte-identical; validation manifest must also be separate and non-byte-identical. Resume-negative tests now use the correct validation manifest.
+- Additional audit: audit_dataset_splits.py only detects exact SHA-256/source-ID/source-location overlaps; it explicitly does not detect near-duplicates or independently verify source truth/rights. validate_qa_dataset.py only detects verbatim question/reference-answer leakage into training text; it does not detect paraphrase/near-duplicate leakage. This is a documented limitation, not evidence that real datasets are clean. No QA corpus exists in the repository for real leakage testing.
+- PR #267 remains open Draft, unmerged; latest PR head is above, mergeable=true at last check. No mainline app, Worker, Android, production settings, secrets, deployment, release, merge, branch synchronization, or deletion changed.
+- Next recommended work: define conservative near-duplicate leakage checks for held-out QA (with false-positive safeguards and synthetic tests) before adding any real evaluation corpus. Continue to keep evaluation data out of training. Do not claim real-model quality until rights-cleared corpora and human-reviewed held-out QA exist.
+- Owner approval required for merge, deployment, release, deletion, or branch synchronization/rewrite.
