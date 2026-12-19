@@ -96,6 +96,13 @@ def main() -> None:
     validation_manifest_path = Path(args.validation_manifest).resolve() if args.validation_manifest else None
     fixture_path = Path(__file__).resolve().with_name("sample_data.txt")
 
+    # Validation must be genuinely held out, not merely a differently named copy.
+    if validation_path:
+        if data_path == validation_path:
+            parser.error("validation data must be a separate file from training data")
+        if data_path.is_file() and validation_path.is_file() and sha256_file(data_path) == sha256_file(validation_path):
+            parser.error("validation data must not be byte-identical to training data")
+
     if args.smoke_test_only:
         if data_path != fixture_path:
             parser.error("--smoke-test-only is restricted to this repository's exact sample_data.txt fixture")
