@@ -102,6 +102,16 @@ def assemble(ledger: Path, sources_dir: Path, split: str, output: Path, manifest
     return manifest
 
 
+def reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict:
+    """Reject duplicate object keys instead of silently keeping the last value."""
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Lineage manifest contains duplicate JSON key: {key!r}.")
+        result[key] = value
+    return result
+
+
 def validate_manifest_structure(recorded: object) -> dict:
     """Reject ambiguous JSON types and unknown/missing manifest fields."""
     if not isinstance(recorded, dict):
@@ -146,7 +156,10 @@ def validate_manifest_structure(recorded: object) -> dict:
 
 def verify(ledger: Path, sources_dir: Path, split: str, corpus_path: Path, manifest_path: Path) -> dict:
     try:
-        recorded = json.loads(manifest_path.read_text(encoding="utf-8"))
+        recorded = json.loads(
+            manifest_path.read_text(encoding="utf-8"),
+            object_pairs_hook=reject_duplicate_json_keys,
+        )
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Cannot read lineage manifest: {exc}") from exc
     recorded = validate_manifest_structure(recorded)
