@@ -186,6 +186,19 @@ def main() -> None:
             print(f"{label.capitalize()} source-to-corpus lineage validation passed "
                   f"({lineage_result['source_count']} approved sources).")
 
+    # Fingerprint the exact bytes that will be tokenized/trained, not a later
+    # reread of a mutable corpus path. Normal training has already captured
+    # these bytes only after provenance and lineage verification.
+    training_data_fingerprint = (
+        hashlib.sha256(verified_corpus_bytes["training"]).hexdigest()
+        if not args.smoke_test_only else sha256_file(data_path)
+    )
+    validation_data_fingerprint = (
+        hashlib.sha256(verified_corpus_bytes["validation"]).hexdigest()
+        if validation_path and not args.smoke_test_only else
+        (sha256_file(validation_path) if validation_path else None)
+    )
+
     torch.manual_seed(args.seed)
     text = (
         verified_corpus_bytes["training"].decode("utf-8")
@@ -244,14 +257,14 @@ def main() -> None:
         # Only resume checkpoints created locally by this project's train.py.
         saved = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
         saved_metadata = saved.get("experiment_metadata", {})
-        if saved_metadata.get("training_data_sha256") != sha256_file(data_path):
+        if saved_metadata.get("training_data_sha256") != training_data_fingerprint:
             raise SystemExit("Cannot resume: training corpus fingerprint changed.")
         if saved_metadata.get("smoke_test_only", False) != args.smoke_test_only:
             raise SystemExit("Cannot resume: smoke-test and normal-training checkpoints cannot be mixed.")
         if not args.smoke_test_only:
             current_provenance = {
                 "training_manifest_sha256": sha256_file(manifest_path),
-                "validation_data_sha256": sha256_file(validation_path) if validation_path else None,
+                "validation_data_sha256": validation_data_fingerprint,
                 "validation_manifest_sha256": sha256_file(validation_manifest_path) if validation_manifest_path else None,
                 "training_lineage_manifest_sha256": sha256_file(lineage_manifest_path),
                 "training_source_ledger_sha256": sha256_file(source_ledger_path),
@@ -355,7 +368,7 @@ def main() -> None:
         "pytorch_version": torch.__version__,
         "device": str(device),
         "parameter_count": count_parameters(model),
-        "training_data_sha256": sha256_file(data_path),
+        "training_data_sha256": training_data_fingerprint,
         "validation_data_sha256": sha256_file(validation_path) if validation_path else None,
         "training_data_path_label": data_path.name,
         "validation_data_path_label": validation_path.name if validation_path else None,
