@@ -50,7 +50,7 @@ def main() -> None:
         # Empty CSV header cells must fail clearly rather than leaking parser/type errors.
         malformed_header = (",".join(REQUIRED) + ",\n").encode("utf-8")
         must_fail(lambda: validate_bytes(malformed_header), "header names")
-        malformed_csv = (",".join(REQUIRED) + "\\n" + '"' + "\\n").encode("utf-8")
+        malformed_csv = (",".join(REQUIRED) + "\n" + '"' + "\n").encode("utf-8")
         must_fail(lambda: validate_bytes(malformed_csv), "unexpected end of data")
         sources = root / "sources"
         sources.mkdir()
