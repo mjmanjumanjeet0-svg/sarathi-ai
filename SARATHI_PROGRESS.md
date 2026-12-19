@@ -614,3 +614,6 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - No mainline app/Worker/Android code, production settings, secrets, deployments, releases, merges, deletions, or branch synchronization/rewrites changed. Only the isolated PR #267 test file changed in this repair.
 - Next: inspect latest-head CI run and full logs. If green, proceed to audit the source-ledger validator for fail-open cases; keep PR #267 Draft/unmerged pending owner approval.
 - Owner approval required for merge, production deployment, release, deletion, or branch synchronization/rewrite.
+
+- Follow-up checkpoint: CI Run #398 (ID `50434673872`) is now running on repaired head `5b12964e50fdce669cfead4262d271749be69b34`. At the latest poll, checkout succeeded and Python setup was in progress; CPU PyTorch install and the test step had not yet started. Status remains IN PROGRESS, not PASS.
+- Additional review: `validate_source_ledger.py` requires every field to be populated, only accepts `review_status=approved` for ingestion, rejects duplicate source IDs/hashes, validates SHA-256 format and real ISO dates, and explicitly documents that it cannot prove legal rights or source authenticity. Existing unit tests cover empty-ledger gating, duplicate hashes, pending-review rejection, invalid/impossible dates, truncated rows, and blank notes. No new validator code changed in this review.
