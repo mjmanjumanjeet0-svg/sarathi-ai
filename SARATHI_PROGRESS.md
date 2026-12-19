@@ -502,3 +502,15 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - No production app, Worker, Android, secrets, deployment, release, merge, branch sync, or deletion changed.
 - Outstanding: real rights-cleared corpus, genuinely held-out QA set, model-quality evaluation, production login/chat/news tests, and Android device checks.
 - Owner approval required for merge, deployment, release, deletion, or branch synchronization/rewrite.
+
+### Session: 2026-12-19 (held-out validation enforcement implemented)
+- Re-read register from main before work; starting blob SHA 6e39acf91ab383674366c803a5353d9b0f42a574.
+- On isolated branch fix/enforce-training-provenance-gate, updated docs/sarathi-from-scratch/train.py to reject validation data when it resolves to the same file path as training data or has the same SHA-256 bytes.
+- Updated test_smoke.py with negative tests for same-path and byte-identical validation data. Updated the positive normal-training fixture to use a distinct validation manifest rather than reusing the training manifest.
+- Updated README to document the held-out validation integrity requirement.
+- Commits: train.py 5c9ba808699a6f2aae84a245fb0aeb9811ffc8b0; test_smoke.py effa810bc77328a13221e05117dec4a1a51f785a; README b2c700b01a17d91a78434aba65352c1456400157 (current branch head).
+- Re-fetched GitHub PR #267 via REST: open, Draft, unmerged, mergeable=true/clean. CI status endpoint returned no status entries and Actions query for this exact head returned total_count=0; therefore the new tests have NOT run yet and are not declared passing.
+- No mainline code, app, Worker, Android, secrets, production settings, deployment, release, merge, branch synchronization, or deletion changed. Main project remains untouched.
+- Next action: ensure CI workflow triggers for head b2c700b01a17d91a78434aba65352c1456400157; if no workflow is configured to trigger on this branch/PR base, inspect workflow configuration and use an authorized non-production rerun mechanism. Review logs before claiming pass/fail.
+- Remaining: real rights-cleared training/validation corpora and held-out QA set; manual permission verification; model-quality evaluation; production login/chat/news and Android device tests.
+- Owner approval required for merge, deployment, release, deletion, or branch synchronization/rewrite.
