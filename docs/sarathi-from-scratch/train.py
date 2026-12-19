@@ -96,6 +96,12 @@ def main() -> None:
     validation_manifest_path = Path(args.validation_manifest).resolve() if args.validation_manifest else None
     fixture_path = Path(__file__).resolve().with_name("sample_data.txt")
 
+    if validation_manifest_path and manifest_path:
+        if validation_manifest_path == manifest_path:
+            parser.error("validation provenance manifest must be a separate file from training manifest")
+        if validation_manifest_path.is_file() and manifest_path.is_file() and sha256_file(validation_manifest_path) == sha256_file(manifest_path):
+            parser.error("validation provenance manifest must not be byte-identical to training manifest")
+
     # Validation must be genuinely held out, not merely a differently named copy.
     if validation_path:
         if data_path == validation_path:
