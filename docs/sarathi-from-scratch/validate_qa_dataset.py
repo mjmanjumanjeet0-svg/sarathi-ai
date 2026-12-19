@@ -24,6 +24,40 @@ DIFFICULTY_LEVELS = {"easy", "medium", "hard"}
 def normalize(value: str) -> str:
     return unicodedata.normalize("NFC", re.sub(r"\s+", " ", value).strip()).casefold()
 
+MIN_SHARED_TOKEN_RUN = 8
+
+
+def word_tokens(value: str) -> list[str]:
+    """Split Unicode letters/marks/numbers without dropping Hindi combining marks."""
+    tokens: list[str] = []
+    current: list[str] = []
+    for char in normalize(value):
+        if unicodedata.category(char)[0] in {"L", "M", "N"}:
+            current.append(char)
+        elif current:
+            tokens.append("".join(current))
+            current = []
+    if current:
+        tokens.append("".join(current))
+    return tokens
+
+
+def token_runs(value: str, size: int = MIN_SHARED_TOKEN_RUN) -> set[tuple[str, ...]]:
+    tokens = word_tokens(value)
+    return {
+        tuple(tokens[index:index + size])
+        for index in range(max(0, len(tokens) - size + 1))
+    }
+
+
+def shared_token_run(candidate: str, training_runs: set[tuple[str, ...]]) -> bool:
+    tokens = word_tokens(candidate)
+    size = MIN_SHARED_TOKEN_RUN
+    return len(tokens) >= size and any(
+        tuple(tokens[index:index + size]) in training_runs
+        for index in range(len(tokens) - size + 1)
+    )
+
 
 def validate(
     path: Path,
@@ -136,12 +170,19 @@ def validate(
 
     if training_path is not None:
         train_text = normalize(training_path.read_text(encoding="utf-8"))
+        training_runs = token_runs(train_text)
         for row in rows:
             q = normalize(row["question"])
             a = normalize(row["reference_answer"])
             if q in train_text or a in train_text:
                 errors.append(
                     f"record {row['id']}: question or reference answer appears verbatim in training text"
+                )
+            elif shared_token_run(q, training_runs) or shared_token_run(a, training_runs):
+                errors.append(
+                    f"record {row['id']}: question or reference answer shares an "
+                    f"{MIN_SHARED_TOKEN_RUN}-token sequence with training text "
+                    "(possible near-verbatim leakage; review manually)"
                 )
 
     return errors
