@@ -582,3 +582,13 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - No mainline app/model code, Worker production settings, secrets, deployment, release, merge, branch synchronization, or deletion changed. Only test_smoke.py on the isolated PR branch was corrected.
 - Next exact action: poll run #396 to completion and inspect its full job log. If it fails, continue diagnosing only on the isolated PR branch. Keep PR #267 Draft/unmerged.
 - Owner approval required: merge, production deployment, release, deletion, or branch synchronization/rewrite.
+
+
+### Session: 2026-12-19 (resume latest PR #267 CI check)
+- Re-read this register from main before project work; starting blob SHA 93d2eaf31f874da6360ce7777e750b96e912420e.
+- Refreshed PR #267 metadata: open, Draft, unmerged, mergeable=true; base feat/sarathi-from-scratch-model at f58ade51c2a5494c447ee6083f7a425a1ab6d057; latest head cd27873e23a9f6492a5bc3e728e146e5ea860166; 4 changed files, 25 commits. PR remains isolated and dependent on PR #262.
+- Polled latest-head workflow run #396 (ID 50434188287), job 155614692539. At the latest poll, job remains in_progress; setup, checkout, Python setup, and CPU PyTorch installation completed successfully; training/generation smoke-test step remains in progress. No completed result or final log is available, so this run is NOT VERIFIED and must not be called PASS or FAIL.
+- The preceding run #395 on the earlier head 4e75b24582311ce665083ee6b95f92c41a8e09ba failed; its Devanagari JSONL fixture newline issue was corrected in commit cd27873e23a9f6492a5bc3e728e146e5ea860166. Latest CI must still prove the correction.
+- No source code changed in this session. No mainline app/model code, Worker, Android, secrets, production settings, deployment, release, merge, branch synchronization, or deletion changed.
+- Next exact action: poll run #396 until completion and inspect the full job log. If it fails, diagnose only on the isolated PR #267 branch; if successful, record synthetic CI coverage only. Keep PR #267 Draft/unmerged.
+- Owner approval required: merge, production deployment, release, deletion, or branch synchronization/rewrite.
