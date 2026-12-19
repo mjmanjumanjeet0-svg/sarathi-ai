@@ -165,7 +165,8 @@ def main() -> None:
             writer.writerows(ledger_rows)
         training_lineage = Path(temp) / "training.lineage.json"
         validation_lineage = Path(temp) / "validation.lineage.json"
-        assemble(ledger_path, sources_dir, "training", ROOT / "sample_data.txt", training_lineage)
+        training_corpus = Path(temp) / "training_corpus.txt"
+        assemble(ledger_path, sources_dir, "training", training_corpus, training_lineage)
         assemble(ledger_path, sources_dir, "validation", heldout, validation_lineage)
         training_lineage_args = [
             "--source-ledger", str(ledger_path), "--sources-dir", str(sources_dir),
@@ -189,7 +190,7 @@ def main() -> None:
             "review_status": "approved",
             "reviewer": "CI synthetic fixture only; not a human review",
             "permission_reference": "Project-authored fixture; no third-party source",
-            "content_sha256": hashlib.sha256((ROOT / "sample_data.txt").read_bytes()).hexdigest(),
+            "content_sha256": hashlib.sha256(training_corpus.read_bytes()).hexdigest(),
         }
         pending_manifest = Path(temp) / "pending_manifest.json"
         pending_manifest.write_text(json.dumps({**valid_manifest, "review_status": "pending"}), encoding="utf-8")
@@ -208,7 +209,7 @@ def main() -> None:
             rejected = subprocess.run(
                 [
                     sys.executable, str(ROOT / "train.py"),
-                    "--data", str(ROOT / "sample_data.txt"),
+                    "--data", str(training_corpus),
                     *manifest_args,
                     *training_lineage_args,
                     "--steps", "1", "--batch-size", "1", "--seq-len", "8",
@@ -224,7 +225,7 @@ def main() -> None:
         missing_validation_manifest = subprocess.run(
             [
                 sys.executable, str(ROOT / "train.py"),
-                "--data", str(ROOT / "sample_data.txt"),
+                "--data", str(training_corpus),
                 "--manifest", str(pending_manifest),
                 *training_lineage_args, *validation_lineage_args,
                 "--validation-data", str(heldout),
@@ -248,7 +249,7 @@ def main() -> None:
 
         # Training and validation provenance manifests must also be distinct.
         same_manifest_path = subprocess.run(
-            [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
+            [sys.executable, str(ROOT / "train.py"), "--data", str(training_corpus),
              "--manifest", str(approved_manifest), "--validation-data", str(heldout),
              "--validation-manifest", str(approved_manifest),
              *training_lineage_args, *validation_lineage_args,
@@ -262,7 +263,7 @@ def main() -> None:
         identical_manifest = Path(temp) / "identical_validation_manifest.json"
         identical_manifest.write_bytes(approved_manifest.read_bytes())
         identical_manifest_result = subprocess.run(
-            [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
+            [sys.executable, str(ROOT / "train.py"), "--data", str(training_corpus),
              "--manifest", str(approved_manifest), "--validation-data", str(heldout),
              "--validation-manifest", str(identical_manifest),
              *training_lineage_args, *validation_lineage_args,
@@ -275,8 +276,8 @@ def main() -> None:
 
         # Validation must be a distinct path and contain distinct bytes.
         same_path_validation = subprocess.run(
-            [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
-             "--manifest", str(approved_manifest), "--validation-data", str(ROOT / "sample_data.txt"),
+            [sys.executable, str(ROOT / "train.py"), "--data", str(training_corpus),
+             "--manifest", str(approved_manifest), "--validation-data", str(training_corpus),
              "--validation-manifest", str(validation_manifest),
              *training_lineage_args, *validation_lineage_args,
              "--steps", "1",
@@ -289,7 +290,7 @@ def main() -> None:
         identical_validation = Path(temp) / "identical_validation.txt"
         identical_validation.write_bytes((ROOT / "sample_data.txt").read_bytes())
         identical_validation_result = subprocess.run(
-            [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
+            [sys.executable, str(ROOT / "train.py"), "--data", str(training_corpus),
              "--manifest", str(approved_manifest), "--validation-data", str(identical_validation),
              "--validation-manifest", str(validation_manifest),
              *training_lineage_args, *validation_lineage_args,
@@ -303,7 +304,7 @@ def main() -> None:
         normal_training = subprocess.run(
             [
                 sys.executable, str(ROOT / "train.py"),
-                "--data", str(ROOT / "sample_data.txt"),
+                "--data", str(training_corpus),
                 "--manifest", str(approved_manifest),
                 "--validation-data", str(heldout),
                 "--validation-manifest", str(validation_manifest),
@@ -365,7 +366,7 @@ def main() -> None:
             rejected_resume = subprocess.run(
                 [
                     sys.executable, str(ROOT / "train.py"),
-                    "--data", str(ROOT / "sample_data.txt"),
+                    "--data", str(training_corpus),
                     *provenance_args,
                     *training_lineage_args, *validation_lineage_args,
                     "--steps", "2", "--batch-size", "2", "--seq-len", "32",
