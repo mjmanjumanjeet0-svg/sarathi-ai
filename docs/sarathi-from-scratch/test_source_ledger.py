@@ -48,7 +48,7 @@ def main() -> None:
         assert result["records_by_split"]["training"] == 1
 
         # Duplicate and unexpected headers must not be silently accepted.
-        path.write_text(",".join((*REQUIRED, "source_id")) + "\\n", encoding="utf-8")
+        path.write_text(",".join((*REQUIRED, "source_id")) + "\n", encoding="utf-8")
         try:
             validate(path)
         except ValueError as exc:
@@ -56,7 +56,7 @@ def main() -> None:
         else:
             raise AssertionError("Duplicate CSV header was accepted.")
 
-        path.write_text(",".join((*REQUIRED, "unreviewed_extra")) + "\\n", encoding="utf-8")
+        path.write_text(",".join((*REQUIRED, "unreviewed_extra")) + "\n", encoding="utf-8")
         try:
             validate(path)
         except ValueError as exc:
