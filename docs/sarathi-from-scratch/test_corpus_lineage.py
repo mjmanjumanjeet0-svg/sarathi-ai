@@ -37,7 +37,7 @@ def write_ledger(path: Path, rows: list[dict[str, str]]) -> None:
 def must_fail(fn, phrase: str) -> None:
     try:
         fn()
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, csv.Error) as exc:
         if phrase.casefold() not in str(exc).casefold():
             raise AssertionError(f"Expected {phrase!r}, got {exc!r}") from exc
     else:
@@ -50,6 +50,8 @@ def main() -> None:
         # Empty CSV header cells must fail clearly rather than leaking parser/type errors.
         malformed_header = (",".join(REQUIRED) + ",\n").encode("utf-8")
         must_fail(lambda: validate_bytes(malformed_header), "header names")
+        malformed_csv = (",".join(REQUIRED) + "\\n" + '"' + "\\n").encode("utf-8")
+        must_fail(lambda: validate_bytes(malformed_csv), "unexpected end of data")
         sources = root / "sources"
         sources.mkdir()
         a = "नमस्ते सारथी।\r\n".encode("utf-8")
