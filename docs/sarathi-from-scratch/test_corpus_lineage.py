@@ -151,6 +151,13 @@ def main() -> None:
         manifest.write_text(json.dumps(altered_manifest), encoding="utf-8")
         must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), "order")
 
+        # Duplicate JSON keys must not be silently accepted by json.loads.
+        duplicate_key_text = manifest.read_text(encoding="utf-8").replace(
+            '"schema_version": 1,', '"schema_version": 1, "schema_version": 1,', 1
+        )
+        manifest.write_text(duplicate_key_text, encoding="utf-8")
+        must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), "duplicate JSON key")
+
         # A modified manifest source list cannot be trusted.
         write_ledger(ledger, [row("a", "a.txt", a)])
         assemble(ledger, sources, "training", corpus, manifest)
