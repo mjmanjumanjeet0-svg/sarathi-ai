@@ -8,12 +8,13 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import json
 import re
 import unicodedata
 from pathlib import Path
 
-from validate_source_ledger import REQUIRED, validate as validate_ledger
+from validate_source_ledger import REQUIRED, validate_bytes as validate_ledger_bytes
 
 TRANSFORM = "sarathi-corpus-assembly-v1:nfc+lf+one-trailing-newline+ordered-concat"
 
@@ -27,9 +28,12 @@ def sha256_file(path: Path) -> str:
 
 
 def load_rows(ledger: Path, split: str) -> tuple[list[dict[str, str]], str]:
-    validate_ledger(ledger, require_records=True)
+    # Validate and parse one immutable byte snapshot so a concurrent ledger
+    # replacement cannot make the approval check refer to different CSV rows.
     ledger_bytes = ledger.read_bytes()
-    with ledger.open("r", encoding="utf-8-sig", newline="") as handle:
+    validate_ledger_bytes(ledger_bytes, require_records=True)
+    decoded = ledger_bytes.decode("utf-8-sig")
+    with io.StringIO(decoded, newline="") as handle:
         rows = [dict(row) for row in csv.DictReader(handle)]
     selected = [row for row in rows if row["split"].strip() == split]
     if not selected:
