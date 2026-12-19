@@ -767,3 +767,13 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 
 
 - Additional CI result: Run #418 (ID 50444489315) completed SUCCESS for commit `7128a624be3b57e8a08ab928336bcc6a27c914c0`; its smoke-test step completed successfully. This includes the integrated training/validation lineage requirements and checkpoint fingerprint assertions, using synthetic fixtures. Run #417 also completed SUCCESS for the temporary-corpus fixture correction. Run #422 remains the required CI check for the later in-memory corpus-capture hardening.
+
+
+### Session: 2026-12-19 (checkpoint corpus fingerprint audit)
+- Re-opened the main progress register and rechecked Draft PR #268.
+- Run #422 (ID 50444616193) was still IN PROGRESS on prior head `7f5e307dd256604f7a6362a30c5e505b524fbba8`; setup, checkout, Python, and CPU PyTorch installation had passed, while the smoke-test step was still running. No conclusion is available; inspect its final job log when it completes.
+- Audited `corpus_lineage.py`, `validate_source_ledger.py`, `train.py`, and lineage regression tests. Found a checkpoint-fingerprint consistency issue: normal training correctly tokenized captured, lineage-verified corpus bytes, but checkpoint metadata and resume comparison reread the mutable corpus file path later. A file changed after verified capture could therefore make checkpoint metadata describe bytes other than the exact bytes used for training.
+- Fixed this on isolated branch `feat/source-to-corpus-lineage`, commit `313c7140a06a0f8e65ec99d85c7b924c5fc5ca95`: training and validation data fingerprints now derive from the exact captured in-memory bytes used by tokenizer/trainer for normal training; smoke-only fixture mode retains its existing file-based fingerprint. Resume comparison uses the same fingerprint value. No production files changed.
+- PR #268 is still open, Draft, unmerged; its head is now `313c7140a06a0f8e65ec99d85c7b924c5fc5ca95`. No workflow run was yet listed for this exact new commit at the time of this register entry; do not call it tested until its own CI completes and the full log is inspected.
+- The code review remains synthetic/local-only. No real corpus was downloaded, assembled, or trained; hashes do not prove license validity, source authenticity, reviewer identity, privacy, or data quality. No production app/Worker/Android changes, deployment, release, secret changes, deletion, merge, or branch rewrite.
+- Next: poll Run #422 and inspect its complete log; separately wait for CI on commit `313c7140...` and inspect that exact head's full log. Continue fail-closed edge-case audit only after the latest-head smoke test passes.
