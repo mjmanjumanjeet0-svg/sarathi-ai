@@ -561,3 +561,13 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Latest QA smoke-test commit on PR #267 branch: 4e75b24582311ce665083ee6b95f92c41a8e09ba. Added a negative case confirming a shared phrase shorter than 8 tokens is not flagged.
 - Latest-head CI run #395 (ID 50433960217) is in progress; run #394 (ID 50433885817) and #393 (ID 50433854399) also remained in progress at last poll. No run has yet provided a verified completed result for the newest head. Do not call this PASS; inspect completed run #395 and its full job log next.
 - PR #267 remains Draft/open/unmerged, latest head 4e75b24582311ce665083ee6b95f92c41a8e09ba. No merge, deployment, production modification, deletion, or branch sync performed.
+
+
+### Session: 2026-12-19 (latest CI and PR state recheck)
+- Re-read this register from main before work; starting blob SHA: ac70eae62876e7cc1ade3df3f5dc32357fea32b8.
+- Refreshed PR #267: open, Draft, unmerged, mergeable=true; latest head remains 4e75b24582311ce665083ee6b95f92c41a8e09ba. PR remains based on feat/sarathi-from-scratch-model and isolated from main.
+- Polled latest-head GitHub Actions run #395 (ID 50433960217) multiple times. Job 155613958949 remains in_progress; setup, checkout, Python setup, and CPU PyTorch installation completed successfully; the full training/generation smoke-test step is still running. Attempt to fetch its logs returned 404 BlobNotFound while the job is active, so no final test result can be verified. Do not call this PASS or FAIL yet.
+- Cloudflare PR preview comment for the same head reports build in progress and “Not deployed yet”; this is not a production deployment.
+- Changes made: this register update only. No model/app source, mainline code, Worker production settings, secrets, deployment, release, merge, branch synchronization, or deletion changed.
+- Next exact action: poll run #395 until it completes, then inspect the complete job log. If it fails, diagnose and fix only on the isolated PR #267 branch; if it succeeds, record only synthetic CI coverage and its limits. Keep PR #267 Draft/unmerged.
+- Owner approval required: merge, production deployment, release, deletion, or branch synchronization/rewrite.
