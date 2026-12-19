@@ -786,3 +786,11 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - The symlink test commit is newer than Run #423 and therefore needs its own CI run. Do not infer it is covered by #423.
 - PR #268 remains open, Draft, unmerged. No real dataset was acquired or trained. Synthetic tests do not establish license permission, source authenticity, factual quality, reviewer identity, or privacy. No merge, deployment, release, production Worker/app/Android changes, secret changes, deletion, or branch rewrite.
 - Next: inspect Run #423 full log when complete, then inspect the CI run for `59086ebd...`. Continue lineage audit with explicit tests for malformed manifests, symlink/path containment, source/ledger changes, and split separation.
+
+
+### Follow-up: Run #423 passed; symlink regression awaiting CI (2026-12-19)
+- Run #423 (ID 50444811907), for checkpoint-fingerprint commit `313c7140a06a0f8e65ec99d85c7b924c5fc5ca95`, completed SUCCESS. Inspected the full job log: Python 3.11, CPU PyTorch 2.16.0+cpu, and the complete `test_smoke.py` succeeded with final output `Sarathi from-scratch smoke test passed.` The missing-NumPy warning was non-fatal. This is synthetic CI smoke coverage, not real-world model training.
+- Added a symlink escape regression test in commit `59086ebd42f8df650184d935388efb567cb8ee25`: a symlink located under the approved sources directory but resolving outside it must be rejected. Existing path resolution should reject it; the new regression test is awaiting its own CI.
+- Latest PR #268 head is `59086ebd42f8df650184d935388efb567cb8ee25`, still open, Draft, and unmerged. Run #424 (ID 50444976958) for that exact head was queued at last poll. The main-register-only workflow for register commit `5dca0b028e97c78111d8b1429b900b669599f6ac` was also queued; it is not the PR test.
+- No production app/Worker/Android change, merge, deployment, release, secrets change, file deletion, or branch rewrite. No real dataset has been sourced or trained.
+- Next: poll Run #424; inspect its complete log after completion. If the symlink regression passes, continue tests for malformed/tampered lineage manifests and train/validation split isolation.
