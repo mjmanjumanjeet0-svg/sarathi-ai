@@ -22,8 +22,14 @@ SPLITS = {"training", "validation", "evaluation"}
 UNKNOWN = {"", "unknown", "none", "not checked", "pending", "n/a", "na", "tbd", "अज्ञात", "नहीं पता"}
 
 
-def validate(path: Path, require_records: bool = False) -> dict:
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+def validate_bytes(data: bytes, require_records: bool = False) -> dict:
+    """Validate the exact CSV bytes supplied by the caller."""
+    try:
+        decoded = data.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"Source ledger is not valid UTF-8: {exc}") from exc
+    import io
+    with io.StringIO(decoded, newline="") as handle:
         reader = csv.DictReader(handle)
         headers = reader.fieldnames or []
         missing_headers = sorted(set(REQUIRED) - set(headers))
@@ -108,6 +114,10 @@ def validate(path: Path, require_records: bool = False) -> dict:
             "Checks exact hashes only; near-duplicate documents need a separate review.",
         ],
     }
+
+
+def validate(path: Path, require_records: bool = False) -> dict:
+    return validate_bytes(path.read_bytes(), require_records=require_records)
 
 
 def main() -> int:
