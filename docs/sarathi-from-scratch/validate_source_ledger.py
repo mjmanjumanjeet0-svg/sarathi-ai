@@ -27,8 +27,14 @@ def validate(path: Path, require_records: bool = False) -> dict:
         reader = csv.DictReader(handle)
         headers = reader.fieldnames or []
         missing_headers = sorted(set(REQUIRED) - set(headers))
+        duplicate_headers = sorted({name for name in headers if headers.count(name) > 1})
+        unexpected_headers = sorted(set(headers) - set(REQUIRED))
         if missing_headers:
             raise ValueError("Missing CSV columns: " + ", ".join(missing_headers))
+        if duplicate_headers:
+            raise ValueError("Duplicate CSV columns: " + ", ".join(duplicate_headers))
+        if unexpected_headers:
+            raise ValueError("Unexpected CSV columns: " + ", ".join(unexpected_headers))
         rows = list(reader)
 
     if require_records and not rows:

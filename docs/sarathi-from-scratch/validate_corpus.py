@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
 import unicodedata
 from pathlib import Path
 
@@ -35,11 +37,21 @@ def main() -> None:
 
     required = (
         "source_name", "source_url_or_location", "license_or_permission",
-        "language", "review_status", "reviewer", "permission_reference",
+        "language", "review_status", "reviewer", "permission_reference", "content_sha256",
     )
-    missing = [key for key in required if not str(manifest.get(key, "")).strip()]
-    if missing:
-        raise SystemExit("Manifest is missing required fields: " + ", ".join(missing))
+    invalid = [
+        key for key in required
+        if not isinstance(manifest.get(key), str) or not manifest[key].strip()
+    ]
+    if invalid:
+        raise SystemExit("Manifest fields must be non-empty strings: " + ", ".join(invalid))
+    declared_hash = manifest["content_sha256"].strip().lower()
+    actual_hash = hashlib.sha256(data_path.read_bytes()).hexdigest()
+    if not re.fullmatch(r"[0-9a-f]{64}", declared_hash):
+        raise SystemExit("Manifest content_sha256 must be a 64-character SHA-256 hex digest.")
+    if declared_hash != actual_hash:
+        raise SystemExit("Corpus SHA-256 does not match the reviewed manifest content_sha256.")
+
     if manifest["review_status"] != "approved":
         raise SystemExit(
             "Do not train on this corpus: review_status must be approved "

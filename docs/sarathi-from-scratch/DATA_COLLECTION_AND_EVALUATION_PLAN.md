@@ -45,7 +45,7 @@ Maintain one ledger row per source and language. Suggested columns:
 | accessed_on | ISO date |
 | split | training, validation, or evaluation |
 | review_status | pending, approved, or rejected |
-| reviewer | Person who checked the source |
+| reviewer | Person who checked the source |\n| content_sha256 | SHA-256 fingerprint of the exact assembled corpus file approved for this split |
 | notes | Quality, dialect, OCR, or formatting concerns |
 
 A language is not ready merely because its ID exists in the catalog. Mark it ready for a pilot only after rights review, fluent human review, and a separate evaluation set exist.

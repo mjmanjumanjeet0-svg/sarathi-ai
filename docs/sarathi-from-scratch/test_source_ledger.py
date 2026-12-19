@@ -47,6 +47,23 @@ def main() -> None:
         assert result["source_records"] == 1
         assert result["records_by_split"]["training"] == 1
 
+        # Duplicate and unexpected headers must not be silently accepted.
+        path.write_text(",".join((*REQUIRED, "source_id")) + "\n", encoding="utf-8")
+        try:
+            validate(path)
+        except ValueError as exc:
+            assert "Duplicate CSV columns: source_id" in str(exc)
+        else:
+            raise AssertionError("Duplicate CSV header was accepted.")
+
+        path.write_text(",".join((*REQUIRED, "unreviewed_extra")) + "\n", encoding="utf-8")
+        try:
+            validate(path)
+        except ValueError as exc:
+            assert "Unexpected CSV columns: unreviewed_extra" in str(exc)
+        else:
+            raise AssertionError("Unexpected CSV header was accepted.")
+
         write_ledger(path, [valid_row(), valid_row(source_id="src-2", digest="a" * 64)])
         try:
             validate(path)

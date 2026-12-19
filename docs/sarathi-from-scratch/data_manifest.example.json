@@ -9,5 +9,6 @@
   "script": "Devanagari",
   "review_status": "pending",
   "reviewer": "Name or role of fluent reviewer",
-  "permission_reference": "Exact license URL or written permission document reference"
+  "permission_reference": "Exact license URL or written permission document reference",
+  "content_sha256": "SHA-256 of the exact assembled corpus file being approved"
 }
