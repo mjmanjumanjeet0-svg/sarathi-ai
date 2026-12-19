@@ -105,6 +105,25 @@ def main() -> None:
         write_ledger(ledger, [url])
         must_fail(lambda: assemble(ledger, sources, "training", corpus, manifest), "relative local file path")
 
+        # A training manifest cannot be reused for the validation split
+        # when both splits exist in the same approved ledger.
+        train_corpus = root / "train-split.txt"
+        train_manifest = root / "train-split.lineage.json"
+        val_corpus = root / "validation-split.txt"
+        val_manifest = root / "validation-split.lineage.json"
+        write_ledger(ledger, [
+            row("train-a", "a.txt", a, "training"),
+            row("validation-b", "b.txt", b, "validation"),
+        ])
+        assemble(ledger, sources, "training", train_corpus, train_manifest)
+        assemble(ledger, sources, "validation", val_corpus, val_manifest)
+        assert verify(ledger, sources, "training", train_corpus, train_manifest)["split"] == "training"
+        assert verify(ledger, sources, "validation", val_corpus, val_manifest)["split"] == "validation"
+        must_fail(
+            lambda: verify(ledger, sources, "training", val_corpus, val_manifest),
+            "split does not match",
+        )
+
         # A modified manifest source list cannot be trusted.
         write_ledger(ledger, [row("a", "a.txt", a)])
         assemble(ledger, sources, "training", corpus, manifest)
