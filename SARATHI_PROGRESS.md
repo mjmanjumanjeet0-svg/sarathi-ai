@@ -764,3 +764,6 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Latest relevant CI Run #422 (ID 50444616193; job 155648671129) is in progress for commit `7f5e307dd256604f7a6362a30c5e505b524fbba8`; setup/checkout succeeded and Python setup was still running at last poll. Do not mark this final hardening commit PASS until run completes and its full log is inspected.
 - Earlier runs #417–#421 were triggered by adjacent commits and were still in progress at the latest poll; inspect latest run #422 first and only review older runs if they reveal distinct failures.
 - PR #268 remains open Draft/unmerged; PR #267 remains Draft/unmerged. No real corpus, rights-cleared dataset, or actual training run exists. Synthetic CI tests are not real model training. Production app/Worker/Android remain untouched.
+
+
+- Additional CI result: Run #418 (ID 50444489315) completed SUCCESS for commit `7128a624be3b57e8a08ab928336bcc6a27c914c0`; its smoke-test step completed successfully. This includes the integrated training/validation lineage requirements and checkpoint fingerprint assertions, using synthetic fixtures. Run #417 also completed SUCCESS for the temporary-corpus fixture correction. Run #422 remains the required CI check for the later in-memory corpus-capture hardening.
