@@ -124,6 +124,28 @@ def main() -> None:
             "split does not match",
         )
 
+        # JSON booleans must not pass as integer schema/order/count fields.
+        assemble(ledger, sources, "training", corpus, manifest)
+        pristine = json.loads(manifest.read_text(encoding="utf-8"))
+        for field, value, message in (
+            ("schema_version", True, "schema"),
+            ("source_count", True, "source_count"),
+        ):
+            altered_manifest = dict(pristine)
+            altered_manifest[field] = value
+            manifest.write_text(json.dumps(altered_manifest), encoding="utf-8")
+            must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), message)
+        altered_manifest = dict(pristine)
+        altered_manifest["unexpected"] = "not allowed"
+        manifest.write_text(json.dumps(altered_manifest), encoding="utf-8")
+        must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), "fields")
+        altered_manifest = dict(pristine)
+        altered_sources = [dict(item) for item in pristine["sources"]]
+        altered_sources[0]["order"] = True
+        altered_manifest["sources"] = altered_sources
+        manifest.write_text(json.dumps(altered_manifest), encoding="utf-8")
+        must_fail(lambda: verify(ledger, sources, "training", corpus, manifest), "order")
+
         # A modified manifest source list cannot be trusted.
         write_ledger(ledger, [row("a", "a.txt", a)])
         assemble(ledger, sources, "training", corpus, manifest)
