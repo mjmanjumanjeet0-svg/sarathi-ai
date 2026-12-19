@@ -847,3 +847,10 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Intermediate fixture escaping was corrected in commit \`726d5c04bae916bcf5f6e4d118144f76b026dbb6\`; latest isolated branch head is \`726d5c04bae916bcf5f6e4d118144f76b026dbb6\`. New PR CI for this head has not yet appeared at the time of this register update; do not call strict-parser regression passed until its full CI log is inspected.
 - PR #268 remains open, Draft, unmerged. No merge/deploy/release, production Worker/app/Android changes, secrets, deletions, branch rewrite, or real-corpus training. Work remains on synthetic fixtures.
 - Next: confirm CI is triggered for the latest branch head, inspect any earlier run failures without confusing superseded commits, then inspect the final head's complete logs.
+
+### Session: 2026-12-19 (strict CSV parser CI polling)
+- Re-read the register and confirmed PR #268 still points to isolated branch head \`726d5c04bae916bcf5f6e4d118144f76b026dbb6\`, open/Draft/unmerged.
+- PR CI Run #430 (ID 50451006836) is now confirmed for that exact head and remains IN PROGRESS at the latest poll. No pass/fail claim is made yet.
+- Re-audited the latest validator/test source: strict CSV mode is enabled; the synthetic test covers an unterminated quoted field and explicitly accepts \`csv.Error\` as the expected parser failure. The existing empty-header regression remains present. Do not amend the branch while its CI is running unless a concrete defect is found.
+- Main register's dynamic run #2208 (ID 50451014995) was also still in progress at the latest poll; the preceding #2207 was cancelled. The register content itself is committed on main.
+- No production changes, merge, deployment, deletion, secrets, branch rewrite, or real-corpus training. Next: poll Run #430, inspect its full job log, then decide whether the parser regression needs a narrow correction.
