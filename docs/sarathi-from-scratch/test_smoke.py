@@ -176,6 +176,35 @@ def main() -> None:
 
         approved_manifest = Path(temp) / "approved_manifest.json"
         approved_manifest.write_text(json.dumps(valid_manifest), encoding="utf-8")
+        validation_manifest = Path(temp) / "validation_manifest.json"
+        validation_manifest.write_text(json.dumps({
+            **valid_manifest,
+            "source_name": "Distinct project-authored validation fixture",
+            "source_url_or_location": "separate local validation test fixture",
+        }), encoding="utf-8")
+
+        # Validation must be a distinct path and contain distinct bytes.
+        same_path_validation = subprocess.run(
+            [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
+             "--manifest", str(approved_manifest), "--validation-data", str(ROOT / "sample_data.txt"),
+             "--validation-manifest", str(validation_manifest), "--steps", "1",
+             "--checkpoint", str(Path(temp) / "same_path_validation.pt")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if same_path_validation.returncode == 0 or "separate file" not in (same_path_validation.stdout + same_path_validation.stderr):
+            raise AssertionError("Training accepted the same path for training and validation data.")
+
+        identical_validation = Path(temp) / "identical_validation.txt"
+        identical_validation.write_bytes((ROOT / "sample_data.txt").read_bytes())
+        identical_validation_result = subprocess.run(
+            [sys.executable, str(ROOT / "train.py"), "--data", str(ROOT / "sample_data.txt"),
+             "--manifest", str(approved_manifest), "--validation-data", str(identical_validation),
+             "--validation-manifest", str(validation_manifest), "--steps", "1",
+             "--checkpoint", str(Path(temp) / "identical_validation.pt")],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+        if identical_validation_result.returncode == 0 or "byte-identical" not in (identical_validation_result.stdout + identical_validation_result.stderr):
+            raise AssertionError("Training accepted byte-identical validation data.")
         normal_checkpoint = Path(temp) / "normal_training.pt"
         normal_training = subprocess.run(
             [
@@ -183,7 +212,7 @@ def main() -> None:
                 "--data", str(ROOT / "sample_data.txt"),
                 "--manifest", str(approved_manifest),
                 "--validation-data", str(heldout),
-                "--validation-manifest", str(approved_manifest),
+                "--validation-manifest", str(validation_manifest),
                 "--steps", "1", "--batch-size", "2", "--seq-len", "32",
                 "--checkpoint", str(normal_checkpoint),
             ],
