@@ -48,9 +48,19 @@ def add_record(ledger: Path, source_file: Path, metadata: dict[str, str]) -> str
 
     with ledger.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
-        if reader.fieldnames is None or set(REQUIRED) - set(reader.fieldnames):
-            raise ValueError("Ledger headers do not match the source ledger template.")
+        headers = reader.fieldnames or []
+        duplicate_headers = sorted({name for name in headers if headers.count(name) > 1})
+        missing_headers = sorted(set(REQUIRED) - set(headers))
+        unexpected_headers = sorted(set(headers) - set(REQUIRED))
+        if duplicate_headers:
+            raise ValueError("Ledger has duplicate CSV columns: " + ", ".join(duplicate_headers))
+        if missing_headers:
+            raise ValueError("Ledger is missing CSV columns: " + ", ".join(missing_headers))
+        if unexpected_headers:
+            raise ValueError("Ledger has unexpected CSV columns: " + ", ".join(unexpected_headers))
         rows = list(reader)
+        if any(row.get(None) for row in rows):
+            raise ValueError("Ledger contains rows with unexpected extra CSV values.")
         if any(row.get("source_id", "").strip() == metadata["source_id"] for row in rows):
             raise ValueError(f"source_id already exists: {metadata['source_id']}")
         if any(row.get("content_sha256", "").strip().lower() == digest for row in rows):
