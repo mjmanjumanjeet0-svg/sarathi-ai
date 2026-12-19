@@ -547,3 +547,11 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Scope limitation: contiguous 8-token overlap is a conservative near-verbatim heuristic. It can miss paraphrase/semantic leakage and may flag common long phrases; manual review remains required. No real QA corpus or rights-cleared training set exists in the repo for empirical leakage/quality assessment.
 - Next: inspect run #394 full job log; fix any test or heuristic issue on the isolated PR branch. Keep PR Draft/unmerged. Continue to require rights-cleared corpus and human-reviewed held-out QA before real model-quality claims.
 - Owner approval required for merge, deployment, release, deletion, or branch synchronization/rewrite.
+
+### Session: 2026-12-19 (additional QA false-positive guard; latest CI pending)
+- Re-read main register before continuing; starting blob SHA f8b552bf268e74431320b04cec0eecac14014217.
+- Rechecked PR #267 and the QA leakage validator. Run #394 (ID 50433885817) for head 426779f3aa6d69c806f4cc3fe2e76a8cfa8c924a was still in progress; Python setup completed and CPU PyTorch installation was in progress. Run #393 on the prior intermediate head was also still in progress at last check. No final result was available, so no PASS claim is made.
+- Added one more false-positive safeguard test on isolated PR branch: a question sharing a phrase shorter than the configured 8-token threshold must not be flagged. Latest PR branch head is now 4e75b24582311ce665083ee6b95f92c41a8e09ba. A new CI run for this latest head should be awaited and its complete log inspected.
+- Existing synthetic checks cover English near-verbatim question overlap, Hindi/Devanagari overlap, reference-answer overlap, unrelated text, and now short shared phrase exclusion. This remains lexical overlap only, not semantic paraphrase detection; no real QA dataset exists in the repository.
+- PR #267 remains open Draft and unmerged. No mainline app/Worker/Android, production config, secrets, deployment, release, merge, branch sync/rewrite, or deletion changed.
+- Next: inspect latest-head CI run and full job log; fix only if a test fails. Keep PR Draft/unmerged; require owner approval for merge/deployment/release/deletion/sync.
