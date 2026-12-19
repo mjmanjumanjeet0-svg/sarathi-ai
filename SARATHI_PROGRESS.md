@@ -741,3 +741,6 @@ Target date: 2026-12-31 (goal, not a completion guarantee)
 - Opened Draft PR #268: https://github.com/mjmanjumanjeet0-svg/sarathi-ai/pull/268. It is open, draft, unmerged; head `41c55a7392be1e7fc42ee4dea0d80bc603a897fd`. No CI run was returned by the workflow-run lookup at the time of this note; tests are not yet marked PASS.
 - Important remaining blocker explicitly disclosed in PR: this prototype is NOT yet wired into `train.py`. Normal training does not yet require lineage manifests. Do not use this as approval to ingest/train on a real corpus; next work is training/validation integration with separate split manifests and fail-closed tests, then run CI and inspect complete logs.
 - No external data downloaded, no real corpus assembled/trained, no legal rights or source authenticity verified, no production app/Worker/Android change, deployment, release, secret change, deletion, or branch rewrite. PR #267 remains Draft/unmerged as well.
+
+
+- CI checkpoint for Draft PR #268: Run #414 (ID 50442988970) started on head `41c55a7392be1e7fc42ee4dea0d80bc603a897fd`; job `tiny-transformer-smoke-test` (ID 155643439674) is in progress. At the latest poll, only “Set up job” had begun; no test outcome yet. Inspect full job log after completion before claiming tests pass.
